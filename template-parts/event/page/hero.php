@@ -27,6 +27,10 @@ if ($finished) {
   $cta_href = '';
 }
 
+// Только билет и одна дата — выбирать на странице нечего, кнопка сразу открывает заявку
+// (как «Купить билет» в сайдбаре, js/modules/event-offer.js). Дат несколько — скролл к выбору даты.
+$cta_modal = !$finished && !$both && !$event['has_tour'] && $event['has_tickets'] && $cta_href === '#bilety';
+
 $facts = array_filter([
   'Даты' => $event['dates_label'],
   'Начало' => $event['time'],
@@ -77,7 +81,9 @@ $meta = implode(' · ', array_filter([$event['dates_label'], $event['time'], $ev
     <?php endif; ?>
 
     <div class="single-event__hero-actions">
-      <?php if ($cta_label !== ''): ?>
+      <?php if ($cta_modal): ?>
+        <button type="button" class="btn btn-accent single-event__hero-btn" data-offer-action="ticket"><?= esc_html($cta_label); ?></button>
+      <?php elseif ($cta_label !== ''): ?>
         <a href="<?= esc_attr($cta_href); ?>" class="btn btn-accent single-event__hero-btn"><?= esc_html($cta_label); ?></a>
       <?php endif; ?>
       <?php if (!$finished): ?>
