@@ -97,13 +97,15 @@ $amenities = bsi_hotel_view_popular_amenities($view['amenities'], 8);
         <?php endif; ?>
 
         <?php if ($view['booking']): ?>
+          <?php /* Одна ссылка (хаб, или в WP заполнено одно поле) — просто
+                   «Забронировать». Две (WP: тур с перелётом + отель без
+                   перелёта) — текст кнопки из label, иначе кнопки одинаковые. */ ?>
+          <?php $booking_multi = count($view['booking']) > 1; ?>
           <?php foreach ($view['booking'] as $booking): ?>
-            <?php /* Подпись у кнопки не нужна: «Бронирование отеля» повторяет
-                     то, что и так написано на самой кнопке. */ ?>
             <a class="btn btn-accent hp-head__cta"
                href="<?= esc_url($booking['url']); ?>"
                target="_blank"
-               rel="nofollow noopener">Забронировать</a>
+               rel="nofollow noopener"><?= esc_html($booking_multi ? $booking['label'] : 'Забронировать'); ?></a>
           <?php endforeach; ?>
         <?php elseif ($view['rooms']): ?>
           <a class="btn btn-accent hp-head__cta" href="#hotel-rooms">Выбрать номер</a>

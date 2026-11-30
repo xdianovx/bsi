@@ -960,7 +960,8 @@ function bsi_hotel_view_from_post(int $post_id): array
     'booking_url_hotel_only' => 'Отель без перелёта',
   ] as $field => $label) {
     $url = $has_acf ? trim((string) get_field($field, $post_id)) : '';
-    if ($url !== '') {
+    // Менеджеры иногда вставляют одну ссылку в оба поля — вторая кнопка не нужна
+    if ($url !== '' && !in_array($url, array_column($view['booking'], 'url'), true)) {
       $view['booking'][] = ['label' => $label, 'url' => $url];
     }
   }
