@@ -434,7 +434,7 @@ if ($active_tour_ids !== []) {
     <?php bsi_pagination([
       'total' => $initial_query->max_num_pages,
       'current' => $paged,
-    ], ['class' => 'js-tours-pagination', 'always' => true]); ?>
+    ], ['class' => 'js-tours-pagination ui-pagination--on-gray', 'always' => true]); ?>
   </div>
 </section>
 

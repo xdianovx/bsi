@@ -1143,3 +1143,9 @@
 
 /* Вид сортировки задаёт общий компонент .ui-sort (scss/ui/sort.scss);
    старые классы остались в разметке зацепками для JS. */
+
+/* Каталог экскурсионных туров — /tury/ (page-tours.php): серый фон страницы.
+   Фильтр и карточки — белые плитки, пагинация — .ui-pagination--on-gray */
+body.page-template-page-tours {
+  background: $bg-page;
+}
