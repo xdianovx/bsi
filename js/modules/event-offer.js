@@ -99,7 +99,8 @@ export function initEventOffer() {
   if (!data || !Array.isArray(data.dates) || data.dates.length === 0) {
     // Ни дат, ни выбора (старая запись, событие завершено) — работает только «Получить консультацию».
     document.addEventListener("click", (e) => {
-      if (!e.target.closest("[data-offer-consult]")) return;
+      // Кнопка хиро без дат тоже уходит в консультацию — бронировать нечего.
+      if (!e.target.closest("[data-offer-consult], [data-offer-hero-tour]")) return;
       e.preventDefault();
       openEventTicketModal({
         kind: "consult",
@@ -141,11 +142,15 @@ export function initEventOffer() {
   // Доплата за сектор в туре (не входящий в тур) — тур уходит заявкой, Само его не продаёт.
   const withExtra = () => state.tourSector !== "" && state.tourSector !== data.tourSector;
 
+  // Выбранный пакет из Само (своя ссылка на пакет) → сочетание конструктора → общая ссылка.
+  function tourUrl() {
+    const pkgUrl = document.querySelector(`[data-offer-package="${CSS.escape(state.package)}"]`)?.dataset.packageUrl || "";
+    return pkgUrl || combo.url || current().tourHref || "";
+  }
+
   function syncTourLink() {
     if (!tourLink) return;
-    // Выбранный пакет из Само (своя ссылка на пакет) → сочетание конструктора → общая ссылка.
-    const pkgUrl = document.querySelector(`[data-offer-package="${CSS.escape(state.package)}"]`)?.dataset.packageUrl || "";
-    const url = pkgUrl || combo.url || current().tourHref || "";
+    const url = tourUrl();
     tourLink.href = url ? withEventUtm(url, "sidebar") : "#";
     tourLink.toggleAttribute("data-no-url", !url);
     const extra = withExtra() && state.format === "tour";
@@ -207,7 +212,7 @@ export function initEventOffer() {
       let original = Number(src.priceRub ? src.priceOriginal || 0 : tourPrice.dataset.baseOriginal || 0);
       const currency = src.priceRub ? src.priceCurrency || "" : tourPrice.dataset.baseCurrency || "";
       const extraEl = document.querySelector(
-        `[data-offer-tour-sector="${CSS.escape(state.tourSector)}"] .ui-option__price[data-offer-key="${CSS.escape(state.key)}"]`,
+        `[data-offer-tour-sector="${CSS.escape(state.tourSector)}"] .ui-option__price[data-offer-key="${CSS.escape(state.key)}"]`
       );
       if (withExtra() && extraEl?.dataset.priceRub) {
         rub += Number(extraEl.dataset.priceRub);
@@ -313,7 +318,7 @@ export function initEventOffer() {
       return true;
     };
     if (pick("[data-offer-date]", "key", "offerDate")) return;
-    if (e.target.closest('[data-offer-format].is-disabled')) {
+    if (e.target.closest("[data-offer-format].is-disabled")) {
       e.preventDefault();
       return;
     }
@@ -327,6 +332,17 @@ export function initEventOffer() {
       // Ссылки на Само нет — тур оформляет менеджер.
       e.preventDefault();
       openRequest("consult");
+      return;
+    }
+    if (e.target.closest("[data-offer-hero-tour]")) {
+      // «Забронировать» в хиро — то же, что «Забронировать тур» в сайдбаре, без скролла.
+      if (withExtra()) {
+        openRequest("tour_sector", state.tourSector);
+        return;
+      }
+      const url = tourUrl();
+      if (url) window.open(withEventUtm(url, "hero"), "_blank", "noopener");
+      else openRequest("consult");
       return;
     }
     if (e.target.closest('[data-offer-action="tour_sector"]')) {

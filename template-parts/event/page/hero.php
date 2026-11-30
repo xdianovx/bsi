@@ -16,7 +16,7 @@ if ($finished) {
   $cta_label = 'Купить билет или тур';
   $cta_href = $args['choose_href'];
 } elseif ($event['has_tour']) {
-  $cta_label = 'Купить тур';
+  $cta_label = 'Забронировать';
   $cta_href = $args['choose_href'];
 } elseif ($event['has_tickets']) {
   $cta_label = 'Купить билет';
@@ -30,6 +30,10 @@ if ($finished) {
 // Только билет и одна дата — выбирать на странице нечего, кнопка сразу открывает заявку
 // (как «Купить билет» в сайдбаре, js/modules/event-offer.js). Дат несколько — скролл к выбору даты.
 $cta_modal = !$finished && !$both && !$event['has_tour'] && $event['has_tickets'] && $cta_href === '#bilety';
+
+// Только тур и одна дата — кнопка ведёт туда же, куда «Забронировать тур» в сайдбаре
+// (Само с выбранным пакетом, без ссылки — заявка), без скролла. Обработчик — event-offer.js.
+$cta_tour = !$finished && !$both && $event['has_tour'] && $cta_href === '#tur';
 
 $facts = array_filter([
   'Даты' => $event['dates_label'],
@@ -83,6 +87,8 @@ $meta = implode(' · ', array_filter([$event['dates_label'], $event['time'], $ev
     <div class="single-event__hero-actions">
       <?php if ($cta_modal): ?>
         <button type="button" class="btn btn-accent single-event__hero-btn" data-offer-action="ticket"><?= esc_html($cta_label); ?></button>
+      <?php elseif ($cta_tour): ?>
+        <button type="button" class="btn btn-accent single-event__hero-btn" data-offer-hero-tour><?= esc_html($cta_label); ?></button>
       <?php elseif ($cta_label !== ''): ?>
         <a href="<?= esc_attr($cta_href); ?>" class="btn btn-accent single-event__hero-btn"><?= esc_html($cta_label); ?></a>
       <?php endif; ?>
