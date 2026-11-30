@@ -1143,7 +1143,7 @@ function bsi_hotel_view_post_facts(int $post_id): array
     'hotel_opened_at' => 'Построен',
     'hotel_renovated_at' => 'Реновация',
   ] as $field => $label) {
-    $value = bsi_hotel_view_month_year(trim((string) get_field($field, $post_id)));
+    $value = bsi_hotel_legacy_date_to_year(trim((string) get_field($field, $post_id)));
     if ($value !== '') {
       $facts[] = ['kind' => 'note', 'icon' => '', 'label' => $label, 'value' => $value];
     }
@@ -1170,25 +1170,24 @@ function bsi_hotel_view_post_facts(int $post_id): array
 }
 
 /**
- * «2019-07» → «07/2019».
+ * Год постройки/реновации раньше был date_picker и хранился как «20190701».
+ * Теперь поле текстовое: старые значения сводим к году, новые отдаём как есть.
  */
-function bsi_hotel_view_month_year(string $value): string
+function bsi_hotel_legacy_date_to_year(string $value): string
 {
-  if ($value === '') {
-    return '';
-  }
-
-  $date = DateTime::createFromFormat('Y-m', $value);
-  if ($date instanceof DateTime) {
-    return $date->format('m/Y');
-  }
-
-  if (preg_match('/^\d{4}-\d{2}$/', $value)) {
-    return substr($value, 5, 2) . '/' . substr($value, 0, 4);
+  if (preg_match('/^(\d{4})(\d{2})(\d{2})$/', $value, $m) || preg_match('/^(\d{4})-\d{2}$/', $value, $m)) {
+    return $m[1];
   }
 
   return $value;
 }
+
+foreach (['field_hotel_opened_at', 'field_hotel_renovated_at'] as $bsi_hotel_year_field) {
+  add_filter('acf/load_value/key=' . $bsi_hotel_year_field, static function ($value) {
+    return is_string($value) ? bsi_hotel_legacy_date_to_year(trim($value)) : $value;
+  });
+}
+unset($bsi_hotel_year_field);
 
 /**
  * Контент поста и текстовые блоки ACF как секции страницы.
