@@ -91,6 +91,10 @@ $date_noun = ['концерт' => 'Концерт', 'матч' => 'Матч'][mb
         <?php endif; ?>
         <button type="button" class="btn btn-gray event-offer-summary__btn" data-offer-consult>Получить консультацию</button>
       </div>
+
+      <?php if ($event['has_tickets'] || $event['has_tour']): ?>
+        <p class="event-offer-summary__refund">Билеты невозвратные</p>
+      <?php endif; ?>
     </div>
 
     <div class="single-event__widget-extra">

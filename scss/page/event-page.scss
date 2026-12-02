@@ -1188,6 +1188,13 @@
   color: $text-gray;
 }
 
+.event-offer-summary__refund {
+  margin: 0;
+  font-size: 14px;
+  line-height: 140%;
+  color: $text-gray;
+}
+
 /* Мобильный макет 2010:7934: отступы компактнее десктопа */
 @media screen and (max-width: 768px) {
   .single-event__tour {
