@@ -51,9 +51,14 @@ function bsi_resort_hotels_ajax()
     while ($q->have_posts()) {
       $q->the_post();
 
-      get_template_part('template-parts/hotels/card-row', null, [
-        'hotel_id' => get_the_ID(),
+      // Та же вертикальная карточка, что в каталоге отелей страны (country-hotels.php): список — сетка 3 колонки.
+      set_query_var('hotel', [
+        'id' => get_the_ID(),
+        'url' => get_permalink(),
+        'image' => get_the_post_thumbnail_url(get_the_ID(), 'large') ?: '',
+        'title' => get_the_title(),
       ]);
+      get_template_part('template-parts/hotels/card');
     }
   }
 
