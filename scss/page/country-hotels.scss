@@ -715,13 +715,6 @@ body.is-hotels-map-open {
     border-width: 1px;
     border-color: #c9c9cf;
     border-radius: $radius-xs;
-
-    &::after {
-      left: 5px;
-      top: 2px;
-      width: 4px;
-      height: 8px;
-    }
   }
 
   /* Выбор одного из списка — кружком, а не квадратом: форма отметки говорит,
@@ -739,6 +732,8 @@ body.is-hotels-map-open {
       border-radius: 50%;
       background: #fff;
       transform: none;
+      mask: none;
+      -webkit-mask: none;
     }
   }
 }
