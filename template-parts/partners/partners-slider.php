@@ -52,7 +52,12 @@ $partners_section_id = isset($args['section_id']) ? trim((string) $args['section
             <div class="swiper-slide">
               <div class="partner-card">
 
-                <img src="<?= esc_url(get_the_post_thumbnail_url()) ?>" alt="<?php the_title_attribute(); ?>">
+                <?php
+                // width/height нужны, чтобы Swiper знал ширину слайда до загрузки картинки
+                $partner_logo = wp_get_attachment_image_src(get_post_thumbnail_id(), 'full');
+                if ($partner_logo): ?>
+                  <img src="<?= esc_url($partner_logo[0]) ?>" width="<?= (int) $partner_logo[1] ?>" height="<?= (int) $partner_logo[2] ?>" alt="<?php the_title_attribute(); ?>">
+                <?php endif; ?>
               </div>
             </div>
 

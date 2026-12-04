@@ -17,8 +17,18 @@
   img {
     display: block;
     height: 100%;
-    width: 100%;
+    width: auto;
+    max-width: 240px;
     object-fit: contain;
+  }
+}
+
+@media screen and (max-width: 768px) {
+  .partner-card {
+    height: 48px;
+    img {
+      max-width: 160px;
+    }
   }
 }
 

@@ -166,24 +166,21 @@ export const sliders = () => {
     });
   }
 
+  // Ширина слайда = ширина логотипа (slidesPerView: "auto"), чтобы широкие логотипы
+  // не сжимались в колонку сетки. Для loop с "auto" Swiper 8 нужен loopedSlides.
+  const partnersSlidesCount = document.querySelectorAll(
+    ".partners-slider-slider .swiper-slide"
+  ).length;
   const partnersSectionSlider = new Swiper(".partners-slider-slider", {
     autoplay: { delay: 0 },
     loop: true,
+    loopedSlides: partnersSlidesCount,
     freeMode: true,
     speed: 3000,
+    slidesPerView: "auto",
+    spaceBetween: 48,
     breakpoints: {
-      320: {
-        spaceBetween: 64,
-        slidesPerView: 2,
-      },
-      480: {
-        slidesPerView: 3,
-      },
       769: {
-        slidesPerView: 4,
-      },
-      1200: {
-        slidesPerView: 6,
         spaceBetween: 64,
       },
     },

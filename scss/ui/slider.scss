@@ -178,14 +178,14 @@
 }
 
 .partners-slider-slider {
-  @include swiper-preinit(2, 4, 6, 64px);
-
   &:not(.swiper-initialized) {
-    @media (min-width: 480px) and (max-width: 768px) {
-      .swiper-slide {
-        width: calc((100% - 64px * 2) / 3);
-      }
+    .swiper-wrapper {
+      gap: 48px;
     }
+  }
+
+  .swiper-slide {
+    width: auto;
   }
 }
 /* Стрелки прямо на сером фоне страницы: белые, $bg-gray сливается с $bg-page */
