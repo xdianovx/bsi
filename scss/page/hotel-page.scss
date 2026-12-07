@@ -1874,13 +1874,6 @@ $hp-nav-offset: 56px;
   }
 }
 
-.hp-reviews__more-note {
-  margin: 0;
-  color: $text-gray;
-  font-size: 14px;
-  line-height: 140%;
-}
-
 .hp-review__expand {
   align-self: flex-start;
   padding: 0;
@@ -2082,15 +2075,6 @@ $hp-nav-offset: 56px;
   color: $text-gray;
   font-size: 14px;
   line-height: 140%;
-}
-
-.hp-review__link {
-  color: $red;
-  transition: $trans-text;
-
-  &:hover {
-    color: $red-hover;
-  }
 }
 
 .hp-request {

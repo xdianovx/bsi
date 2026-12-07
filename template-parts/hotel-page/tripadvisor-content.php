@@ -36,8 +36,8 @@ $grade = bsi_hotels_api_tripadvisor_grade($ta['rating']);
       <?php if ($ta['rating_image'] !== ''): ?>
         <img class="hp-ta-widget__bubbles" src="<?= esc_url($ta['rating_image']); ?>" alt="<?= esc_attr($bubbles_alt); ?>">
       <?php endif; ?>
-      <?php /* Ссылка на страницу отеля на TripAdvisor обязательна по их правилам. */ ?>
-      <a class="hp-ta-widget__count" href="<?= esc_url($ta['url']); ?>" target="_blank" rel="noopener nofollow"><?= esc_html($count_label . ' на Tripadvisor'); ?></a>
+      <?php /* На Tripadvisor не уводим (решение 2026-12-07): число отзывов ведёт к секции отзывов. */ ?>
+      <a class="hp-ta-widget__count js-hotel-tripadvisor-read" href="#hotel-reviews"><?= esc_html($count_label . ' на Tripadvisor'); ?></a>
     </div>
   </div>
 
@@ -121,7 +121,6 @@ $grade = bsi_hotels_api_tripadvisor_grade($ta['rating']);
 
           <div class="hp-review__meta">
             <span><?= esc_html($review['date']); ?></span>
-            <a class="hp-review__link" href="<?= esc_url($review['url']); ?>" target="_blank" rel="noopener nofollow">Читать на Tripadvisor</a>
           </div>
         </li>
       <?php endforeach; ?>
@@ -130,10 +129,4 @@ $grade = bsi_hotels_api_tripadvisor_grade($ta['rating']);
     <?php /* Хаб предупреждает: отзывов на языке может не прийти, даже когда они есть. */ ?>
     <p class="hp-reviews__empty"><?= $lang === 'en' ? 'Свежих отзывов на английском нет.' : 'Свежих отзывов на русском нет.'; ?></p>
   <?php endif; ?>
-
-  <?php /* TripAdvisor отдаёт не больше 5 последних отзывов на языке, остальные — у них. */ ?>
-  <p class="hp-reviews__more-note">
-    Здесь — последние отзывы.
-    <a class="hp-review__link" href="<?= esc_url($ta['url']); ?>" target="_blank" rel="noopener nofollow">Все <?= esc_html($ta['count'] > 0 ? number_format_i18n($ta['count']) . ' ' : ''); ?>на Tripadvisor</a>
-  </p>
 <?php endif; ?>

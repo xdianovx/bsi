@@ -130,9 +130,11 @@ export const initHotelTripadvisor = async () => {
 
   const loadReviews = initReviews(section, hotel);
 
-  widget.querySelector(".js-hotel-tripadvisor-read")?.addEventListener("click", (event) => {
-    event.preventDefault();
-    section.scrollIntoView({ behavior: "smooth", block: "start" });
-    loadReviews();
-  });
+  widget.querySelectorAll(".js-hotel-tripadvisor-read").forEach((link) =>
+    link.addEventListener("click", (event) => {
+      event.preventDefault();
+      section.scrollIntoView({ behavior: "smooth", block: "start" });
+      loadReviews();
+    })
+  );
 };
