@@ -292,6 +292,10 @@ export function initEventOffer() {
   }
 
   function openRequest(kind, sector) {
+    // На мобилке кнопки заявки есть в шторке, а модалка открывается под ней.
+    // Сначала закрываем шторку, потом показываем модалку.
+    if (aside?.classList.contains("is-sheet-open")) toggleSheet(false);
+
     const date = current();
     const isTicket = kind === "ticket" || kind === "tour_sector";
     openEventTicketModal({
@@ -328,6 +332,9 @@ export function initEventOffer() {
     if (pick("[data-offer-package]", "package", "offerPackage")) return;
 
     const link = e.target.closest("[data-offer-tour-link]");
+    // «Забронировать тур» уводит на Самотур в новой вкладке: шторку тоже закрываем,
+    // чтобы по возвращении она не висела поверх страницы.
+    if (link && aside?.classList.contains("is-sheet-open")) toggleSheet(false);
     if (link && link.hasAttribute("data-no-url")) {
       // Ссылки на Само нет — тур оформляет менеджер.
       e.preventDefault();
