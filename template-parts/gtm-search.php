@@ -175,7 +175,36 @@
     </div>
 
 
+    <?php // Мобилка: форма свёрнута в строку с выбранными параметрами (gtm-search-mobile.js). ?>
+    <button type="button" class="gtm-search__summary js-gtm-summary">
+      <span class="gtm-search__summary-main">
+        <svg class="gtm-search__summary-icon" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+          stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+          <circle cx="11" cy="11" r="7" />
+          <path d="m20 20-3.5-3.5" />
+        </svg>
+        <span class="gtm-search__summary-text">
+          <b class="gtm-search__summary-title js-gtm-summary-title">Найти тур</b>
+          <span class="gtm-search__summary-meta js-gtm-summary-meta">Откуда, куда, даты и туристы</span>
+        </span>
+      </span>
+      <svg class="gtm-search__summary-chevron" width="20" height="20" viewBox="0 0 24 24" fill="none"
+        stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+        <path d="m6 9 6 6 6-6" />
+      </svg>
+    </button>
+
     <div class="tab-content is-loading">
+      <div class="gtm-search__head">
+        <b class="gtm-search__head-title js-gtm-head-title">Поиск туров</b>
+        <button type="button" class="gtm-search__collapse js-gtm-collapse">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"
+            stroke-linecap="round" stroke-linejoin="round">
+            <path d="m18 15-6-6-6 6" />
+          </svg>
+        </button>
+      </div>
+
       <div class="gtm-search__item active" data-tab="tours">
         <div class="gtm-search__wrap">
 

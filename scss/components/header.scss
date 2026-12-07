@@ -1,14 +1,13 @@
 .header {
   // padding: 0 0 16px;
-  /* Шапка всегда белая: страницы постепенно переезжают на серый фон,
-     и прозрачная шапка на них подхватывала серый. */
-  background: $bg-color;
+  /* Шапка серая, как фон страниц и поиск под ней (Figma 2255:21):
+     шапка, поиск и страница — одна серая поверхность, кнопки на ней белые. */
+  background: $bg-page;
 
   @media screen and (max-width: 768px) {
     position: sticky;
     top: 0;
     z-index: 100;
-    background: #fff;
     padding: 8px 0;
   }
 
@@ -209,6 +208,7 @@
 
 .header__button-login {
   margin-left: auto;
+  background: $bg-color;
 
   &.--mob {
     display: none;

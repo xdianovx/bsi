@@ -1,6 +1,7 @@
 import "./modules/fetch-formdata-fallback";
 import { Fancybox } from "@fancyapps/ui";
 import { gtmSearch } from "./modules/gtm-search";
+import { initGtmSearchMobile } from "./modules/gtm-search-mobile";
 import { fitForm } from "./modules/forms/fit-form";
 import { visaForm } from "./modules/forms/visa-form";
 import { initInsuranceForm } from "./modules/forms/insurance-form";
@@ -145,6 +146,7 @@ window.addEventListener("DOMContentLoaded", () => {
   initInsuranceForm();
   initSingleVisaForm();
   initBsimiceConsultationForm();
+  initGtmSearchMobile();
   gtmSearch();
   phoneMask();
   initNewsFilter();

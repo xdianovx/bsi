@@ -15,7 +15,7 @@
 
 .gtm-search__item {
   display: none;
-  gap: 8px;
+  gap: 4px;
   align-items: center;
   line-height: 160%;
 
@@ -233,7 +233,7 @@
 .gtm-search__item {
   background: $red;
   border-radius: $radius-md;
-  padding: 8px;
+  padding: 4px;
 
   @media screen and (max-width: 1200px) {
     flex-direction: column;
@@ -396,5 +396,244 @@
     border: 1px solid #bebebe;
     border-radius: $radius-sm;
     font-size: 14px;
+  }
+}
+
+/* ── Новый вид формы (Figma 2255:21): белая карточка на сером фоне, серые поля
+   с подписями сверху, красная кнопка. На мобилке форма свёрнута в строку и
+   раскрывается по нажатию. Разметку строки и шапки даёт gtm-search.php,
+   обёртки полей с подписями — js/modules/gtm-search-mobile.js. ── */
+.gtm-search__section {
+  background: $bg-page;
+}
+
+.gtm-search__section .gtm-search__tab-btn {
+  background: $bg-color;
+}
+
+.gtm-search__section .gtm-search__tab-btn.active,
+.gtm-search__section .gtm-search__tab-btn:hover {
+  background: $red;
+  color: $text-white;
+}
+
+.gtm-search__summary,
+.gtm-search__head {
+  display: none;
+}
+
+.gtm-search__section .tab-content {
+  padding: 8px;
+  background: $bg-color;
+  border-radius: $radius-md;
+}
+
+.gtm-search__section .gtm-search__item {
+  align-items: flex-end;
+  gap: 4px;
+  padding: 0;
+  background: transparent;
+  border-radius: 0;
+}
+
+.gtm-search__section .gtm-search__wrap {
+  gap: 4px;
+}
+
+.gtm-search__wrap>.gtm-search__field {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  height: auto;
+  min-width: 0;
+  border-right: 0;
+}
+
+.gtm-search__wrap .gtm-search__label {
+  font-size: 14px;
+  font-weight: 500;
+  line-height: 120%;
+}
+
+.gtm-search__field .choices {
+  margin: 0;
+}
+
+.gtm-search__field .choices .choices__inner,
+.gtm-search__field .gtm-datepicker,
+.gtm-search__field .gtm-nights-select,
+.gtm-search__field .gtm-persons-select {
+  height: 48px;
+  min-height: 48px;
+  padding: 0 16px;
+  background: $bg-gray;
+  border: 0;
+  border-radius: $radius-sm;
+}
+
+.gtm-search__field .gtm-datepicker {
+  text-align: left;
+}
+
+.gtm-search__field .gtm-nights-select {
+  justify-content: flex-start;
+}
+
+.gtm-search__field .choices .choices__inner {
+  display: flex;
+  align-items: center;
+}
+
+.gtm-search__field .choices .choices__list--single {
+  padding: 0 24px 0 0;
+}
+
+.gtm-search__section .gtm-item__button {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  height: 48px;
+  padding: 0 40px;
+  background: $red;
+  color: $text-white;
+}
+
+.gtm-search__section .gtm-item__button:hover {
+  background: $red-hover;
+  color: $text-white;
+}
+
+@media screen and (max-width: 768px) {
+  .gtm-search__summary {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    width: 100%;
+    padding: 12px;
+    background: $bg-color;
+    border-radius: $radius-md;
+    color: $text-black;
+    text-align: left;
+    cursor: pointer;
+  }
+
+  .gtm-search__summary-main {
+    display: flex;
+    align-items: flex-start;
+    gap: 12px;
+    flex: 1;
+    min-width: 0;
+  }
+
+  .gtm-search__summary-icon {
+    flex-shrink: 0;
+  }
+
+  .gtm-search__summary-text {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    min-width: 0;
+  }
+
+  .gtm-search__summary-title,
+  .gtm-search__summary-meta {
+    overflow: hidden;
+    white-space: nowrap;
+    text-overflow: ellipsis;
+  }
+
+  .gtm-search__summary-title {
+    font-size: 16px;
+    font-weight: 600;
+    line-height: 120%;
+  }
+
+  .gtm-search__summary-meta {
+    font-size: 14px;
+    line-height: 120%;
+    color: $text-gray;
+  }
+
+  .gtm-search__summary-chevron {
+    flex-shrink: 0;
+    color: $text-gray;
+  }
+
+  .gtm-search__section .tab-content {
+    display: none;
+    padding: 12px;
+  }
+
+  .gtm-search__section.is-expanded .tab-content {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+  }
+
+  .gtm-search__section.is-expanded .gtm-search__summary {
+    display: none;
+  }
+
+  .gtm-search__head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+  }
+
+  .gtm-search__head-title {
+    font-size: 16px;
+    font-weight: 600;
+    line-height: 120%;
+  }
+
+  .gtm-search__collapse {
+    display: flex;
+    color: $text-gray;
+    cursor: pointer;
+  }
+
+  .gtm-search__section .gtm-search__item {
+    align-items: stretch;
+    gap: 12px;
+  }
+
+  .gtm-search__section .gtm-search__wrap,
+  .gtm-search__section .gtm-search__wrap.--hotels,
+  .gtm-search__section .gtm-search__wrap.--excursions {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 12px 8px;
+  }
+
+  .gtm-search__wrap>.gtm-search__field {
+    grid-column: 1 / -1;
+  }
+
+  .gtm-search__wrap>.gtm-search__field--half {
+    grid-column: auto;
+  }
+
+  /* Поле «Туристы» в половину ширины, а окно со счётчиками шире его.
+     Привязываем окна выпадашек к форме и раскрываем во всю её ширину. */
+  .gtm-search__section .gtm-search__wrap {
+    position: relative;
+  }
+
+  .gtm-search__field .gtm-nights-select,
+  .gtm-search__field .gtm-persons-select {
+    position: static;
+  }
+
+  .gtm-search__field .js-dropdown-panel {
+    left: 0;
+    right: 0;
+    width: auto;
+  }
+
+  .gtm-search__section .gtm-item__button {
+    width: 100%;
+    padding: 0 24px;
   }
 }

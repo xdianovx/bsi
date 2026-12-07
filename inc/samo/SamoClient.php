@@ -60,12 +60,28 @@ class SamoClient
 
     $url = $this->baseUrl . '?' . http_build_query($query);
 
+    // SamoTour висит до таймаута, если IP не в whitelist (локалка) или сам лежит.
+    // Каждый такой запрос держал PHP-процесс 25 с, на странице их несколько —
+    // MAMP вставал целиком. После сбоя 2 минуты отвечаем ошибкой сразу.
+    if (get_transient('bsi_samo_down')) {
+      return [
+        'ok' => false,
+        'error' => 'SamoTour недоступен, повтор через 2 минуты',
+        'url' => $url,
+      ];
+    }
+
     $acceptHeader = $responseType === 'xml' ? 'application/xml' : 'application/json';
 
     $res = wp_remote_get($url, [
-      'timeout' => 25,
+      // Локально в wp-config можно задать SAMO_TIMEOUT поменьше.
+      'timeout' => defined('SAMO_TIMEOUT') ? (int) SAMO_TIMEOUT : 25,
       'headers' => ['Accept' => $acceptHeader],
     ]);
+
+    if (is_wp_error($res) || wp_remote_retrieve_response_code($res) >= 500) {
+      set_transient('bsi_samo_down', 1, 2 * MINUTE_IN_SECONDS);
+    }
 
     if (is_wp_error($res)) {
       return [
