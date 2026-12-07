@@ -195,7 +195,8 @@ $bed_icon = '<svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke=
 
           <div class="hp-room__body">
             <div class="hp-room__info">
-              <h3 class="hp-room__title"><?= esc_html($room['name']); ?></h3>
+              <?php /* Название тоже открывает «О номере», без эффекта наведения. */ ?>
+              <h3 class="hp-room__title js-room-about"><?= esc_html($room['name']); ?></h3>
 
               <?php if ($guests_label !== ''): ?>
                 <div class="hp-room__guests">
