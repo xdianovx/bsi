@@ -3947,317 +3947,639 @@ get_template_part('template-parts/hotels/room-card');
           номера».
         </p>
 
-        <h3>Шапка отеля (hp-head)</h3>
-        <p class="uikit-section__hint">
-          <code>template-parts/hotel-page/head.php</code>. Звёзды — всегда пять иконок (<code>.hp-head__star.is-on</code>). Место — флаг
-          страны + ссылки через <code>.hp-head__sep</code>. Справа цена за ночь, отдельной строкой цена с мгновенным подтверждением и одна
-          кнопка: «Забронировать» (ссылка Само) / «Выбрать номер» / «Уточнить цену».
-        </p>
-        <section class="hp-head">
-          <div class="hp-head__top">
-            <div class="hp-head__main">
-              <div class="hp-head__stars" title="4 из 5">
-                <svg class="hp-head__star is-on" width="16" height="16" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
-                  <path d="M11.5 2.3l2.3 4.7 5.2.7-3.7 3.6.9 5.1-4.6-2.4-4.6 2.4.9-5.1L4.2 9.8l5.2-.8z" /></svg
-                ><svg class="hp-head__star is-on" width="16" height="16" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
-                  <path d="M11.5 2.3l2.3 4.7 5.2.7-3.7 3.6.9 5.1-4.6-2.4-4.6 2.4.9-5.1L4.2 9.8l5.2-.8z" /></svg
-                ><svg class="hp-head__star is-on" width="16" height="16" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
-                  <path d="M11.5 2.3l2.3 4.7 5.2.7-3.7 3.6.9 5.1-4.6-2.4-4.6 2.4.9-5.1L4.2 9.8l5.2-.8z" /></svg
-                ><svg class="hp-head__star is-on" width="16" height="16" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
-                  <path d="M11.5 2.3l2.3 4.7 5.2.7-3.7 3.6.9 5.1-4.6-2.4-4.6 2.4.9-5.1L4.2 9.8l5.2-.8z" /></svg
-                ><svg class="hp-head__star" width="16" height="16" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
-                  <path d="M11.5 2.3l2.3 4.7 5.2.7-3.7 3.6.9 5.1-4.6-2.4-4.6 2.4.9-5.1L4.2 9.8l5.2-.8z" />
-                </svg>
-              </div>
-              <h1 class="h1 hp-head__title">Rixos Premium Belek</h1>
-              <p class="hp-head__place">
-                <img class="hp-head__flag" src="https://flagcdn.com/w40/tr.png" alt="" />
-                <a href="#">Турция</a><span class="hp-head__sep">·</span><a href="#">Белек</a><span class="hp-head__sep">·</span
-                ><span>Ускюдарлар мевкии</span>
-              </p>
-              <div class="hp-head__excerpt editor-content"><p>Отель на первой линии с собственным пляжем и аквапарком.</p></div>
-              <ul class="hp-head__tags">
-                <li class="hp-tag">
-                  <img class="hp-tag__icon" src="https://api.iconify.design/lucide/umbrella.svg" alt="" />Собственный пляж
-                </li>
-                <li class="hp-tag"><img class="hp-tag__icon" src="https://api.iconify.design/lucide/waves.svg" alt="" />Бассейн</li>
-                <li class="hp-tag hp-tag--more"><a href="#hotel-page">Ещё 6</a></li>
-              </ul>
-            </div>
-            <div class="hp-head__aside">
-              <p class="hp-head__price-label">Цена за ночь от</p>
-              <p class="hp-head__price">505 $</p>
-              <p class="hp-head__price-instant"><span class="hp-badge hp-badge--instant">Мгновенное подтверждение</span> от 560 $</p>
-              <a class="btn btn-accent hp-head__cta" href="#">Забронировать</a>
-              <button class="print-btn hp-head__print" type="button">
-                <svg
-                  width="20"
-                  height="20"
-                  viewBox="0 0 24 24"
-                  fill="none"
-                  stroke="currentColor"
-                  stroke-width="2"
-                  stroke-linecap="round"
-                  stroke-linejoin="round"
-                  aria-hidden="true"
-                >
-                  <path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2" />
-                  <path d="M6 9V3a1 1 0 0 1 1-1h10a1 1 0 0 1 1 1v6" />
-                  <rect x="6" y="14" width="12" height="8" rx="1" />
-                </svg>
-                <span>Скачать PDF</span>
-              </button>
-            </div>
-          </div>
-        </section>
-
-        <h3>Галерея (hp-gallery)</h3>
-        <p class="uikit-section__hint">
-          <code>template-parts/hotel-page/gallery.php</code>: главное фото + до четырёх, на последнем — «Ещё N фото»; остальные — скрытые
-          ссылки для fancybox. Одно фото — <code>.hp-gallery--single</code>.
-        </p>
-        <section class="hp-gallery hp-gallery--mosaic">
-          <div class="hp-gallery__grid">
-            <a class="hp-gallery__item hp-gallery__item--main" href="#"><img src="https://picsum.photos/seed/hg1/900/600" alt="" /></a>
-            <a class="hp-gallery__item" href="#"><img src="https://picsum.photos/seed/hg2/400/300" alt="" /></a>
-            <a class="hp-gallery__item" href="#"><img src="https://picsum.photos/seed/hg3/400/300" alt="" /></a>
-            <a class="hp-gallery__item" href="#"><img src="https://picsum.photos/seed/hg4/400/300" alt="" /></a>
-            <a class="hp-gallery__item" href="#"
-              ><img src="https://picsum.photos/seed/hg5/400/300" alt="" /><span class="hp-gallery__more">Ещё 12 фото</span></a
-            >
-          </div>
-        </section>
-
-        <h3>Шапка блока номеров (hp-rooms__head)</h3>
-        <p class="uikit-section__hint">
-          Общее для всех номеров (подтверждение, раннее бронирование, срок цены) выносится в <code>.hp-rooms__terms</code>; на карточке
-          номера остаются только отличия.
-        </p>
-        <div class="hp-rooms__head">
-          <h2 class="h2">Номера и цены</h2>
-          <p class="hp-rooms__hint">Цены за размещение целиком, по данным туроператора</p>
-          <ul class="hp-rooms__terms">
-            <li class="hp-badge hp-badge--deal">Раннее бронирование</li>
-            <li class="hp-badge hp-badge--until">цена действует до 30 сентября 2026</li>
-          </ul>
+        <h3>Шапка отеля (hp-head) и виджет Tripadvisor (hp-ta-widget)</h3>
+        <p class="uikit-section__hint"><code>template-parts/hotel-page/head.php</code>. Две белые карточки <code>.hp-card</code> в ряд 2/3 + 1/3. Слева «кто и где»: звёзды и статус, название, место, адрес с «На карте», описание в 2 строки, удобства <code>.hp-tag</code> (до 6 + «Ещё N»). Справа колонка 260px: факты с иконками, цена, кнопка. Виджет догружает <code>js/modules/hotel-tripadvisor.js</code>. На мобилке цену несёт липкая панель <code>.hp-buybar</code>. Эталон — DESIGN.md, «Страница отеля».</p>
+        <div class="hotel-page">
+<section class="hp-head">
+  <div class="container hp-container hp-head__layout">
+    <div class="hp-card hp-head__card">
+      <div class="hp-head__main">
+        <div class="hp-head__intro">
+                      <div class="hp-head__status">
+                              <span class="hp-head__stars" title="5 из 5">
+                                      <svg class="hp-head__star" width="14" height="14" viewBox="0 0 24 24" fill="currentColor"><path d="M11.525 2.295a.53.53 0 0 1 .95 0l2.31 4.679a2.123 2.123 0 0 0 1.595 1.16l5.166.756a.53.53 0 0 1 .294.904l-3.736 3.638a2.123 2.123 0 0 0-.611 1.878l.882 5.14a.53.53 0 0 1-.771.56l-4.618-2.428a2.122 2.122 0 0 0-1.973 0L6.396 21.01a.53.53 0 0 1-.77-.56l.881-5.139a2.122 2.122 0 0 0-.611-1.879L2.16 9.795a.53.53 0 0 1 .294-.906l5.165-.755a2.122 2.122 0 0 0 1.597-1.16z"></path></svg>
+                                      <svg class="hp-head__star" width="14" height="14" viewBox="0 0 24 24" fill="currentColor"><path d="M11.525 2.295a.53.53 0 0 1 .95 0l2.31 4.679a2.123 2.123 0 0 0 1.595 1.16l5.166.756a.53.53 0 0 1 .294.904l-3.736 3.638a2.123 2.123 0 0 0-.611 1.878l.882 5.14a.53.53 0 0 1-.771.56l-4.618-2.428a2.122 2.122 0 0 0-1.973 0L6.396 21.01a.53.53 0 0 1-.77-.56l.881-5.139a2.122 2.122 0 0 0-.611-1.879L2.16 9.795a.53.53 0 0 1 .294-.906l5.165-.755a2.122 2.122 0 0 0 1.597-1.16z"></path></svg>
+                                      <svg class="hp-head__star" width="14" height="14" viewBox="0 0 24 24" fill="currentColor"><path d="M11.525 2.295a.53.53 0 0 1 .95 0l2.31 4.679a2.123 2.123 0 0 0 1.595 1.16l5.166.756a.53.53 0 0 1 .294.904l-3.736 3.638a2.123 2.123 0 0 0-.611 1.878l.882 5.14a.53.53 0 0 1-.771.56l-4.618-2.428a2.122 2.122 0 0 0-1.973 0L6.396 21.01a.53.53 0 0 1-.77-.56l.881-5.139a2.122 2.122 0 0 0-.611-1.879L2.16 9.795a.53.53 0 0 1 .294-.906l5.165-.755a2.122 2.122 0 0 0 1.597-1.16z"></path></svg>
+                                      <svg class="hp-head__star" width="14" height="14" viewBox="0 0 24 24" fill="currentColor"><path d="M11.525 2.295a.53.53 0 0 1 .95 0l2.31 4.679a2.123 2.123 0 0 0 1.595 1.16l5.166.756a.53.53 0 0 1 .294.904l-3.736 3.638a2.123 2.123 0 0 0-.611 1.878l.882 5.14a.53.53 0 0 1-.771.56l-4.618-2.428a2.122 2.122 0 0 0-1.973 0L6.396 21.01a.53.53 0 0 1-.77-.56l.881-5.139a2.122 2.122 0 0 0-.611-1.879L2.16 9.795a.53.53 0 0 1 .294-.906l5.165-.755a2.122 2.122 0 0 0 1.597-1.16z"></path></svg>
+                                      <svg class="hp-head__star" width="14" height="14" viewBox="0 0 24 24" fill="currentColor"><path d="M11.525 2.295a.53.53 0 0 1 .95 0l2.31 4.679a2.123 2.123 0 0 0 1.595 1.16l5.166.756a.53.53 0 0 1 .294.904l-3.736 3.638a2.123 2.123 0 0 0-.611 1.878l.882 5.14a.53.53 0 0 1-.771.56l-4.618-2.428a2.122 2.122 0 0 0-1.973 0L6.396 21.01a.53.53 0 0 1-.77-.56l.881-5.139a2.122 2.122 0 0 0-.611-1.879L2.16 9.795a.53.53 0 0 1 .294-.906l5.165-.755a2.122 2.122 0 0 0 1.597-1.16z"></path></svg>
+                                  </span>
+              
+                              <span class="hp-head__instant">
+                  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"></circle><path d="m9 12 2 2 4-4"></path></svg>
+                  Мгновенное подтверждение
+                </span>
+                          </div>
+          
+          <h1 class="hp-head__title">Crowne Plaza Resort Sanya Bay</h1>
         </div>
 
-        <h3>Панель подбора тарифов (hp-search)</h3>
-        <p class="uikit-section__hint">
-          Разметка — <code>template-parts/hotel-page/rooms.php</code>, поведение — <code>js/modules/hotel-offers.js</code>. «Заезд» +
-          «Длительность» — пара <code>.hp-search__pair</code>; вместо селекта дат JS может показать календарь <code>.hp-search__date</code>.
-          «Сбросить» появляется после выбора.
-        </p>
-        <form class="hp-search">
-          <div class="hp-search__pair">
-            <label class="hp-search__field">
-              <span class="hp-search__label">Заезд</span>
-              <select class="hp-search__select">
-                <option>12 сентября, сб</option>
-              </select>
-            </label>
-            <label class="hp-search__field">
-              <span class="hp-search__label">Длительность</span>
-              <select class="hp-search__select">
-                <option>7 ночей</option>
-              </select>
-            </label>
+                  <div class="hp-head__where">
+                          <p class="hp-head__place">
+                                  <img class="hp-head__flag" src="http://localhost:8888/bsinew/wp-content/uploads/2025/11/cn.svg" alt="" loading="lazy" decoding="async">
+                                <a href="http://localhost:8888/bsinew/country/kitaj/">Китай</a>, <a href="http://localhost:8888/bsinew/country/kitaj/hotel/kurort/haynan/">Хайнань</a> <span class="hp-head__district">· Санья бэй</span>              </p>
+            
+                          <p class="hp-head__address">
+                No.228, Sanya Bay Road, Sanya, Hainan, 572000                                  · <a href="#hotel-location">На карте</a>
+                              </p>
+                      </div>
+        
+                  <p class="hp-head__excerpt">Добро пожаловать в Crowne Plaza Resort Sanya Bay, великолепное приморское место, созданное для вашего комфорта и удовольствия.</p>
+        
+                  <ul class="hp-head__tags">
+                          <li class="hp-tag">
+                                  <img decoding="async" class="hp-tag__icon" src="https://hotels.bsigroup.ru/api/files/a0264f02f693e606.svg" alt="" loading="lazy">
+                                Бесплатный Wi-Fi              </li>
+                          <li class="hp-tag">
+                                  <img decoding="async" class="hp-tag__icon" src="https://hotels.bsigroup.ru/api/files/3c5428a0fec51022.svg" alt="" loading="lazy">
+                                Круглосуточная стойка              </li>
+                          <li class="hp-tag">
+                                  <img decoding="async" class="hp-tag__icon" src="https://hotels.bsigroup.ru/api/files/929b127a54febe07.svg" alt="" loading="lazy">
+                                Тренажёрный зал              </li>
+                                  </ul>
+              </div>
+
+      <div class="hp-head__aside">
+                          <ul class="hp-head__facts">
+                          <li class="hp-head__fact">
+                <img decoding="async" loading="lazy" class="hp-head__fact-icon" src="http://localhost:8888/bsinew/wp-content/themes/bsi/img/icons/lucide/waves.svg" alt="" width="20" height="20">
+                <span>150 м до пляжа</span>
+              </li>
+                          <li class="hp-head__fact">
+                <img decoding="async" loading="lazy" class="hp-head__fact-icon" src="http://localhost:8888/bsinew/wp-content/themes/bsi/img/icons/lucide/plane.svg" alt="" width="20" height="20">
+                <span>6 км до аэропорта</span>
+              </li>
+                          <li class="hp-head__fact">
+                <img decoding="async" loading="lazy" class="hp-head__fact-icon" src="http://localhost:8888/bsinew/wp-content/themes/bsi/img/icons/lucide/map-pin.svg" alt="" width="20" height="20">
+                <span>15 км до центра</span>
+              </li>
+                          <li class="hp-head__fact">
+                <img decoding="async" loading="lazy" class="hp-head__fact-icon" src="http://localhost:8888/bsinew/wp-content/themes/bsi/img/icons/lucide/badge-check.svg" alt="" width="20" height="20">
+                <span>2022 г. последний ремонт</span>
+              </li>
+                      </ul>
+        
+        <div class="hp-head__buy">
+                      <div class="hp-head__price-box">
+              <span class="hp-head__price-label">Цена за ночь от</span>
+              <b class="hp-head__price">90 $</b>
+            </div>
+          
+                                                            <a class="btn btn-accent hp-head__cta" href="https://online.bsigroup.ru/search_hotel?CURRENCY=1&amp;DOLOAD=1&amp;HOTELS=1746&amp;HOTELS_ANY=1&amp;MEALS_ANY=1&amp;PRICEPAGE=1&amp;ROOMS_ANY=1&amp;STATEFROM=2&amp;STATEINC=31&amp;TOWNFROMINC=1&amp;TOWNS=1940" target="_blank" rel="nofollow noopener">Забронировать</a>
+                              </div>
+      </div>
+    </div>
+
+              <aside class="hp-card hp-ta-widget js-hotel-tripadvisor-widget"><div class="hp-ta-widget__top">
+    <b class="hp-ta-widget__rating">5,0<span class="hp-ta-widget__max">/5</span></b>
+    <div class="hp-ta-widget__meta">
+      <b class="hp-ta-widget__grade">Отлично</b>
+              <img class="hp-ta-widget__bubbles" src="https://www.tripadvisor.com/img/cdsi/img2/ratings/traveler/5.0-70260-4.svg" alt="Оценка 5,0 из 5 на Tripadvisor">
+                  <a class="hp-ta-widget__count" href="https://www.tripadvisor.com/Hotel_Review-g297427-d2361378-Reviews-Crowne_Plaza_Resort_Sanya_Bay_by_IHG-Sanya_Hainan.html?m=70260" target="_blank" rel="noopener nofollow">5&nbsp;980 отзывов на Tripadvisor</a>
+    </div>
+  </div>
+
+          <ul class="hp-ta-widget__breakdown">
+              <li class="hp-ta-widget__breakdown-row">
+          <span class="hp-ta-widget__name">Отлично</span>
+          <span class="hp-reviews__bar">
+            <span class="hp-reviews__bar-fill"></span>
+          </span>
+          <span class="hp-ta-widget__num">5&nbsp;888</span>
+        </li>
+              <li class="hp-ta-widget__breakdown-row">
+          <span class="hp-ta-widget__name">Очень хорошо</span>
+          <span class="hp-reviews__bar">
+            <span class="hp-reviews__bar-fill"></span>
+          </span>
+          <span class="hp-ta-widget__num">50</span>
+        </li>
+              <li class="hp-ta-widget__breakdown-row">
+          <span class="hp-ta-widget__name">Неплохо</span>
+          <span class="hp-reviews__bar">
+            <span class="hp-reviews__bar-fill"></span>
+          </span>
+          <span class="hp-ta-widget__num">19</span>
+        </li>
+              <li class="hp-ta-widget__breakdown-row">
+          <span class="hp-ta-widget__name">Плохо</span>
+          <span class="hp-reviews__bar">
+            <span class="hp-reviews__bar-fill"></span>
+          </span>
+          <span class="hp-ta-widget__num">9</span>
+        </li>
+              <li class="hp-ta-widget__breakdown-row">
+          <span class="hp-ta-widget__name">Ужасно</span>
+          <span class="hp-reviews__bar">
+            <span class="hp-reviews__bar-fill"></span>
+          </span>
+          <span class="hp-ta-widget__num">14</span>
+        </li>
+          </ul>
+  
+      <ul class="hp-ta-widget__subratings">
+              <li class="hp-ta-widget__subrating">
+          <span class="hp-ta-widget__name">Номера</span>
+          <b class="hp-ta-widget__num">4,2</b>
+        </li>
+              <li class="hp-ta-widget__subrating">
+          <span class="hp-ta-widget__name">Расположение</span>
+          <b class="hp-ta-widget__num">4,2</b>
+        </li>
+              <li class="hp-ta-widget__subrating">
+          <span class="hp-ta-widget__name">Качество сна</span>
+          <b class="hp-ta-widget__num">4,5</b>
+        </li>
+              <li class="hp-ta-widget__subrating">
+          <span class="hp-ta-widget__name">Цена/качество</span>
+          <b class="hp-ta-widget__num">4,1</b>
+        </li>
+              <li class="hp-ta-widget__subrating">
+          <span class="hp-ta-widget__name">Чистота</span>
+          <b class="hp-ta-widget__num">4,3</b>
+        </li>
+              <li class="hp-ta-widget__subrating">
+          <span class="hp-ta-widget__name">Обслуживание</span>
+          <b class="hp-ta-widget__num">4,1</b>
+        </li>
+          </ul>
+  
+  <a class="hp-ta-widget__read js-hotel-tripadvisor-read" href="#hotel-reviews">Читать отзывы</a></aside>
+      </div>
+
+        <div class="hp-buybar">
+      <span class="hp-buybar__price">
+        <span>за ночь от</span>
+        <b>90 $</b>
+      </span>
+      <a class="btn btn-accent" href="#hotel-rooms">Выбрать номер</a>
+    </div>
+  </section>
+        </div>
+
+        <h3>Липкая навигация (hp-nav)</h3>
+        <p class="uikit-section__hint">Пункт — заливка белым у активного; отступы 4px + 12px выводят текст на линию текста карточек.</p>
+        <div class="hotel-page">
+<nav class="hp-nav js-hotel-nav">
+  <div class="container hp-container">
+    <ul class="hp-nav__list">
+              <li>
+                    <a class="hp-nav__link is-active" href="#hotel-rooms">Номера и цены</a>
+        </li>
+              <li>
+                    <a class="hp-nav__link" href="#hotel-about">Об отеле</a>
+        </li>
+              <li>
+                    <a class="hp-nav__link" href="#hotel-amenities">Удобства</a>
+        </li>
+              <li>
+                    <a class="hp-nav__link" href="#hotel-distances">Расстояния</a>
+        </li>
+              <li>
+                    <a class="hp-nav__link" href="#hotel-facts">Важно знать</a>
+        </li>
+              <li>
+                    <a class="hp-nav__link" href="#hotel-location">Расположение</a>
+        </li>
+              <li>
+                    <a class="hp-nav__link" href="#hotel-request">Заявка</a>
+        </li>
+          </ul>
+  </div>
+</nav>
+        </div>
+
+        <h3>Номера и цены (hp-rooms, hp-search, hp-room, hp-offer)</h3>
+        <p class="uikit-section__hint"><code>template-parts/hotel-page/rooms.php</code>. Без белой подложки: заголовок на сером, фильтр <code>.hp-search</code> и номера <code>.hp-room</code> — белые карточки. Фильтр: поле даты (flatpickr, <code>.hp-cal</code>), <code>.ui-stepper</code> ночей, <code>.ui-choice</code> питания. Номер: фото с миниатюрами | название, теги <code>.hp-room__chip</code>, «Подробнее о номере», лента дат <code>.hp-room__day</code> | тарифы <code>.hp-offer</code> с отметкой выбора и кнопка. Без мест — <code>.hp-room__soldout</code> и «Выбрать N». Пример: номер с местами и номер без мест.</p>
+        <div class="hotel-page">
+<section class="hp-rooms" id="hotel-rooms">
+  <div class="container hp-container hp-rooms__inner">
+    <div class="hp-rooms__head">
+      <h2 class="hp-rooms__title">Номера и цены</h2>
+
           </div>
-          <label class="hp-search__field">
-            <span class="hp-search__label">Питание</span>
-            <select class="hp-search__select">
-              <option>Любое</option>
-            </select>
+
+          <form class="hp-card hp-search js-hotel-search" data-hotel="3913" data-default-date="2026-12-07" data-default-nights="3" data-prices="{&quot;2026-12-07&quot;:{&quot;price&quot;:&quot;108 $&quot;,&quot;rooms&quot;:0},&quot;2026-12-08&quot;:{&quot;price&quot;:&quot;108 $&quot;,&quot;rooms&quot;:0},&quot;2026-12-09&quot;:{&quot;price&quot;:&quot;108 $&quot;,&quot;rooms&quot;:0},&quot;2026-12-10&quot;:{&quot;price&quot;:&quot;108 $&quot;,&quot;rooms&quot;:0},&quot;2026-12-11&quot;:{&quot;price&quot;:&quot;108 $&quot;,&quot;rooms&quot;:0},&quot;2026-12-12&quot;:{&quot;price&quot;:&quot;108 $&quot;,&quot;rooms&quot;:0},&quot;2026-12-13&quot;:{&quot;price&quot;:&quot;108 $&quot;,&quot;rooms&quot;:0},&quot;2026-12-14&quot;:{&quot;price&quot;:&quot;109 $&quot;,&quot;rooms&quot;:0},&quot;2026-12-15&quot;:{&quot;price&quot;:&quot;110 $&quot;,&quot;rooms&quot;:0},&quot;2026-12-16&quot;:{&quot;price&quot;:&quot;111 $&quot;,&quot;rooms&quot;:0},&quot;2026-12-17&quot;:{&quot;price&quot;:&quot;111 $&quot;,&quot;rooms&quot;:0},&quot;2026-12-18&quot;:{&quot;price&quot;:&quot;111 $&quot;,&quot;rooms&quot;:0},&quot;2026-12-19&quot;:{&quot;price&quot;:&quot;90 $&quot;,&quot;rooms&quot;:0},&quot;2026-12-20&quot;:{&quot;price&quot;:&quot;90 $&quot;,&quot;rooms&quot;:0}}">
+        <div class="hp-search__row">
+                    <div class="hp-search__field hp-search__field--date js-hotel-range-field">
+            <span class="hp-search__label">Заезд</span>
+            <span class="hp-search__control">
+              
+              <svg class="hp-search__icon" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="18" rx="2"></rect><path d="M16 2v4"></path><path d="M8 2v4"></path><path d="M3 10h18"></path></svg>
+            </span>
+          </div>
+
+          <label class="hp-search__field hp-search__field--date js-hotel-date-field">
+            <span class="hp-search__label">Заезд</span>
+            <select class="hp-search__date js-hotel-date" name="date">
+                              <option value="2026-12-07" selected="selected">
+                  7 декабря, Пн                </option>
+                              <option value="2026-12-08">
+                  8 декабря, Вт                </option>
+                              <option value="2026-12-09">
+                  9 декабря, Ср                </option>
+                              <option value="2026-12-10">
+                  10 декабря, Чт                </option>
+                              <option value="2026-12-11">
+                  11 декабря, Пт                </option>
+                              <option value="2026-12-12">
+                  12 декабря, Сб                </option>
+                              <option value="2026-12-13">
+                  13 декабря, Вс                </option>
+                              <option value="2026-12-14">
+                  14 декабря, Пн                </option>
+                              <option value="2026-12-15">
+                  15 декабря, Вт                </option>
+                              <option value="2026-12-16">
+                  16 декабря, Ср                </option>
+                              <option value="2026-12-17">
+                  17 декабря, Чт                </option>
+                              <option value="2026-12-18">
+                  18 декабря, Пт                </option>
+                              <option value="2026-12-19">
+                  19 декабря, Сб                </option>
+                              <option value="2026-12-20">
+                  20 декабря, Вс                </option>
+                          </select>
           </label>
-          <div class="hp-search__foot">
-            <p class="hp-search__note">Найдено тарифов: 25</p>
-            <button class="hp-search__reset" type="button">Сбросить</button>
-          </div>
-        </form>
 
-        <h3>Номер (hp-room): фото с миниатюрами, удобства, календарь цен, тарифы по питанию, одна кнопка</h3>
-        <div class="hp-rooms__list">
-          <article class="hp-room">
-            <div class="hp-room__media">
-              <a class="hp-room__photo" href="#"><img src="https://picsum.photos/seed/villa/600/400" alt="" /></a>
-              <ul class="hp-room__thumbs">
-                <li class="hp-room__thumb">
-                  <a href="#"><img src="https://picsum.photos/seed/villa2/200/140" alt="" /></a>
-                </li>
-                <li class="hp-room__thumb">
-                  <a href="#"><img src="https://picsum.photos/seed/villa3/200/140" alt="" /></a>
-                </li>
-                <li class="hp-room__thumb">
-                  <a href="#"><img src="https://picsum.photos/seed/villa4/200/140" alt="" /><span class="hp-room__thumb-rest">+5</span></a>
-                </li>
-              </ul>
+          <div class="hp-search__field hp-search__field--nights">
+            <span class="hp-search__label">Ночей</span>
+            <span class="ui-stepper hp-search__stepper">
+              <button type="button" class="ui-stepper__btn js-hotel-nights-step" data-step="-1">−</button>
+              <input class="hp-search__nights js-hotel-nights" type="text" name="nights" value="3" readonly="">
+              <span class="hp-search__nights-label js-hotel-nights-label">3 ночи</span>
+              <button type="button" class="ui-stepper__btn js-hotel-nights-step" data-step="1">+</button>
+            </span>
+          </div>
+
+                      <div class="hp-search__field hp-search__field--meal">
+              <span class="hp-search__label">Питание</span>
+              <div class="hp-search__meals">
+                <button type="button" class="ui-choice hp-search__meal is-active js-hotel-meal" data-meal="">
+                  <span class="ui-choice__label">Любое</span>
+                </button>
+                                  <button type="button" class="ui-choice hp-search__meal js-hotel-meal" data-meal="HB">
+                    <span class="ui-choice__label">Завтрак и ужин</span>
+                  </button>
+                                  <button type="button" class="ui-choice hp-search__meal js-hotel-meal" data-meal="BB">
+                    <span class="ui-choice__label">Завтраки</span>
+                  </button>
+                              </div>
             </div>
-            <div class="hp-room__body">
-              <div class="hp-room__head">
-                <h3 class="hp-room__title">Overwater Villa</h3>
-                <span class="hp-badge hp-badge--instant">Мгновенное подтверждение</span>
-              </div>
-              <ul class="hp-room__deals">
-                <li class="hp-badge hp-badge--deal">Раннее бронирование</li>
-              </ul>
-              <ul class="hp-room__meta">
-                <li>120 м²</li>
-                <li>до 3 гостей</li>
-                <li>дети: до 1</li>
-                <li>вид на океан</li>
-              </ul>
-              <p class="hp-room__descr">Вилла над лагуной с террасой и прямым спуском в воду.</p>
-              <ul class="hp-room__amenities">
-                <li class="hp-room__amenity"><img src="https://api.iconify.design/lucide/wifi.svg" alt="" />Wi-Fi</li>
-                <li class="hp-room__amenity"><img src="https://api.iconify.design/lucide/bath.svg" alt="" />Ванна</li>
-                <li class="hp-room__amenity"><img src="https://api.iconify.design/lucide/snowflake.svg" alt="" />Кондиционер</li>
-              </ul>
-              <div class="hp-room__dates">
-                <p class="hp-room__dates-title">Свободные даты:</p>
-                <ul class="hp-room__days">
-                  <li class="hp-room__day hp-room__day--instant" title="12 сентября — мгновенное подтверждение">
-                    <span class="hp-room__day-date">12</span><span class="hp-room__day-price">505 $</span>
+                  </div>
+
+                <div class="hp-search__foot">
+          <button class="hp-search__reset js-hotel-reset" type="button">Сбросить</button>
+        </div>
+      </form>
+
+      <p class="hp-rooms__found js-hotel-search-note">Нашли 10 вариантов</p>
+    
+    <div class="hp-rooms__list js-hotel-rooms"><article class="hp-card hp-room" data-room="9706">
+                    <div class="hp-room__media">
+                          <a class="hp-room__photo" href="https://static.cupid.travel/rooms-large-pictures/ex_99868ac3_z.jpg" data-fancybox="room-9706">
+                <img src="https://static.cupid.travel/rooms-large-pictures/ex_99868ac3_z.jpg" alt="Crowne Plaza Standard Sea View High Room" loading="lazy" decoding="async">
+                                  <span class="hp-room__photo-count">6 фото</span>
+                              </a>
+            
+                          <ul class="hp-room__thumbs">
+                                                    <li class="hp-room__thumb">
+                    <a href="https://static.cupid.travel/rooms-large-pictures/ex_4a82dfc5_z.jpg" data-fancybox="room-9706">
+                      <img src="https://static.cupid.travel/rooms-large-pictures/ex_4a82dfc5_z.jpg" alt="Crowne Plaza Standard Sea View High Room" loading="lazy" decoding="async">
+                                          </a>
                   </li>
-                  <li class="hp-room__day"><span class="hp-room__day-date">13</span><span class="hp-room__day-price">520 $</span></li>
-                  <li class="hp-room__day"><span class="hp-room__day-date">14</span><span class="hp-room__day-price">498 $</span></li>
-                </ul>
-              </div>
-              <div class="hp-room__offers">
-                <div class="hp-offer">
-                  <div class="hp-offer__terms">
-                    <span class="hp-offer__meal">Завтрак и ужин</span>
-                    <span class="hp-offer__placement">2 взрослых</span>
-                  </div>
-                  <span class="hp-offer__instant">мгновенное подтверждение: 3 из 7</span>
-                  <div class="hp-offer__price"><b>505 $</b><span>за ночь</span></div>
-                </div>
-                <div class="hp-offer">
-                  <div class="hp-offer__terms">
-                    <span class="hp-offer__meal">Всё включено</span>
-                    <span class="hp-offer__placement">2 взрослых</span>
-                  </div>
-                  <div class="hp-offer__price"><b>756 $</b><span>за ночь</span></div>
-                </div>
-              </div>
-              <p class="hp-room__instant-price">Мгновенное подтверждение — от <b>505 $</b> за ночь</p>
-              <a class="btn btn-accent sm hp-room__cta" href="#">Забронировать</a>
-            </div>
-          </article>
+                                                    <li class="hp-room__thumb">
+                    <a href="https://static.cupid.travel/rooms-large-pictures/ex_3f86b5b1_z.jpg" data-fancybox="room-9706">
+                      <img src="https://static.cupid.travel/rooms-large-pictures/ex_3f86b5b1_z.jpg" alt="Crowne Plaza Standard Sea View High Room" loading="lazy" decoding="async">
+                                          </a>
+                  </li>
+                                                    <li class="hp-room__thumb">
+                    <a href="https://static.cupid.travel/rooms-large-pictures/ex_6e6372b2_z.jpg" data-fancybox="room-9706">
+                      <img src="https://static.cupid.travel/rooms-large-pictures/ex_6e6372b2_z.jpg" alt="Crowne Plaza Standard Sea View High Room" loading="lazy" decoding="async">
+                                              <span class="hp-room__thumb-rest">+3</span>
+                                          </a>
+                  </li>
+                
+                                                  
+                                  
+                              </ul>
+                      </div>
 
-          <article class="hp-room">
-            <div class="hp-room__media">
-              <span class="hp-room__photo hp-room__photo--empty"
-                ><svg
-                  width="28"
-                  height="28"
-                  viewBox="0 0 24 24"
-                  fill="none"
-                  stroke="currentColor"
-                  stroke-width="1.5"
-                  stroke-linecap="round"
-                  stroke-linejoin="round"
-                  aria-hidden="true"
-                >
-                  <path d="M2 9V6a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v3" />
-                  <path d="M2 11h20v6a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2z" />
-                  <path d="M6 11V9a2 2 0 0 1 2-2h2a2 2 0 0 1 2 2v2" /></svg
-              ></span>
-            </div>
-            <div class="hp-room__body">
-              <div class="hp-room__head">
-                <h3 class="hp-room__title">Beach Villa</h3>
-              </div>
+          <div class="hp-room__body">
+            <div class="hp-room__info">
+              <h3 class="hp-room__title">Crowne Plaza Standard Sea View High Room</h3>
+
               <ul class="hp-room__meta">
-                <li>до 2 гостей</li>
-              </ul>
-              <div class="hp-room__offers">
-                <p class="hp-room__empty">Цены уточняются</p>
+                                  <li class="hp-room__chip">до 2 гостей</li>
+                                                                  <li class="hp-room__chip">На море</li>
+                                                                                              </ul>
+
+                              <div class="hp-room__descr js-room-descr">
+                                      <p class="hp-room__short">1 King Bed</p>
+                                    <button type="button" class="hp-room__more js-room-descr-toggle">Подробнее о номере</button>
+
+                  <div class="hp-room__full">
+                                          <div class="hp-room__full-text"><p>592-sq-foot individually decorated room, balcony with sea views.</p></div>
+                    
+                                          <ul class="hp-room__amenities">
+                                                  <li class="hp-room__amenity">
+                                                          <img src="https://hotels.bsigroup.ru/api/files/d123c774931aeaa5.svg" alt="" loading="lazy" decoding="async">
+                                                        Кондиционер                          </li>
+                                                  <li class="hp-room__amenity">
+                                                          <img src="https://hotels.bsigroup.ru/api/files/1ac3d5176695f60c.svg" alt="" loading="lazy" decoding="async">
+                                                        Телевизор                          </li>
+                                                  <li class="hp-room__amenity">
+                                                          <img src="https://hotels.bsigroup.ru/api/files/b7b9de34636d20fb.svg" alt="" loading="lazy" decoding="async">
+                                                        Балкон                          </li>
+                                                  <li class="hp-room__amenity">
+                                                          <img src="https://hotels.bsigroup.ru/api/files/6f10e0a2efdafba5.svg" alt="" loading="lazy" decoding="async">
+                                                        Сейф                          </li>
+                                                  <li class="hp-room__amenity">
+                                                          <img src="https://hotels.bsigroup.ru/api/files/3408c3f24d2619f4.svg" alt="" loading="lazy" decoding="async">
+                                                        Мини-бар                          </li>
+                                                  <li class="hp-room__amenity">
+                                                          <img src="https://hotels.bsigroup.ru/api/files/43ac2d27bfdf562e.svg" alt="" loading="lazy" decoding="async">
+                                                        Чайник                          </li>
+                                                  <li class="hp-room__amenity">
+                                                          <img src="https://hotels.bsigroup.ru/api/files/b4a097891f5ac484.svg" alt="" loading="lazy" decoding="async">
+                                                        Халат и тапочки                          </li>
+                                                  <li class="hp-room__amenity">
+                                                          <img src="https://hotels.bsigroup.ru/api/files/9e96e0b01806bf2f.svg" alt="" loading="lazy" decoding="async">
+                                                        Ванна                          </li>
+                                              </ul>
+                                      </div>
+                </div>
+                          </div>
+
+                                      <div class="hp-room__dates">
+                <span class="hp-room__dates-title">Цена за ночь по датам заезда</span>
+
+                <div class="hp-room__days js-room-days">
+                                      <button type="button" class="hp-room__day js-room-day is-active" data-date="2026-12-07" title="7 декабря, Пн">
+                      <span>7 дек</span>
+                      <span>108 $</span>
+                    </button>
+                                      <button type="button" class="hp-room__day js-room-day" data-date="2026-12-08" title="8 декабря, Вт">
+                      <span>8 дек</span>
+                      <span>108 $</span>
+                    </button>
+                                      <button type="button" class="hp-room__day js-room-day" data-date="2026-12-09" title="9 декабря, Ср">
+                      <span>9 дек</span>
+                      <span>108 $</span>
+                    </button>
+                                      <button type="button" class="hp-room__day js-room-day" data-date="2026-12-10" title="10 декабря, Чт">
+                      <span>10 дек</span>
+                      <span>108 $</span>
+                    </button>
+                                      <button type="button" class="hp-room__day js-room-day" data-date="2026-12-11" title="11 декабря, Пт">
+                      <span>11 дек</span>
+                      <span>108 $</span>
+                    </button>
+                                      <button type="button" class="hp-room__day js-room-day" data-date="2026-12-12" title="12 декабря, Сб">
+                      <span>12 дек</span>
+                      <span>108 $</span>
+                    </button>
+                                      <button type="button" class="hp-room__day js-room-day" data-date="2026-12-13" title="13 декабря, Вс">
+                      <span>13 дек</span>
+                      <span>108 $</span>
+                    </button>
+                                      <button type="button" class="hp-room__day js-room-day" data-date="2026-12-14" title="14 декабря, Пн">
+                      <span>14 дек</span>
+                      <span>109 $</span>
+                    </button>
+                                      <button type="button" class="hp-room__day js-room-day" data-date="2026-12-15" title="15 декабря, Вт">
+                      <span>15 дек</span>
+                      <span>110 $</span>
+                    </button>
+                                      <button type="button" class="hp-room__day js-room-day" data-date="2026-12-16" title="16 декабря, Ср">
+                      <span>16 дек</span>
+                      <span>111 $</span>
+                    </button>
+                                      <button type="button" class="hp-room__day js-room-day is-hidden" data-date="2026-12-17" title="17 декабря, Чт">
+                      <span>17 дек</span>
+                      <span>111 $</span>
+                    </button>
+                                      <button type="button" class="hp-room__day js-room-day is-hidden" data-date="2026-12-18" title="18 декабря, Пт">
+                      <span>18 дек</span>
+                      <span>111 $</span>
+                    </button>
+                                      <button type="button" class="hp-room__day js-room-day is-hidden" data-date="2026-12-19" title="19 декабря, Сб">
+                      <span>19 дек</span>
+                      <span>111 $</span>
+                    </button>
+                                      <button type="button" class="hp-room__day js-room-day is-hidden" data-date="2026-12-20" title="20 декабря, Вс">
+                      <span>20 дек</span>
+                      <span>111 $</span>
+                    </button>
+                  
+                                                          <button type="button" class="hp-room__days-more js-room-days-more">
+                      Ещё 4 даты                    </button>
+                                  </div>
               </div>
-              <a class="btn btn-gray sm hp-room__cta" href="#">Забронировать</a>
-            </div>
-          </article>
+                      </div>
+
+          <div class="hp-room__aside">
+            <span class="hp-room__when js-room-when">3 ночи · с 7 декабря</span>
+
+            <div class="hp-room__offers js-room-offers">
+  <button type="button" class="hp-offer js-room-offer is-active">
+    <span class="hp-offer__radio"></span>
+    <span class="hp-offer__terms">
+      <span class="hp-offer__meal">Завтраки</span>
+      <span class="hp-offer__placement">Двухместное</span>
+    </span>
+    <span class="hp-offer__price">324 $</span>
+  </button>
+
+  <button type="button" class="hp-offer js-room-offer">
+    <span class="hp-offer__radio"></span>
+    <span class="hp-offer__terms">
+      <span class="hp-offer__meal">Завтрак и ужин</span>
+      <span class="hp-offer__placement">Двухместное</span>
+    </span>
+    <span class="hp-offer__price">432 $</span>
+  </button>
+</div>
+
+                                                  <a class="btn btn-accent hp-room__cta" href="https://online.bsigroup.ru/search_hotel?ADULT=2&amp;CHECKIN_BEG=20261207&amp;CHECKIN_END=20261207&amp;CHILD=0&amp;CURRENCY=1&amp;DOLOAD=1&amp;HOTELS=1746&amp;HOTELS_ANY=1&amp;MEALS_ANY=1&amp;NIGHTS_FROM=3&amp;NIGHTS_TILL=3&amp;PRICEPAGE=1&amp;ROOMS_ANY=1&amp;STATEFROM=2&amp;STATEINC=31&amp;TOWNFROMINC=1&amp;TOWNS=1940" target="_blank" rel="nofollow noopener">Забронировать</a>
+                      </div>
+        </article><article class="hp-card hp-room is-soldout" data-room="9703">
+                    <div class="hp-room__media">
+                          <span class="hp-room__photo hp-room__photo--empty"><svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M2 4v16"></path><path d="M2 8h18a2 2 0 0 1 2 2v10"></path><path d="M2 17h20"></path><path d="M6 8v9"></path></svg></span>
+            
+                      </div>
+
+          <div class="hp-room__body">
+            <div class="hp-room__info">
+              <h3 class="hp-room__title">Crowne Plaza Garden Sea View Room</h3>
+
+              <ul class="hp-room__meta">
+                                  <li class="hp-room__chip">до 2 гостей</li>
+                                                                                                  <li class="hp-room__chip hp-room__chip--instant">
+                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"></circle><path d="m9 12 2 2 4-4"></path></svg>
+                    Мгновенное подтверждение                  </li>
+                                                              </ul>
+
+                          </div>
+
+                                      <div class="hp-room__dates">
+                <span class="hp-room__dates-title">Цена за ночь по датам заезда</span>
+
+                <div class="hp-room__days js-room-days">
+                                      <button type="button" class="hp-room__day js-room-day" data-date="2026-12-19" title="19 декабря, Сб">
+                      <span>19 дек</span>
+                      <span>94 $</span>
+                    </button>
+                                      <button type="button" class="hp-room__day js-room-day" data-date="2026-12-20" title="20 декабря, Вс">
+                      <span>20 дек</span>
+                      <span>94 $</span>
+                    </button>
+                  
+                                  </div>
+              </div>
+                      </div>
+
+          <div class="hp-room__aside">
+            <span class="hp-room__when js-room-when">3 ночи · с 7 декабря</span>
+
+            <div class="hp-room__offers js-room-offers">
+      <div class="hp-room__soldout">
+        <b>Нет мест на 7 декабря</b>
+        <span>Свободно 19 и 20 декабря, от 94 $ за ночь</span>
+      </div>
+      <button type="button" class="btn btn-gray hp-room__pick js-room-pick" data-date="2026-12-19">Выбрать 19 декабря</button>
+    </div>
+
+                                                  <a class="btn btn-accent hp-room__cta" href="https://online.bsigroup.ru/search_hotel?ADULT=2&amp;CHECKIN_BEG=20261207&amp;CHECKIN_END=20261207&amp;CHILD=0&amp;CURRENCY=1&amp;DOLOAD=1&amp;HOTELS=1746&amp;HOTELS_ANY=1&amp;MEALS_ANY=1&amp;NIGHTS_FROM=3&amp;NIGHTS_TILL=3&amp;PRICEPAGE=1&amp;ROOMS_ANY=1&amp;STATEFROM=2&amp;STATEINC=31&amp;TOWNFROMINC=1&amp;TOWNS=1940" target="_blank" rel="nofollow noopener">Забронировать</a>
+                      </div>
+        </article></div>
+
+                <button type="button" class="btn btn-white hp-rooms__more js-hotel-rooms-more">
+        Показать ещё 4 номера      </button>
+    
+        
+  </div>
+</section>
         </div>
-        <p class="uikit-section__hint">Нет ссылки Само — кнопка серая и ведёт к форме заявки <code>#hotel-request</code>.</p>
 
-        <h3>Липкая навигация по секциям (hp-nav)</h3>
-        <nav class="hp-nav" style="position: static">
-          <ul class="hp-nav__list">
-            <li><a class="hp-nav__link is-active" href="#hotel-page">Номера и цены</a></li>
-            <li><a class="hp-nav__link" href="#hotel-page">Об отеле</a></li>
-            <li><a class="hp-nav__link" href="#hotel-page">Удобства</a></li>
-            <li><a class="hp-nav__link" href="#hotel-page">На карте</a></li>
-          </ul>
-        </nav>
+        <h3>Удобства (hp-amenities)</h3>
+        <p class="uikit-section__hint">Три колонки по группам хаба, подпись группы серым, без иконок.</p>
+        <div class="hotel-page">
+<section class="hp-section hp-amenities" id="hotel-amenities">
+  <div class="container hp-container">
+    <div class="hp-card hp-section__card">
+    <h2 class="hp-section__title">Удобства</h2>
 
-        <h3>Теги удобств в шапке (hp-tag)</h3>
-        <p class="uikit-section__hint">Первыми идут популярные удобства (флаг <code>is_popular</code> из хаба), иконка — SVG оттуда же.</p>
-        <ul class="hp-head__tags">
-          <li class="hp-tag">Собственный пляж</li>
-          <li class="hp-tag">Бассейн</li>
-          <li class="hp-tag hp-tag--more"><a href="#hotel-page">Ещё 6</a></li>
-        </ul>
-
-        <h3>Удобства по группам (hp-amenities)</h3>
-        <div class="hp-amenities__groups">
-          <div class="hp-amenities__group">
-            <h3 class="hp-amenities__group-title">Пляж и бассейн</h3>
-            <ul class="hp-amenities__list">
-              <li class="hp-amenities__item">Собственный пляж</li>
-              <li class="hp-amenities__item">Бассейн</li>
-            </ul>
+    <div class="hp-amenities__groups js-hotel-amenities">
+              <div class="hp-amenities__group">
+                      <h3 class="hp-amenities__group-title">Интернет</h3>
+          
+          <ul class="hp-amenities__list">
+                          <li class="hp-amenities__item">
+                Бесплатный Wi-Fi              </li>
+                      </ul>
+        </div>
+              <div class="hp-amenities__group">
+                      <h3 class="hp-amenities__group-title">Общее</h3>
+          
+          <ul class="hp-amenities__list">
+                          <li class="hp-amenities__item">
+                Круглосуточная стойка              </li>
+                      </ul>
+        </div>
+              <div class="hp-amenities__group">
+                      <h3 class="hp-amenities__group-title">Спорт</h3>
+          
+          <ul class="hp-amenities__list">
+                          <li class="hp-amenities__item">
+                Тренажёрный зал              </li>
+                      </ul>
+        </div>
           </div>
-          <div class="hp-amenities__group">
-            <h3 class="hp-amenities__group-title">Для детей</h3>
-            <ul class="hp-amenities__list">
-              <li class="hp-amenities__item">Детский клуб</li>
-            </ul>
-          </div>
+
+      </div>
+  </div>
+</section>
         </div>
 
-        <h3>Подтверждение брони и спецпредложения (.hp-badge)</h3>
-        <p class="uikit-note">
-          Хаб отдаёт по каждой ночи <code>confirmation</code>: <code>instant</code> — оператор подтверждает сразу, <code>request</code> —
-          сначала спрашивает отель. Отмечаем только первое: под запрос продаётся большинство ночей, и метка на каждом втором номере ничего
-          не различает. Плашки рисуются у названия номера, в шапке отеля и в списке спецпредложений; заливки нет — карточка номера не должна
-          рябить. Метки «Мало мест» нет намеренно: оператор сообщает наличие буквами, без количества, и подтвердить такую надпись нечем.
-        </p>
-        <p style="display: flex; gap: 8px; flex-wrap: wrap; margin: 0 0 24px">
-          <span class="hp-badge hp-badge--instant">Мгновенное подтверждение</span>
-          <span class="hp-badge hp-badge--deal">Раннее бронирование</span>
-          <span class="hp-badge hp-badge--until">цена действует до 30 сентября 2026</span>
-        </p>
+        <h3>Важно знать (hp-facts)</h3>
+        <p class="uikit-section__hint">Плитки «подпись сверху — значение снизу», шаг сетки от 160px. Правила (животные и т.п.) — такими же плитками; с пояснением — <code>.hp-facts__item--wide</code>.</p>
+        <div class="hotel-page">
+<section class="hp-section hp-facts" id="hotel-facts">
+    <div class="container hp-container">
+    <div class="hp-card hp-section__card">
+      <h2 class="hp-section__title">Важно знать</h2>
 
-        <h3>Секция с фактами и правилами (hp-section + hp-facts + hp-policies)</h3>
+            <ul class="hp-facts__list">
+                  <li class="hp-facts__item">
+            <span class="hp-facts__label">Заезд</span>
+            <span class="hp-facts__value">15:00</span>
+          </li>
+                  <li class="hp-facts__item">
+            <span class="hp-facts__label">Выезд</span>
+            <span class="hp-facts__value">12:00</span>
+          </li>
+                  <li class="hp-facts__item">
+            <span class="hp-facts__label">Номеров в отеле</span>
+            <span class="hp-facts__value">380</span>
+          </li>
+                  <li class="hp-facts__item">
+            <span class="hp-facts__label">Этажей</span>
+            <span class="hp-facts__value">10</span>
+          </li>
+                  <li class="hp-facts__item">
+            <span class="hp-facts__label">Год постройки</span>
+            <span class="hp-facts__value">2016</span>
+          </li>
+                  <li class="hp-facts__item">
+            <span class="hp-facts__label">Год реновации</span>
+            <span class="hp-facts__value">2022</span>
+          </li>
+        
+                                          <li class="hp-facts__item">
+              <span class="hp-facts__label">Животные</span>
+              <span class="hp-facts__value">Нельзя</span>
+            </li>
+                        </ul>
+    </div>
+  </div>
+  </section>
+        </div>
+
+        <h3>Отзывы на Tripadvisor (hp-reviews + hp-review)</h3>
         <p class="uikit-section__hint">
-          Любая секция страницы — <code>.hp-section</code> с заголовком
-          <code>.h2.hp-section__title</code> (<code>template-parts/hotel-page/sections.php</code>, <code>facts.php</code>). Правило «нельзя»
-          — <code>.hp-policies__item.is-denied</code>.
+          <code>template-parts/hotel-page/tripadvisor.php</code>. 5 последних отзывов грузятся, когда секция подъезжает к экрану;
+          язык — <code>.ui-choices</code>. Длинный текст раскрывается «Читать полностью» (<code>.hp-review__text.is-open</code>).
         </p>
-        <section class="hp-section hp-facts">
-          <h2 class="h2 hp-section__title">Об отеле</h2>
-          <ul class="hp-facts__list">
-            <li class="hp-facts__item">
-              <span class="hp-facts__label">До пляжа</span>
-              <b class="hp-facts__value">50 м</b>
-            </li>
-            <li class="hp-facts__item">
-              <span class="hp-facts__label">Заезд</span>
-              <b class="hp-facts__value">14:00</b>
-            </li>
-          </ul>
-          <ul class="hp-policies">
-            <li class="hp-policies__item">
-              <div class="hp-policies__body">
-                <b class="hp-policies__title">Дети <span class="hp-policies__flag">можно</span></b>
-                <span class="hp-policies__text">Дети до 2 лет — бесплатно, без отдельного места.</span>
-              </div>
-            </li>
-            <li class="hp-policies__item is-denied">
-              <div class="hp-policies__body">
-                <b class="hp-policies__title">Животные <span class="hp-policies__flag">нельзя</span></b>
-              </div>
-            </li>
-          </ul>
+        <section class="hp-section hp-reviews">
+          <div class="hp-reviews__head">
+            <h2 class="h2 hp-section__title">Отзывы на Tripadvisor</h2>
+            <div class="ui-choices">
+              <button type="button" class="ui-choice is-active"><span class="ui-choice__label">На русском</span></button>
+              <button type="button" class="ui-choice"><span class="ui-choice__label">На английском</span></button>
+            </div>
+          </div>
+          <div class="hp-reviews__body">
+            <ul class="hp-reviews__list">
+              <li class="hp-review">
+                <div class="hp-review__author">
+                  <div class="hp-review__author-text"><b class="hp-review__author-name">Анна К.</b><span class="hp-review__author-location">Москва</span></div>
+                </div>
+                <div class="hp-review__rating">
+                  <span class="hp-review__dots"><i class="hp-review__dot is-filled"></i><i class="hp-review__dot is-filled"></i><i class="hp-review__dot is-filled"></i><i class="hp-review__dot is-filled"></i><i class="hp-review__dot"></i></span>
+                  <span class="hp-review__trip">Семьёй, в ноябре 2026</span>
+                </div>
+                <b class="hp-review__title">Отличный пляж</b>
+                <p class="hp-review__text">Чистый песок, тёплое море, внимательный персонал.</p>
+                <button type="button" class="hp-review__expand">Читать полностью</button>
+                <div class="hp-review__meta">
+                  <span>12 ноября 2026</span>
+                  <a class="hp-review__link" href="#">Читать на Tripadvisor</a>
+                </div>
+              </li>
+            </ul>
+            <p class="hp-reviews__more-note">Здесь — последние отзывы. <a class="hp-review__link" href="#">Все 8 693 на Tripadvisor</a></p>
+          </div>
         </section>
 
         <h3>Контакты (hp-contacts)</h3>

@@ -15,8 +15,9 @@ if (!$files) {
 ?>
 
 <section class="hp-section hp-files" id="hotel-files">
-  <div class="container">
-    <h2 class="h2 hp-section__title">Материалы для скачивания</h2>
+  <div class="container hp-container">
+    <div class="hp-card hp-section__card">
+    <h2 class="hp-section__title">Материалы для скачивания</h2>
 
     <ul class="hp-files__list">
       <?php foreach ($files as $file): ?>
@@ -38,5 +39,6 @@ if (!$files) {
         </li>
       <?php endforeach; ?>
     </ul>
+  </div>
   </div>
 </section>

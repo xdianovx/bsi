@@ -552,6 +552,7 @@ require get_template_directory() . '/inc/requests/ajax-hotels-api-catalog.php';
 require get_template_directory() . '/inc/requests/ajax-hotels-api-quote.php';
 require get_template_directory() . '/inc/requests/ajax-hotels-api-prices.php';
 require get_template_directory() . '/inc/requests/ajax-hotels-api-search.php';
+require get_template_directory() . '/inc/requests/ajax-hotels-api-tripadvisor.php';
 
 // Убедиться что page-tours.php загружается для страницы туров
 add_filter('template_include', function ($template) {

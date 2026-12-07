@@ -51,7 +51,8 @@ import { initAgencyEventRegForm } from "./modules/forms/agency-event-reg-form";
 import { initMaintenanceModal } from "./modules/maintenance-modal";
 import { initBonusMarquee } from "./modules/bonus-marquee";
 import { initMaps } from "./modules/maps";
-import { initHotelOffers, initHotelNav, initHotelAmenities } from "./modules/hotel-offers";
+import { initHotelOffers, initHotelNav, initHotelAmenities, initHotelSections } from "./modules/hotel-offers";
+import { initHotelTripadvisor } from "./modules/hotel-tripadvisor";
 import { initHotelRequestForm } from "./modules/forms/hotel-request-form";
 import { initSightsMap } from "./modules/sights-map";
 import { initSightsFilters } from "./modules/sights-filters";
@@ -129,6 +130,8 @@ window.addEventListener("DOMContentLoaded", () => {
   initHotelOffers();
   initHotelNav();
   initHotelAmenities();
+  initHotelSections();
+  initHotelTripadvisor();
   initHotelRequestForm();
   initHotelsApiCatalog();
   initHotelsPrices();

@@ -136,7 +136,7 @@ function bsi_hotels_api_seo_current_url(): string
 {
   $hotel = bsi_hotels_api_seo_hotel();
   if ($hotel) {
-    return trailingslashit(bsi_hotels_api_catalog_url($hotel['country'])) . $hotel['slug'] . '/';
+    return trailingslashit(bsi_hotels_api_catalog_url($hotel['country'])) . bsi_hotels_api_hotel_key($hotel['hotel']) . '/';
   }
 
   $resort = bsi_hotels_api_seo_resort();

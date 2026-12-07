@@ -22,7 +22,7 @@ $name = $view['name'] ?? '';
 ?>
 
 <section class="hp-gallery hp-gallery--<?= count($thumbs) ? 'mosaic' : 'single'; ?>">
-  <div class="container">
+  <div class="container hp-container">
     <div class="hp-gallery__grid">
       <a class="hp-gallery__item hp-gallery__item--main"
          href="<?= esc_url($main['url']); ?>"
@@ -32,6 +32,10 @@ $name = $view['name'] ?? '';
              alt="<?= esc_attr($main['caption'] ?: $name); ?>"
              loading="eager"
              decoding="async">
+        <?php /* На мобилке видно одно фото — счётчик говорит, что их больше. */ ?>
+        <?php if (count($photos) > 1): ?>
+          <span class="hp-gallery__count">1 / <?= count($photos); ?></span>
+        <?php endif; ?>
       </a>
 
       <?php foreach ($thumbs as $index => $photo): ?>

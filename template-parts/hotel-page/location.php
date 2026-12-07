@@ -18,8 +18,9 @@ if (!$map && $note === '') {
 ?>
 
 <section class="hp-section hp-location map-section" id="hotel-location">
-  <div class="container">
-    <h2 class="h2 hp-section__title">Расположение</h2>
+  <div class="container hp-container">
+    <div class="hp-card hp-section__card">
+    <h2 class="hp-section__title">Расположение</h2>
 
     <?php if ($note !== ''): ?>
       <div class="editor-content hp-location__note"><?= wpautop(esc_html($note)); ?></div>
@@ -32,5 +33,6 @@ if (!$map && $note === '') {
            data-lng="<?= esc_attr((string) $map['lng']); ?>"
            data-zoom="<?= esc_attr((string) ($map['zoom'] ?? 14)); ?>"></div>
     <?php endif; ?>
+  </div>
   </div>
 </section>

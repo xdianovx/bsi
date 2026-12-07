@@ -466,8 +466,14 @@ function bsi_hotels_api_filter_items(array $items): array
 }
 
 /**
- * Адрес карточки отеля. Слаг есть не у всех записей хаба, поэтому запасной
- * ключ — числовой идентификатор: по нему API отдаёт ту же карточку.
+ * Адресная часть отеля: /country/{страна}/hotel/{ключ}/.
+ *
+ * 1. Слаг из хаба, если он есть: он стабилен и находится хабом напрямую.
+ * 2. Иначе «название-id» (`crowne-plaza-resort-sanya-bay-3913`): слова для
+ *    поиска, id — чтобы найти отель, пока хаб не отдаёт слаг.
+ * 3. Совсем без названия — голый id.
+ *
+ * Разбор обратно — bsi_hotels_api_find_hotel().
  */
 function bsi_hotels_api_hotel_key(array $hotel): string
 {
@@ -477,8 +483,54 @@ function bsi_hotels_api_hotel_key(array $hotel): string
   }
 
   $id = (int) ($hotel['id'] ?? 0);
+  if ($id <= 0) {
+    return '';
+  }
 
-  return $id > 0 ? (string) $id : '';
+  $name = sanitize_title((string) ($hotel['name'] ?? ''));
+  // Кириллица без транслитерации даёт %-последовательности — в адрес их не берём.
+  if ($name === '' || str_contains($name, '%')) {
+    return (string) $id;
+  }
+
+  return $name . '-' . $id;
+}
+
+/**
+ * Отель по адресной части: слаг хаба, «название-id» или id.
+ *
+ * @throws HotelsApiException 404 — такого отеля нет; другие коды — сбой хаба
+ */
+function bsi_hotels_api_find_hotel(HotelsApiClient $client, string $key): array
+{
+  // «название-id»: сначала по id — так дешевле, чем ждать 404 по слагу.
+  if (preg_match('~^[a-z0-9-]+-(\d+)$~', $key, $m)) {
+    try {
+      $hotel = $client->hotel($m[1]);
+      if (bsi_hotels_api_hotel_key($hotel) === $key || bsi_hotels_api_hotel_key_matches($hotel, $key)) {
+        return $hotel;
+      }
+    } catch (HotelsApiException $e) {
+      if ($e->getCode() !== 404) {
+        throw $e;
+      }
+    }
+  }
+
+  // Слаг хаба или голый id.
+  return $client->hotel($key);
+}
+
+/**
+ * Тот же отель, но адрес устарел: название поменялось или ключ без слова.
+ * Совпадает id в конце — значит, это он; страница сама уведёт на верный адрес.
+ */
+function bsi_hotels_api_hotel_key_matches(array $hotel, string $key): bool
+{
+  $id = (int) ($hotel['id'] ?? 0);
+  return $id > 0
+    && trim((string) ($hotel['slug'] ?? '')) === ''
+    && preg_match('~-' . $id . '$~', $key) === 1;
 }
 
 function bsi_hotels_api_hotel_url(string $catalog_url, array $hotel): string

@@ -34,7 +34,7 @@ foreach ($rows as $row) {
   }
 
   try {
-    $hotel = $client->hotel($slug);
+    $hotel = bsi_hotels_api_find_hotel($client, $slug);
   } catch (HotelsApiException $e) {
     continue;
   }

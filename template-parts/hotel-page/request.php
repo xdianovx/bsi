@@ -15,10 +15,11 @@ if (!$view) {
 ?>
 
 <section class="hp-section hp-request" id="hotel-request">
-  <div class="container">
+  <div class="container hp-container">
+    <div class="hp-card hp-section__card">
     <div class="hp-request__box">
       <div class="hp-request__intro">
-        <h2 class="h2 hp-section__title">Оставить заявку</h2>
+        <h2 class="hp-section__title">Оставить заявку</h2>
         <p class="hp-request__text">
           Подберём номер в отеле «<?= esc_html($view['name']); ?>» на ваши даты и пришлём точную цену.
         </p>
@@ -64,6 +65,7 @@ if (!$view) {
         <p class="form-status js-hotel-request-status"></p>
       </form>
     </div>
+  </div>
   </div>
 </section>
 

@@ -31,16 +31,39 @@ function bsi_hotels_api_hotel_page(): void
   }
 
   try {
-    $hotel = $client->hotel($hotel_slug);
+    $hotel = bsi_hotels_api_find_hotel($client, $hotel_slug);
   } catch (HotelsApiException $e) {
-    // Отеля в хабе нет или связь оборвалась — отдаём то, что было:
-    // пост WordPress, а если его нет, то честный 404.
-    return;
+    // Хаб сказал «такого отеля нет» — отдаём то, что было: пост WordPress,
+    // а если его нет, то честный 404.
+    if ($e->getCode() === 404 || bsi_hotels_api_wp_hotel_exists($hotel_slug)) {
+      return;
+    }
+
+    // Хаб не ответил (таймаут, 5xx). 404 тут выкинул бы страницу из индекса
+    // из-за минутного сбоя, поэтому 503: поисковик зайдёт позже.
+    status_header(503);
+    header('Retry-After: 300');
+    nocache_headers();
+    wp_die(
+      'Не удалось загрузить страницу отеля. Обновите её через минуту.',
+      'Отель временно недоступен',
+      ['response' => 503]
+    );
   }
 
   // Отель другой страны по этому адресу — не наша страница.
   if (!bsi_hotels_api_hotel_belongs_to_country($hotel, $api_country, $country)) {
     return;
+  }
+
+  // Один отель — один адрес: /hotel/3913/ и устаревшие варианты ведут 301
+  // на канонический /hotel/{название-id}/ (или слаг хаба).
+  $canonical_key = bsi_hotels_api_hotel_key($hotel);
+  if ($canonical_key !== '' && $canonical_key !== $hotel_slug) {
+    $target = trailingslashit(bsi_hotels_api_catalog_url($country)) . $canonical_key . '/';
+    $query = (string) parse_url($_SERVER['REQUEST_URI'] ?? '', PHP_URL_QUERY);
+    wp_safe_redirect($query !== '' ? $target . '?' . $query : $target, 301);
+    exit;
   }
 
   global $wp_query, $bsi_hotels_api_hotel;
@@ -204,4 +227,13 @@ function bsi_hotels_api_hotel_belongs_to_country(array $hotel, string $api_count
   }
 
   return mb_strtolower($hotel_country) === mb_strtolower(trim((string) $country->post_title));
+}
+
+/**
+ * Есть ли по этому адресу отель, заведённый в WordPress. Тогда при сбое хаба
+ * показываем его, а не 503.
+ */
+function bsi_hotels_api_wp_hotel_exists(string $slug): bool
+{
+  return is_singular('hotel') || (bool) get_page_by_path($slug, OBJECT, 'hotel');
 }

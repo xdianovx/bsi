@@ -15,8 +15,9 @@ if (!$contacts) {
 ?>
 
 <section class="hp-section hp-contacts" id="hotel-contacts">
-  <div class="container">
-    <h2 class="h2 hp-section__title">Контакты отеля</h2>
+  <div class="container hp-container">
+    <div class="hp-card hp-section__card">
+    <h2 class="hp-section__title">Контакты отеля</h2>
 
     <ul class="hp-contacts__list">
       <?php if (!empty($contacts['phone'])): ?>
@@ -40,5 +41,6 @@ if (!$contacts) {
         </li>
       <?php endif; ?>
     </ul>
+  </div>
   </div>
 </section>

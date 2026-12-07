@@ -22,8 +22,9 @@ $single = count($groups) === 1;
 ?>
 
 <section class="hp-section hp-amenities" id="hotel-amenities">
-  <div class="container">
-    <h2 class="h2 hp-section__title">Удобства</h2>
+  <div class="container hp-container">
+    <div class="hp-card hp-section__card">
+    <h2 class="hp-section__title">Удобства</h2>
 
     <div class="hp-amenities__groups<?= $single ? ' hp-amenities__groups--single' : ''; ?> js-hotel-amenities">
       <?php foreach ($groups as $group => $items): ?>
@@ -37,11 +38,6 @@ $single = count($groups) === 1;
               $hidden = $shown >= $limit;
               $shown++; ?>
               <li class="hp-amenities__item<?= $hidden ? ' is-hidden' : ''; ?>">
-                <?php if (!empty($amenity['icon'])): ?>
-                  <img class="hp-amenities__icon" src="<?= esc_url($amenity['icon']); ?>" alt="" loading="lazy">
-                <?php else: ?>
-                  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg>
-                <?php endif; ?>
                 <?= esc_html($amenity['name']); ?>
               </li>
             <?php endforeach; ?>
@@ -55,5 +51,6 @@ $single = count($groups) === 1;
         Показать все удобства (<?= $rest; ?>)
       </button>
     <?php endif; ?>
+  </div>
   </div>
 </section>

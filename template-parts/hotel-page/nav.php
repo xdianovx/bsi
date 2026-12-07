@@ -16,11 +16,12 @@ if (count($nav) < 2) {
 ?>
 
 <nav class="hp-nav js-hotel-nav">
-  <div class="container">
+  <div class="container hp-container">
     <ul class="hp-nav__list">
-      <?php foreach ($nav as $item): ?>
+      <?php foreach ($nav as $index => $item): ?>
         <li>
-          <a class="hp-nav__link" href="#<?= esc_attr($item['id']); ?>"><?= esc_html($item['label']); ?></a>
+          <?php /* Первый пункт активен сразу: до прокрутки страница и так на нём. */ ?>
+          <a class="hp-nav__link<?= $index === 0 ? ' is-active' : ''; ?>" href="#<?= esc_attr($item['id']); ?>"><?= esc_html($item['label']); ?></a>
         </li>
       <?php endforeach; ?>
     </ul>

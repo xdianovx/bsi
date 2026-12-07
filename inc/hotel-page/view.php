@@ -35,6 +35,7 @@ function bsi_hotel_view_defaults(): array
     'photos' => [],         // [['url' => '', 'caption' => ''], ...]
     'amenities' => [],      // [['name' => '', 'icon' => '', 'group' => '', 'popular' => bool], ...]
     'facts' => [],          // [['label' => '', 'value' => ''], ...]
+    'highlights' => [],     // [['icon' => '', 'value' => '', 'label' => ''], ...] — плитки в шапке
     'rooms' => [],          // см. bsi_hotel_view_room()
     'sections' => [],       // [['id' => '', 'title' => '', 'html' => ''], ...]
     'files' => [],          // [['title' => '', 'url' => '', 'meta' => ''], ...]
@@ -123,9 +124,13 @@ function bsi_hotel_view_from_api(array $hotel, WP_Post $country): array
   }
 
   $view['facts'] = bsi_hotel_view_api_facts($hotel);
+  $view['highlights'] = bsi_hotel_view_api_highlights($hotel);
   $view['policies'] = bsi_hotel_view_api_policies($hotel);
 
   if (!empty($hotel['description'])) {
+    /* Тизер для шапки — первый абзац описания; полный текст в «Об отеле». */
+    $view['excerpt'] = trim((string) strtok((string) $hotel['description'], "\n"));
+
     $view['sections'][] = [
       'id' => 'hotel-about',
       'title' => 'Об отеле',
@@ -327,6 +332,60 @@ function bsi_hotel_view_distance(int $meters): string
 }
 
 /**
+ * Ключевые факты отеля плитками в шапке: пляж, аэропорт, центр, ремонт.
+ *
+ * Только числа, которые решают выбор, и не больше пяти: первой плиткой
+ * в шапке встаёт ещё оценка Tripadvisor (догружается JS).
+ */
+function bsi_hotel_view_api_highlights(array $hotel): array
+{
+  $icon = static fn(string $name): string => get_template_directory_uri() . '/img/icons/lucide/' . $name . '.svg';
+  $items = [];
+
+  $line = (int) ($hotel['beach_line'] ?? 0);
+  if ($line > 0) {
+    $items[] = ['icon' => $icon('umbrella'), 'value' => $line . '-я линия', 'label' => 'пляжа'];
+  }
+
+  $distances = (array) ($hotel['distances'] ?? []);
+  $meters = static function ($distance): int {
+    return is_array($distance)
+      ? (int) ($distance['value'] ?? $distance['meters'] ?? 0)
+      : (int) $distance;
+  };
+
+  $rows = [
+    'beach_m' => ['waves', 'до пляжа'],
+    'airport_m' => ['plane', 'до аэропорта'],
+    'center_m' => ['map-pin', 'до центра'],
+  ];
+
+  foreach ($rows as $key => [$name, $label]) {
+    $value = $meters($distances[$key] ?? 0);
+    // Линия пляжа уже сказала больше, чем метры до него.
+    if ($value <= 0 || ($key === 'beach_m' && $line > 0)) {
+      continue;
+    }
+    $items[] = ['icon' => $icon($name), 'value' => bsi_hotel_view_distance($value), 'label' => $label];
+  }
+
+  $building = (array) ($hotel['building'] ?? []);
+  $renovated = (int) ($building['renovated_year'] ?? 0);
+  $built = (int) ($building['built_year'] ?? 0);
+  if ($renovated > 0) {
+    $items[] = ['icon' => $icon('badge-check'), 'value' => $renovated . ' г.', 'label' => 'последний ремонт'];
+  } elseif ($built > 0) {
+    $items[] = ['icon' => $icon('badge-check'), 'value' => $built . ' г.', 'label' => 'построен'];
+  }
+
+  if (!empty($hotel['adults_only'])) {
+    $items[] = ['icon' => $icon('users'), 'value' => '18+', 'label' => 'только для взрослых'];
+  }
+
+  return array_slice($items, 0, 4);
+}
+
+/**
  * Факты одного вида: 'distance' — расстояния, 'note' — правила заселения.
  */
 function bsi_hotel_view_facts_of(array $facts, string $kind): array
@@ -462,7 +521,7 @@ function bsi_hotel_view_api_availability(array $room): array
     $days[] = [
       'date' => $date,
       'label' => bsi_hotel_view_date_label($date),
-      'day' => wp_date('j M', $stamp),
+      'day' => mb_strtolower(rtrim(wp_date('j M', $stamp), '.')),
       'rooms' => (int) ($entry['rooms'] ?? 0),
       'price' => $money,
       /* Цена этой даты с мгновенным подтверждением и сколько номеров её дают.
@@ -792,19 +851,6 @@ function bsi_hotel_view_rooms_common(array $rooms): array
     'offer_until' => ($untils && $same($untils)) ? $untils[0] : '',
     'early_booking' => ($early && $same($early)) ? (bool) $early[0] : false,
   ];
-}
-
-/**
- * Срок действия спецпредложения: «до 30 июня 2027».
- */
-function bsi_hotel_view_offer_until_label(string $date): string
-{
-  $ts = strtotime($date);
-  if (!$ts) {
-    return '';
-  }
-
-  return 'цена действует до ' . wp_date('j F Y', $ts);
 }
 
 /**

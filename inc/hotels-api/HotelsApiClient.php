@@ -115,6 +115,24 @@ class HotelsApiClient
   }
 
   /**
+   * Рейтинг и отзывы TripAdvisor для страницы отеля.
+   *
+   * Хаб спрашивает TripAdvisor вживую и платит за каждый вызов: 1 единица,
+   * с отзывами — 2. Поэтому без кеша (условия TripAdvisor разрешают хранить
+   * только ID) и только со страницы отеля, не из списков.
+   *
+   * @throws HotelsApiException 404 — отель не привязан к TripAdvisor,
+   *                            501 — в хабе нет ключа, 502 — TripAdvisor молчит
+   */
+  public function tripadvisor(int $hotelId, int $reviews = 0, string $lang = 'ru'): array
+  {
+    return $this->get('/v1/hotels/' . $hotelId . '/tripadvisor', [
+      'lang' => in_array($lang, ['ru', 'en'], true) ? $lang : 'ru',
+      'reviews' => max(0, min(5, $reviews)) ?: null,
+    ], 0);
+  }
+
+  /**
    * Отели направления с координатами — для карты каталога.
    *
    * Без пагинации и без тяжёлых полей: одна выдача на всю страну или курорт.
