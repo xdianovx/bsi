@@ -5,7 +5,7 @@ $education_url = $education_page ? get_permalink($education_page->ID) : '#';
 
 $main_page_items = [
      [
-          'title' => 'индивидуальный запрос',
+          'title' => 'Индивидуальный <br> запрос',
           'url' => get_permalink(2064),
           'target' => '',
           'img' => 'fit.png',
