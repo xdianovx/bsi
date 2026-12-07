@@ -1,6 +1,6 @@
 /**
  * Базовые правила формы (UI токены проекта):
- *  - input / textarea / select / button — font-size: 16px, font-family: inherit (родительский шрифт)
+ *  - input / textarea / select / button — font-size: 16px, font-family и color: inherit (от родителя)
  *  - сообщения об ошибках — font-size: 14px
  * Подробности — wiki/docs/design-guidelines.md.
  */
@@ -10,6 +10,9 @@ select,
 button {
   font-family: inherit;
   font-size: 16px;
+  /* iOS Safari красит текст кнопок, селектов и полей в системный синий,
+     если цвет не задан явно. */
+  color: inherit;
 }
 
 .js-field-error,
