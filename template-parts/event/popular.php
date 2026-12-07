@@ -182,7 +182,7 @@ $event_archive_url = $event_archive ? get_permalink($event_archive->ID) : home_u
     </div>
 
     <div class="popular-event-tours__all-mob">
-      <a href="<?php echo esc_url($event_archive_url); ?>" class="btn btn-white">Все туры</a>
+      <a href="<?php echo esc_url($event_archive_url); ?>" class="btn btn-accent">Все туры</a>
     </div>
 
   </div>

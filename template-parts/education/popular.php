@@ -567,7 +567,7 @@ $education_archive_url = home_url('/obrazovanie-za-rubezhom/');
             </div>
 
             <div class="popular-education__all-mob">
-                <a href="<?php echo esc_url($education_archive_url); ?>" class="btn btn-white">Все программы</a>
+                <a href="<?php echo esc_url($education_archive_url); ?>" class="btn btn-accent">Все программы</a>
             </div>
 
         </div>

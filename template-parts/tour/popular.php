@@ -250,7 +250,7 @@ foreach ($tour_posts as $tour_post) {
 
       <?php if ($tours_page_url): ?>
         <div class="popular-tours__all-mob">
-          <a href="<?php echo esc_url($tours_page_url); ?>" class="btn btn-white">Все туры</a>
+          <a href="<?php echo esc_url($tours_page_url); ?>" class="btn btn-accent">Все туры</a>
         </div>
       <?php endif; ?>
 
