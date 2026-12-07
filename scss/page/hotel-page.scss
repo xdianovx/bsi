@@ -39,8 +39,8 @@
 
 /* ── Галерея ─────────────────────────────────────────────── */
 
+/* Отступ сверху даёт ссылка «Все отели» или крошки (16px), своего нет. */
 .hp-gallery {
-  padding-top: 16px;
   margin-bottom: 8px;
 }
 
@@ -731,6 +731,10 @@ $hp-nav-offset: 56px;
 /* Лежит на сером — белая кнопка (.btn-white). */
 .hp-rooms__more {
   align-self: center;
+
+  &[hidden] {
+    display: none;
+  }
 
   @media (max-width: 768px) {
     align-self: stretch;
@@ -1758,39 +1762,8 @@ $hp-nav-offset: 56px;
   width: 100%;
 }
 
-/* Нет мест на выбранный заезд: ближайшие свободные даты и переход на них. */
-.hp-room__soldout {
-  display: flex;
-  flex-direction: column;
-  gap: 4px;
-
-  b {
-    font-weight: 600;
-    line-height: 120%;
-  }
-
-  span {
-    color: $text-gray;
-    font-size: 14px;
-    line-height: 140%;
-  }
-
-  @media (max-width: 768px) {
-    padding: 12px;
-    border-radius: $radius-sm;
-    background: $bg-gray;
-  }
-}
-
-.hp-room__pick {
-  width: 100%;
-  margin-top: auto;
-}
-
-/* Без мест кнопка брони не нужна: её заменяет «Выбрать N». */
-.hp-room.is-soldout .hp-room__cta,
-.hp-room.is-soldout .hp-room__total,
-.hp-room.is-soldout .hp-room__label {
+/* Нет мест на выбранные даты — номер не показываем (класс ставит JS по ответу хаба). */
+.hp-room.is-soldout {
   display: none;
 }
 
@@ -2426,15 +2399,27 @@ $hp-nav-offset: 56px;
   }
 }
 
+/* «‹ Все отели: Китай» под крошками: тихая ссылка, не спорит с заголовком. */
 .hp-back {
-  padding-bottom: 40px;
+  display: flex;
+  margin-top: -4px;
+  margin-bottom: 8px;
+}
 
-  a {
-    color: $text-black;
-    transition: $trans-text;
+.hp-back__link {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  color: $text-gray;
+  font-size: 14px;
+  line-height: 120%;
+  transition: $trans-text;
 
-    &:hover {
-      color: $red;
-    }
+  svg {
+    flex-shrink: 0;
+  }
+
+  &:hover {
+    color: $red;
   }
 }

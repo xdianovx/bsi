@@ -202,31 +202,6 @@ export const initHotelOffers = () => {
     });
   };
 
-  /**
-   * Нет мест на выбранный заезд: ближайшие две даты из календаря номера
-   * и кнопка перейти на первую.
-   */
-  const renderSoldout = (room, container) => {
-    const days = (byRoom.get(String(room.dataset.room))?.days || []).filter((day) => day.date > state.date).slice(0, 2);
-
-    if (!days.length) {
-      container.innerHTML = `<div class="hp-room__soldout"><b>Нет мест на ${escapeHtml(dayLabel(state.date))}</b><span>Выберите другую дату или длительность</span></div>`;
-      return;
-    }
-
-    const when = days.length === 2
-      ? `${toDate(days[0].date).getDate()} и ${dayLabel(days[1].date)}`
-      : dayLabel(days[0].date);
-
-    container.innerHTML = `
-      <div class="hp-room__soldout">
-        <b>Нет мест на ${escapeHtml(dayLabel(state.date))}</b>
-        <span>Свободно ${escapeHtml(when)}, от ${escapeHtml(days[0].price)} за ночь</span>
-      </div>
-      <button type="button" class="btn btn-gray hp-room__pick js-room-pick" data-date="${escapeHtml(days[0].date)}">Выбрать ${escapeHtml(dayLabel(days[0].date))}</button>
-    `;
-  };
-
   /** Какой тариф выбрать в карточке: питание из фильтра, иначе первый. */
   const activeIndex = (codes) => Math.max(0, codes.indexOf(state.meal));
 
@@ -278,7 +253,7 @@ export const initHotelOffers = () => {
         // «Нашли N вариантов» — по выбранному питанию, если оно задано.
         total += state.meal === "" ? rows.length : rows.filter((row) => row.meal === state.meal).length;
       } else {
-        renderSoldout(room, container);
+        container.innerHTML = "";
       }
 
       room.classList.toggle("is-soldout", rows.length === 0);
@@ -296,17 +271,20 @@ export const initHotelOffers = () => {
     return total;
   };
 
-  /* Номера без мест — в конец списка. Пока «Показать ещё» не нажата, видны
-     первые четыре: так наверху оказываются номера, которые можно забронировать. */
+  /* Номера без мест на выбранные даты не показываем. Из остальных, пока
+     «Показать ещё» не нажата, видны первые четыре; счётчик кнопки — по ним. */
   const arrangeRooms = () => {
     const rooms = Array.from(list.querySelectorAll(".hp-room"));
-    const collapsed = Boolean(document.querySelector(".js-hotel-rooms-more"));
-    const sorted = [...rooms.filter((room) => !room.classList.contains("is-soldout")), ...rooms.filter((room) => room.classList.contains("is-soldout"))];
+    const available = rooms.filter((room) => !room.classList.contains("is-soldout"));
+    const more = document.querySelector(".js-hotel-rooms-more");
 
-    sorted.forEach((room, index) => {
-      list.appendChild(room);
-      if (collapsed) room.classList.toggle("is-hidden", index >= ROOMS_VISIBLE);
-    });
+    available.forEach((room, index) => room.classList.toggle("is-hidden", Boolean(more) && index >= ROOMS_VISIBLE));
+
+    if (more) {
+      const rest = available.length - ROOMS_VISIBLE;
+      more.hidden = rest <= 0;
+      more.textContent = `Показать ещё ${rest} ${plural(rest, "номер", "номера", "номеров")}`;
+    }
   };
 
   const apply = async () => {
@@ -377,7 +355,7 @@ export const initHotelOffers = () => {
     }
   };
 
-  /** Заезд выбран вне календаря (лента дат, «Выбрать 19 декабря»). */
+  /** Заезд выбран вне календаря (запасной select без JS-календаря). */
   const setDate = (iso) => {
     if (!iso || iso === state.date) return;
     state.date = iso;
@@ -405,11 +383,6 @@ export const initHotelOffers = () => {
       state.meal = meal.dataset.meal;
       apply();
     }
-  });
-
-  list.addEventListener("click", (event) => {
-    const day = event.target.closest(".js-room-pick");
-    if (day) setDate(day.dataset.date);
   });
 
   const calendar = initCalendar(form, state, apply);

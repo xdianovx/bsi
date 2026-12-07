@@ -31,6 +31,19 @@ get_header();
     yoast_breadcrumb('<div id="breadcrumbs" class="breadcrumbs"><div class="container"><p>', '</p></div></div>');
   }
 
+  ?>
+
+  <?php /* Возврат в каталог страны — сразу под крошками, до галереи. */ ?>
+  <?php if ($view['back']): ?>
+    <div class="container hp-back">
+      <a class="hp-back__link" href="<?= esc_url($view['back']['url']); ?>">
+        <svg width="16" height="16" viewBox="0 0 16 16" fill="none"><path d="M10 3 5 8l5 5" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        <?= esc_html($view['back']['label']); ?>
+      </a>
+    </div>
+  <?php endif; ?>
+
+  <?php
   /* Галерея первой: сначала показываем отель, потом называем его. */
   get_template_part('template-parts/hotel-page/gallery', null, ['view' => $view]);
   get_template_part('template-parts/hotel-page/head', null, ['view' => $view]);
@@ -58,14 +71,6 @@ get_header();
       </div>
     </div>
   </section>
-
-  <?php if ($view['back']): ?>
-    <section class="hp-back">
-      <div class="container">
-        <a href="<?= esc_url($view['back']['url']); ?>"><?= esc_html($view['back']['label']); ?></a>
-      </div>
-    </section>
-  <?php endif; ?>
 
 </main>
 
