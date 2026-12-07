@@ -6,6 +6,34 @@ require_once __DIR__ . '/filters.php';
 require_once __DIR__ . '/hotel-page.php';
 require_once __DIR__ . '/seo.php';
 require_once __DIR__ . '/sitemap.php';
+require_once __DIR__ . '/landing.php';
+
+/**
+ * Сброс кеша хаба: ?clear_hotels_cache (только администратор).
+ *
+ * Состав стран и городов тема держит час. Открыли страну в хабе — без сброса
+ * она появится на сайте только через час. Удаляет транзиенты клиента
+ * (bsi_hotels_*) и подборки страницы «Отели»; сохранённый список стран
+ * перезапишется первым же удачным ответом хаба.
+ */
+add_action('init', static function (): void {
+  if (!isset($_GET['clear_hotels_cache']) || !current_user_can('manage_options')) {
+    return;
+  }
+
+  global $wpdb;
+  $deleted = (int) $wpdb->query(
+    "DELETE FROM {$wpdb->options}
+     WHERE option_name LIKE '\\_transient\\_bsi\\_hotels\\_%'
+        OR option_name LIKE '\\_transient\\_timeout\\_bsi\\_hotels\\_%'"
+  );
+
+  wp_die(sprintf(
+    'Кеш хаба отелей сброшен: %d записей. <a href="%s">На главную</a>',
+    $deleted,
+    esc_url(home_url('/'))
+  ));
+});
 
 /**
  * Общий экземпляр клиента. null, если API не настроен.
