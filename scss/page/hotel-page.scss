@@ -1278,12 +1278,16 @@ $hp-nav-offset: 56px;
   overflow: hidden;
 }
 
+/* Открытие: затемнение проявляется, панель выезжает справа (.is-open вешает JS). */
 .hp-drawer__overlay {
   position: absolute;
   inset: 0;
   background: rgba(0, 0, 0, 0.4);
+  opacity: 0;
+  transition: opacity 0.3s ease;
 }
 
+/* Левый край панели виден на фоне страницы — скругляем его. */
 .hp-drawer__panel {
   position: absolute;
   top: 0;
@@ -1293,7 +1297,23 @@ $hp-nav-offset: 56px;
   flex-direction: column;
   width: 640px;
   max-width: 100%;
+  overflow: hidden;
+  border-radius: $radius-lg 0 0 $radius-lg;
   background: $bg-page;
+  translate: 100% 0;
+  transition: translate 0.3s cubic-bezier(0.32, 0.72, 0, 1);
+
+  @media (max-width: 768px) {
+    border-radius: 0;
+  }
+}
+
+.hp-drawer.is-open .hp-drawer__overlay {
+  opacity: 1;
+}
+
+.hp-drawer.is-open .hp-drawer__panel {
+  translate: 0 0;
 }
 
 .hp-drawer__head {
@@ -1341,6 +1361,46 @@ $hp-nav-offset: 56px;
   padding: 8px 0;
   overflow-y: auto;
   overscroll-behavior: contain;
+}
+
+.hp-drawer__foot {
+  display: flex;
+  flex-shrink: 0;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 16px 24px;
+  background: $bg-color;
+
+  &[hidden] {
+    display: none;
+  }
+
+  @media (max-width: 768px) {
+    padding: 12px 16px;
+  }
+}
+
+.hp-drawer__price {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  line-height: 110%;
+
+  b {
+    font-size: 24px;
+    font-weight: 700;
+    white-space: nowrap;
+  }
+
+  span {
+    color: $text-gray;
+    font-size: 14px;
+  }
+}
+
+.hp-drawer__cta {
+  flex: 0 1 280px;
 }
 
 .hp-drawer__gallery {
@@ -1442,12 +1502,38 @@ $hp-nav-offset: 56px;
   }
 }
 
+/* Описание свёрнуто до 5 строк (16px × 140%); высота раскрытия — из JS. */
 .hp-drawer__text {
+  max-height: calc(16px * 1.4 * 5);
+  overflow: hidden;
   font-size: 16px;
   line-height: 140%;
+  transition: max-height 0.3s ease;
 
   p {
-    margin: 0 0 4px;
+    margin: 0;
+  }
+}
+
+.hp-drawer__more {
+  align-self: flex-start;
+  margin-top: -4px;
+  padding: 0;
+  border: 0;
+  background: none;
+  font-family: inherit;
+  font-size: 16px;
+  line-height: 140%;
+  color: $red;
+  cursor: pointer;
+  transition: $trans-text;
+
+  &:hover {
+    color: $red-hover;
+  }
+
+  &[hidden] {
+    display: none;
   }
 }
 
@@ -1502,6 +1588,47 @@ $hp-nav-offset: 56px;
     font-size: 16px;
     line-height: 140%;
   }
+}
+
+.hp-drawer__meals {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.hp-drawer__meal {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 4px 0;
+  border: 0;
+  background: none;
+  font-family: inherit;
+  font-size: 16px;
+  line-height: 140%;
+  text-align: left;
+  color: $text-black;
+  cursor: pointer;
+  transition: $trans-text;
+
+  &:hover:not(.is-active) {
+    color: $red;
+  }
+
+  &.is-active {
+    cursor: default;
+  }
+}
+
+/* Та же отметка выбора, что у тарифов в карточке. */
+.hp-drawer__meal.is-active .hp-offer__radio {
+  border: 5px solid $black;
+}
+
+.hp-drawer__meal-extra {
+  margin-left: 6px;
+  color: $text-gray;
+  font-size: 14px;
 }
 
 .hp-drawer__amenities {

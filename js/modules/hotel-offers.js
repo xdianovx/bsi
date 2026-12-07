@@ -437,21 +437,115 @@ const initRoomCards = (list) => {
   const drawer = document.querySelector(".js-room-drawer");
   const body = drawer?.querySelector(".js-drawer-body");
 
+  let closing = 0;
+  let current = null;
+
+  /* Низ панели повторяет выбранный тариф карточки. Без мест бронировать нечего —
+     низ прячем. */
+  const syncFoot = () => {
+    const foot = drawer?.querySelector(".js-drawer-foot");
+    if (!foot || !current) return;
+    const sum = current.querySelector(".js-room-total");
+    const cta = current.querySelector(".hp-room__cta");
+    foot.hidden = !cta || current.classList.contains("is-soldout");
+    drawer.querySelector(".js-drawer-sum").textContent = sum ? sum.textContent : "";
+    drawer.querySelector(".js-drawer-when").textContent = current.querySelector(".js-room-when")?.textContent || "";
+  };
+
+  /** «324 $» → {value: 324, unit: "$"}. */
+  const parsePrice = (text) => ({
+    value: parseFloat(text.replace(/[^\d.,]/g, "").replace(",", ".")) || 0,
+    unit: text.replace(/[\d\s.,\u00a0\u202f]/g, "").trim(),
+  });
+
+  /* Питание в панели: радиокнопки по тарифам карточки, у каждого доплата
+     к самому дешёвому. Выбор кликает строку карточки — сумма в карточке
+     и внизу панели меняются вместе. */
+  const renderMeals = () => {
+    const holder = body.querySelector(".js-drawer-meals");
+    const rows = Array.from(current?.querySelectorAll(".js-room-offer") || []);
+    if (!holder || rows.length < 2 || current.classList.contains("is-soldout")) return;
+
+    const items = rows.map((row) => ({
+      row,
+      meal: row.querySelector(".hp-offer__meal")?.textContent.trim() || "",
+      placement: row.querySelector(".hp-offer__placement")?.textContent.trim() || "",
+      price: parsePrice(row.querySelector(".hp-offer__price")?.textContent || ""),
+      active: row.classList.contains("is-active"),
+    }));
+    const base = Math.min(...items.map((item) => item.price.value));
+
+    holder.innerHTML = `<div class="hp-drawer__meals">${items
+      .map((item, index) => {
+        const diff = Math.round(item.price.value - base);
+        const extra = diff > 0 ? `<span class="hp-drawer__meal-extra">+ ${diff.toLocaleString("ru-RU")} ${escapeHtml(item.price.unit)}</span>` : "";
+        return `<button type="button" class="hp-drawer__meal js-drawer-meal${item.active ? " is-active" : ""}" data-index="${index}">
+          <span class="hp-offer__radio"></span>
+          <span class="hp-drawer__meal-name">${escapeHtml(item.meal)}${extra}</span>
+        </button>`;
+      })
+      .join("")}</div>`;
+
+    holder.querySelectorAll(".js-drawer-meal").forEach((button) =>
+      button.addEventListener("click", () => {
+        items[Number(button.dataset.index)].row.click();
+        renderMeals();
+        syncFoot();
+      })
+    );
+  };
+
+  drawer?.querySelector(".js-drawer-cta")?.addEventListener("click", () => {
+    const cta = current?.querySelector(".hp-room__cta");
+    close();
+    // Ссылка Само или заявка — ровно то же, что кнопка в карточке.
+    cta?.click();
+  });
+
+  // Закрытие с анимацией: сначала уезжает панель, потом прячем слой.
   const close = () => {
-    if (!drawer) return;
-    drawer.hidden = true;
+    if (!drawer || drawer.hidden) return;
+    drawer.classList.remove("is-open");
     document.documentElement.classList.remove("is-drawer-open");
-    body.innerHTML = "";
+    closing = window.setTimeout(() => {
+      drawer.hidden = true;
+      body.innerHTML = "";
+    }, 300);
+  };
+
+  /** Описание номера: 5 строк и «Читать полностью» с плавной высотой. */
+  const initText = () => {
+    const text = body.querySelector(".js-drawer-text");
+    const more = body.querySelector(".js-drawer-more");
+    if (!text || !more) return;
+
+    const clamped = text.clientHeight;
+    if (text.scrollHeight <= clamped + 2) return;
+
+    more.hidden = false;
+    more.addEventListener("click", () => {
+      const open = !text.classList.contains("is-open");
+      text.classList.toggle("is-open", open);
+      text.style.maxHeight = `${open ? text.scrollHeight : clamped}px`;
+      more.textContent = open ? "Свернуть" : "Читать полностью";
+    });
   };
 
   const open = (room) => {
     const content = room.querySelector(".js-room-about-content");
     if (!drawer || !content) return;
+    window.clearTimeout(closing);
+    current = room;
+    syncFoot();
     body.innerHTML = "";
     body.appendChild(content.content.cloneNode(true));
     body.scrollTop = 0;
     drawer.hidden = false;
     document.documentElement.classList.add("is-drawer-open");
+    // Два кадра: браузер должен отрисовать стартовое положение, иначе перехода не будет.
+    requestAnimationFrame(() => requestAnimationFrame(() => drawer.classList.add("is-open")));
+    initText();
+    renderMeals();
 
     // Фото в панели: свайп, стрелки и счётчик.
     const track = body.querySelector(".js-drawer-track");

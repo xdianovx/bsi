@@ -251,7 +251,9 @@ $bed_icon = '<svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke=
             <div class="hp-drawer__card">
               <h3 class="hp-drawer__name"><?= esc_html($room['name']); ?></h3>
               <?php if ($descr !== ''): ?>
-                <div class="hp-drawer__text"><?= $room['description_html']; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- экранировано в view.php ?></div>
+                <?php /* Длинное описание свёрнуто до 5 строк; кнопку JS показывает, только если текст не влез. */ ?>
+                <div class="hp-drawer__text js-drawer-text"><?= $room['description_html']; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- экранировано в view.php ?></div>
+                <button type="button" class="hp-drawer__more js-drawer-more" hidden>Читать полностью</button>
               <?php endif; ?>
               <?php if (!empty($room['area'])): ?>
                 <p class="hp-drawer__area">Площадь: <?= esc_html((string) $room['area']); ?> м²</p>
@@ -277,7 +279,8 @@ $bed_icon = '<svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke=
                 <?php endif; ?>
                 <?php if ($room['meals']): ?>
                   <dt>Питание</dt>
-                  <dd><?= esc_html(implode(', ', array_unique(array_column($room['meals'], 'label')))); ?></dd>
+                  <?php /* JS заменяет список выбором тарифа с доплатой — по строкам карточки. */ ?>
+                  <dd class="js-drawer-meals"><?= esc_html(implode(', ', array_unique(array_column($room['meals'], 'label')))); ?></dd>
                 <?php endif; ?>
                 <?php if ($confirmation_label !== ''): ?>
                   <dt>Подтверждение</dt>
@@ -402,6 +405,14 @@ $bed_icon = '<svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke=
         </button>
       </div>
       <div class="hp-drawer__body js-drawer-body"></div>
+      <?php /* Низ панели: выбранный в карточке тариф и бронь — кнопка жмёт кнопку карточки. */ ?>
+      <div class="hp-drawer__foot js-drawer-foot">
+        <span class="hp-drawer__price">
+          <b class="js-drawer-sum"></b>
+          <span class="js-drawer-when"></span>
+        </span>
+        <button type="button" class="btn btn-accent hp-drawer__cta js-drawer-cta">Забронировать</button>
+      </div>
     </aside>
   </div>
 </section>
