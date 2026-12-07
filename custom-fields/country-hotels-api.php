@@ -2,7 +2,8 @@
 
 /**
  * Связь страны из WordPress со страной в хабе BSIHOTELS.
- * Слаги не совпадают (turcziya ↔ turkey), поэтому связь задаётся явно.
+ * Слаги не совпадают (turcziya ↔ turkey). Пустое поле — страна ищется
+ * в хабе по названию (bsi_hotels_api_country_slug()).
  */
 
 add_action('acf/init', function () {
@@ -20,7 +21,7 @@ add_action('acf/init', function () {
         'label' => 'Страна в хабе отелей',
         'name' => 'hotels_api_country',
         'type' => 'select',
-        'instructions' => 'Каталог отелей этой страны берётся из хаба. Пусто — вкладка «Отели» покажет отели, заведённые в WordPress.',
+        'instructions' => 'Каталог отелей берётся из хаба, пока страна там опубликована. Пусто — страна ищется в хабе по названию. Страны в хабе нет или она закрыта — вкладка «Отели» покажет отели, заведённые в WordPress.',
         'allow_null' => 1,
         'ui' => 1,
         'return_format' => 'value',
@@ -65,6 +66,20 @@ add_filter('acf/load_field/key=field_country_hotels_api', function (array $field
     }
   } catch (Throwable $e) {
     $field['instructions'] .= ' Хаб сейчас недоступен: ' . esc_html($e->getMessage());
+  }
+
+  return $field;
+});
+
+/**
+ * Хаб отдаёт только опубликованные страны. Если связанную страну закрыли,
+ * её нет в списке — без этой строки ACF показал бы пустое поле и стёр
+ * связь при сохранении, а после открытия страны её пришлось бы ставить заново.
+ */
+add_filter('acf/prepare_field/key=field_country_hotels_api', function ($field) {
+  $value = is_array($field) ? (string) ($field['value'] ?? '') : '';
+  if ($value !== '' && !isset($field['choices'][$value])) {
+    $field['choices'][$value] = sprintf('%s — закрыта в хабе', $value);
   }
 
   return $field;

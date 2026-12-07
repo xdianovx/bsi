@@ -78,3 +78,16 @@ add_filter('acf/load_field/key=field_resort_hotels_api', function (array $field)
 
   return $field;
 });
+
+/**
+ * Закрытый в хабе город не приходит в /v1/cities. Держим сохранённое значение
+ * в списке, чтобы ACF не стёр связь при сохранении терма.
+ */
+add_filter('acf/prepare_field/key=field_resort_hotels_api', function ($field) {
+  $value = is_array($field) ? (string) ($field['value'] ?? '') : '';
+  if ($value !== '' && !isset($field['choices'][$value])) {
+    $field['choices'][$value] = sprintf('%s — закрыт в хабе', $value);
+  }
+
+  return $field;
+});

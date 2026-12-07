@@ -42,9 +42,15 @@ function bsi_hotels_api(): ?HotelsApiClient
 /**
  * Слаг страны в хабе отелей для страны из WordPress.
  *
- * Источник — поле hotels_api_country. Если оно пустое, пробуем совпадение
- * по названию: «Турция» в WordPress и «Турция» в хабе — одна страна.
- * Возвращает '' , если связи нет — тогда каталог берётся из CPT hotel.
+ * Связь: поле hotels_api_country, а если оно пустое — совпадение по названию
+ * («Турция» в WordPress и «Турция» в хабе — одна страна).
+ *
+ * Хаб отдаёт только опубликованные страны (с 2026-12-07 менеджеры открывают
+ * каталог по частям). Поэтому страна идёт в хаб, только пока она есть в
+ * /v1/countries: открыли в админке хаба — каталог на сайте из хаба, закрыли —
+ * снова из CPT hotel (или пункта «Отели» нет вовсе).
+ *
+ * Возвращает '', если связи нет или страна в хабе закрыта.
  */
 function bsi_hotels_api_country_slug(int $country_id): string
 {
@@ -57,43 +63,82 @@ function bsi_hotels_api_country_slug(int $country_id): string
     return $cache[$country_id];
   }
 
-  $slug = '';
+  $slug = function_exists('get_field')
+    ? trim((string) get_field('hotels_api_country', $country_id))
+    : '';
 
-  if (function_exists('get_field')) {
-    $slug = trim((string) get_field('hotels_api_country', $country_id));
+  $published = bsi_hotels_api_published_countries();
+
+  // Хаб недоступен и списка ещё не было — верим полю, как раньше.
+  // Подбор по названию без списка стран невозможен.
+  if ($published === null) {
+    return $cache[$country_id] = $slug;
   }
 
   if ($slug === '') {
-    $slug = bsi_hotels_api_match_country_by_title($country_id);
+    $slug = bsi_hotels_api_match_country_by_title($country_id, $published);
   }
 
-  return $cache[$country_id] = $slug;
+  return $cache[$country_id] = isset($published[$slug]) ? $slug : '';
 }
 
 /**
- * Совпадение по названию — запасной путь, пока связь не проставлена руками.
+ * Опубликованные страны хаба: [slug => name]. null — хаб недоступен
+ * и сохранённого списка нет.
+ *
+ * Последний удачный ответ лежит в опции: если хаб упал, берём его, чтобы
+ * страны не переключались на CPT. Сбой помним 5 минут, иначе каждая
+ * страница страны ждала бы таймаут справочника (10 с).
  */
-function bsi_hotels_api_match_country_by_title(int $country_id): string
+function bsi_hotels_api_published_countries(): ?array
 {
-  $title = trim((string) get_the_title($country_id));
+  static $countries = false;
+  if ($countries !== false) {
+    return $countries;
+  }
+
+  $saved = get_option('bsi_hotels_published_countries');
+  $saved = is_array($saved) ? $saved : null;
+
+  $client = bsi_hotels_api();
+  if (!$client || get_transient('bsi_hotels_countries_down')) {
+    return $countries = $saved;
+  }
+
+  try {
+    $list = [];
+    foreach ($client->countries() as $country) {
+      $slug = trim((string) ($country['slug'] ?? ''));
+      if ($slug !== '') {
+        $list[$slug] = trim((string) ($country['name'] ?? ''));
+      }
+    }
+  } catch (Throwable $e) {
+    set_transient('bsi_hotels_countries_down', 1, 5 * MINUTE_IN_SECONDS);
+    return $countries = $saved;
+  }
+
+  if ($list !== $saved) {
+    update_option('bsi_hotels_published_countries', $list, false);
+  }
+
+  return $countries = $list;
+}
+
+/**
+ * Совпадение по названию среди опубликованных стран хаба.
+ */
+function bsi_hotels_api_match_country_by_title(int $country_id, array $published): string
+{
+  $title = mb_strtolower(trim((string) get_the_title($country_id)));
   if ($title === '') {
     return '';
   }
 
-  $client = bsi_hotels_api();
-  if (!$client) {
-    return '';
-  }
-
-  try {
-    foreach ($client->countries() as $country) {
-      $name = trim((string) ($country['name'] ?? ''));
-      if ($name !== '' && mb_strtolower($name) === mb_strtolower($title)) {
-        return (string) ($country['slug'] ?? '');
-      }
+  foreach ($published as $slug => $name) {
+    if ($name !== '' && mb_strtolower($name) === $title) {
+      return (string) $slug;
     }
-  } catch (Throwable $e) {
-    return '';
   }
 
   return '';

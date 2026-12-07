@@ -78,7 +78,7 @@ function bsi_hotels_api_render_yoast_sitemap(): void
 function bsi_hotels_api_sitemap_cached(): array
 {
   /* Интеграция выключена — страницы хаба отдают 404, и в карте им не место.
-     Проверка стоит до кеша: иначе карта ещё полсуток водила бы на 404. */
+     Проверка стоит до кеша: иначе карта ещё час водила бы на 404. */
   if (!bsi_hotels_api_is_enabled()) {
     return [];
   }
@@ -87,7 +87,9 @@ function bsi_hotels_api_sitemap_cached(): array
 
   if (!is_array($urls)) {
     $urls = bsi_hotels_api_sitemap_urls();
-    set_transient('bsi_hotels_sitemap_urls', $urls, 12 * HOUR_IN_SECONDS);
+    // Час: хаб отдаёт только опубликованные отели, закрытые должны уйти
+    // из карты быстро, а не водить робота на 404 полсуток.
+    set_transient('bsi_hotels_sitemap_urls', $urls, HOUR_IN_SECONDS);
   }
 
   return $urls;

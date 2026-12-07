@@ -36,6 +36,13 @@ class HotelsApiClient
    */
   private const CACHE_DICT = 6 * HOUR_IN_SECONDS;
 
+  /**
+   * Страны и города — тоже справочник, но их состав меняют менеджеры:
+   * хаб отдаёт только опубликованные направления. Час — столько ждать,
+   * пока открытая в хабе страна появится на сайте, а закрытая пропадёт.
+   */
+  private const CACHE_DIRECTIONS = HOUR_IN_SECONDS;
+
   /** Столько ждём справочник: ответ кешируется, поэтому ждать его не жалко. */
   private const TIMEOUT_DICT = 10;
 
@@ -131,7 +138,7 @@ class HotelsApiClient
   /** Страны, в которых есть отели. */
   public function countries(): array
   {
-    $data = $this->get('/v1/countries', [], self::CACHE_DICT, self::TIMEOUT_DICT);
+    $data = $this->get('/v1/countries', [], self::CACHE_DIRECTIONS, self::TIMEOUT_DICT);
     return is_array($data['items'] ?? null) ? $data['items'] : [];
   }
 
@@ -153,7 +160,7 @@ class HotelsApiClient
   public function cities(string $country = ''): array
   {
     $params = $country !== '' ? ['country' => $country] : [];
-    $data = $this->get('/v1/cities', $params, self::CACHE_DICT, self::TIMEOUT_DICT);
+    $data = $this->get('/v1/cities', $params, self::CACHE_DIRECTIONS, self::TIMEOUT_DICT);
     return is_array($data['items'] ?? null) ? $data['items'] : [];
   }
 
