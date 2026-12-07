@@ -167,12 +167,14 @@ $excerpt = trim(wp_strip_all_tags((string) $view['excerpt']));
     <?php endif; ?>
   </div>
 
-  <?php /* Мобилка: цену и бронь несёт панель внизу экрана, в шапке их нет. */ ?>
+  <?php /* Мобилка: панель внизу экрана — даты из фильтра номеров (тап открывает
+           календарь) и цена «от» на эти даты. JS обновляет её вместе с фильтром
+           и прячет, пока на экране карточки номеров. */ ?>
   <?php if ($view['price_from'] && ($view['rooms'] || $view['booking'])): ?>
-    <div class="hp-buybar">
-      <span class="hp-buybar__price">
-        <span>за ночь от</span>
-        <b><?= esc_html(bsi_hotel_view_price($view['price_from'])); ?></b>
+    <div class="hp-buybar js-hotel-buybar">
+      <span class="hp-buybar__info">
+        <button type="button" class="hp-buybar__dates js-buybar-dates">Выбрать даты</button>
+        <b class="hp-buybar__price js-buybar-price">за ночь от <?= esc_html(bsi_hotel_view_price($view['price_from'])); ?></b>
       </span>
       <a class="btn btn-accent" href="<?= $view['rooms'] ? '#hotel-rooms' : esc_url($view['booking'][0]['url']); ?>">Выбрать номер</a>
     </div>

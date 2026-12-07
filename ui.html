@@ -4148,17 +4148,17 @@ get_template_part('template-parts/hotels/room-card');
 </nav>
         </div>
 
-        <h3>Номера и цены (hp-rooms, hp-search, hp-room, hp-offer)</h3>
-        <p class="uikit-section__hint"><code>template-parts/hotel-page/rooms.php</code>. Без белой подложки: заголовок на сером, фильтр <code>.hp-search</code> и номера <code>.hp-room</code> — белые карточки. Фильтр: поле даты (flatpickr, <code>.hp-cal</code>), <code>.ui-stepper</code> ночей, <code>.ui-choice</code> питания. Номер: фото с миниатюрами | название, теги <code>.hp-room__chip</code>, «Подробнее о номере», лента дат <code>.hp-room__day</code> | тарифы <code>.hp-offer</code> с отметкой выбора и кнопка. Без мест — <code>.hp-room__soldout</code> и «Выбрать N». Пример: номер с местами и номер без мест.</p>
+        <h3>Номера и цены (hp-rooms, hp-search, hp-room, hp-offer, hp-drawer)</h3>
+        <p class="uikit-section__hint"><code>template-parts/hotel-page/rooms.php</code>. Период фильтра — в заголовке («на 7 – 10 декабря»), дат в карточках нет. Номер: фото на всю высоту с бейджем «N фото» | название, «Размещение гостей», внизу «О номере ›» (<code>.hp-room__about</code>) и площадь | тарифы <code>.hp-offer</code> и кнопка. «О номере» открывает боковую панель <code>.hp-drawer</code> (ширина 640px) с содержимым из <code>&lt;template class="js-room-about-content"&gt;</code>: фото со свайпом, описание, заезд/выезд, настройки номера.</p>
         <div class="hotel-page">
 <section class="hp-rooms" id="hotel-rooms">
   <div class="container hp-container hp-rooms__inner">
     <div class="hp-rooms__head">
-      <h2 class="hp-rooms__title">Номера и цены</h2>
+            <h2 class="hp-rooms__title">Номера и цены <span class="js-rooms-period">на 7 – 10 декабря</span></h2>
 
           </div>
 
-          <form class="hp-card hp-search js-hotel-search" data-hotel="3913" data-default-date="2026-12-07" data-default-nights="3" data-prices="{&quot;2026-12-07&quot;:{&quot;price&quot;:&quot;108 $&quot;,&quot;rooms&quot;:0},&quot;2026-12-08&quot;:{&quot;price&quot;:&quot;108 $&quot;,&quot;rooms&quot;:0},&quot;2026-12-09&quot;:{&quot;price&quot;:&quot;108 $&quot;,&quot;rooms&quot;:0},&quot;2026-12-10&quot;:{&quot;price&quot;:&quot;108 $&quot;,&quot;rooms&quot;:0},&quot;2026-12-11&quot;:{&quot;price&quot;:&quot;108 $&quot;,&quot;rooms&quot;:0},&quot;2026-12-12&quot;:{&quot;price&quot;:&quot;108 $&quot;,&quot;rooms&quot;:0},&quot;2026-12-13&quot;:{&quot;price&quot;:&quot;108 $&quot;,&quot;rooms&quot;:0},&quot;2026-12-14&quot;:{&quot;price&quot;:&quot;109 $&quot;,&quot;rooms&quot;:0},&quot;2026-12-15&quot;:{&quot;price&quot;:&quot;110 $&quot;,&quot;rooms&quot;:0},&quot;2026-12-16&quot;:{&quot;price&quot;:&quot;111 $&quot;,&quot;rooms&quot;:0},&quot;2026-12-17&quot;:{&quot;price&quot;:&quot;111 $&quot;,&quot;rooms&quot;:0},&quot;2026-12-18&quot;:{&quot;price&quot;:&quot;111 $&quot;,&quot;rooms&quot;:0},&quot;2026-12-19&quot;:{&quot;price&quot;:&quot;90 $&quot;,&quot;rooms&quot;:0},&quot;2026-12-20&quot;:{&quot;price&quot;:&quot;90 $&quot;,&quot;rooms&quot;:0}}">
+          <form class="hp-card hp-search js-hotel-search" data-hotel="3913" data-default-date="2026-12-07" data-default-nights="3" data-prices="{&quot;2026-12-07&quot;:{&quot;price&quot;:&quot;108 $&quot;,&quot;rooms&quot;:0},&quot;2026-12-08&quot;:{&quot;price&quot;:&quot;108 $&quot;,&quot;rooms&quot;:0},&quot;2026-12-09&quot;:{&quot;price&quot;:&quot;108 $&quot;,&quot;rooms&quot;:0},&quot;2026-12-10&quot;:{&quot;price&quot;:&quot;108 $&quot;,&quot;rooms&quot;:0},&quot;2026-12-11&quot;:{&quot;price&quot;:&quot;108 $&quot;,&quot;rooms&quot;:0},&quot;2026-12-12&quot;:{&quot;price&quot;:&quot;108 $&quot;,&quot;rooms&quot;:0},&quot;2026-12-13&quot;:{&quot;price&quot;:&quot;108 $&quot;,&quot;rooms&quot;:0},&quot;2026-12-14&quot;:{&quot;price&quot;:&quot;109 $&quot;,&quot;rooms&quot;:0},&quot;2026-12-15&quot;:{&quot;price&quot;:&quot;110 $&quot;,&quot;rooms&quot;:0},&quot;2026-12-16&quot;:{&quot;price&quot;:&quot;111 $&quot;,&quot;rooms&quot;:0},&quot;2026-12-17&quot;:{&quot;price&quot;:&quot;111 $&quot;,&quot;rooms&quot;:0},&quot;2026-12-18&quot;:{&quot;price&quot;:&quot;111 $&quot;,&quot;rooms&quot;:0},&quot;2026-12-19&quot;:{&quot;price&quot;:&quot;90 $&quot;,&quot;rooms&quot;:0},&quot;2026-12-20&quot;:{&quot;price&quot;:&quot;90 $&quot;,&quot;rooms&quot;:0},&quot;2026-12-25&quot;:{&quot;price&quot;:&quot;90 $&quot;,&quot;rooms&quot;:0},&quot;2026-12-26&quot;:{&quot;price&quot;:&quot;90 $&quot;,&quot;rooms&quot;:0},&quot;2026-12-27&quot;:{&quot;price&quot;:&quot;99 $&quot;,&quot;rooms&quot;:0},&quot;2027-01-04&quot;:{&quot;price&quot;:&quot;101 $&quot;,&quot;rooms&quot;:0},&quot;2027-01-05&quot;:{&quot;price&quot;:&quot;94 $&quot;,&quot;rooms&quot;:0},&quot;2027-01-06&quot;:{&quot;price&quot;:&quot;94 $&quot;,&quot;rooms&quot;:0},&quot;2027-01-07&quot;:{&quot;price&quot;:&quot;94 $&quot;,&quot;rooms&quot;:0},&quot;2027-01-08&quot;:{&quot;price&quot;:&quot;94 $&quot;,&quot;rooms&quot;:0},&quot;2027-01-09&quot;:{&quot;price&quot;:&quot;94 $&quot;,&quot;rooms&quot;:0}}">
         <div class="hp-search__row">
                     <div class="hp-search__field hp-search__field--date js-hotel-range-field">
             <span class="hp-search__label">Заезд</span>
@@ -4199,6 +4199,24 @@ get_template_part('template-parts/hotels/room-card');
                   19 декабря, Сб                </option>
                               <option value="2026-12-20">
                   20 декабря, Вс                </option>
+                              <option value="2026-12-25">
+                  25 декабря, Пт                </option>
+                              <option value="2026-12-26">
+                  26 декабря, Сб                </option>
+                              <option value="2026-12-27">
+                  27 декабря, Вс                </option>
+                              <option value="2027-01-04">
+                  4 января, Пн                </option>
+                              <option value="2027-01-05">
+                  5 января, Вт                </option>
+                              <option value="2027-01-06">
+                  6 января, Ср                </option>
+                              <option value="2027-01-07">
+                  7 января, Чт                </option>
+                              <option value="2027-01-08">
+                  8 января, Пт                </option>
+                              <option value="2027-01-09">
+                  9 января, Сб                </option>
                           </select>
           </label>
 
@@ -4239,147 +4257,120 @@ get_template_part('template-parts/hotels/room-card');
                     <div class="hp-room__media">
                           <a class="hp-room__photo" href="https://static.cupid.travel/rooms-large-pictures/ex_99868ac3_z.jpg" data-fancybox="room-9706">
                 <img src="https://static.cupid.travel/rooms-large-pictures/ex_99868ac3_z.jpg" alt="Crowne Plaza Standard Sea View High Room" loading="lazy" decoding="async">
-                                  <span class="hp-room__photo-count">6 фото</span>
+                                  <span class="hp-room__photo-count"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect width="18" height="18" x="3" y="3" rx="2"></rect><circle cx="9" cy="9" r="2"></circle><path d="m21 15-3.1-3.1a2 2 0 0 0-2.8 0L6 21"></path></svg>6 фото</span>
                               </a>
-            
-                          <ul class="hp-room__thumbs">
-                                                    <li class="hp-room__thumb">
-                    <a href="https://static.cupid.travel/rooms-large-pictures/ex_4a82dfc5_z.jpg" data-fancybox="room-9706">
-                      <img src="https://static.cupid.travel/rooms-large-pictures/ex_4a82dfc5_z.jpg" alt="Crowne Plaza Standard Sea View High Room" loading="lazy" decoding="async">
-                                          </a>
-                  </li>
-                                                    <li class="hp-room__thumb">
-                    <a href="https://static.cupid.travel/rooms-large-pictures/ex_3f86b5b1_z.jpg" data-fancybox="room-9706">
-                      <img src="https://static.cupid.travel/rooms-large-pictures/ex_3f86b5b1_z.jpg" alt="Crowne Plaza Standard Sea View High Room" loading="lazy" decoding="async">
-                                          </a>
-                  </li>
-                                                    <li class="hp-room__thumb">
-                    <a href="https://static.cupid.travel/rooms-large-pictures/ex_6e6372b2_z.jpg" data-fancybox="room-9706">
-                      <img src="https://static.cupid.travel/rooms-large-pictures/ex_6e6372b2_z.jpg" alt="Crowne Plaza Standard Sea View High Room" loading="lazy" decoding="async">
-                                              <span class="hp-room__thumb-rest">+3</span>
-                                          </a>
-                  </li>
-                
-                                                  
-                                  
-                              </ul>
-                      </div>
+                              
+                              
+                              
+                              
+                              
+                                    </div>
 
           <div class="hp-room__body">
             <div class="hp-room__info">
               <h3 class="hp-room__title">Crowne Plaza Standard Sea View High Room</h3>
 
-              <ul class="hp-room__meta">
-                                  <li class="hp-room__chip">до 2 гостей</li>
-                                                                  <li class="hp-room__chip">На море</li>
-                                                                                              </ul>
-
-                              <div class="hp-room__descr js-room-descr">
-                                      <p class="hp-room__short">1 King Bed</p>
-                                    <button type="button" class="hp-room__more js-room-descr-toggle">Подробнее о номере</button>
-
-                  <div class="hp-room__full">
-                                          <div class="hp-room__full-text"><p>592-sq-foot individually decorated room, balcony with sea views.</p></div>
-                    
-                                          <ul class="hp-room__amenities">
-                                                  <li class="hp-room__amenity">
-                                                          <img src="https://hotels.bsigroup.ru/api/files/d123c774931aeaa5.svg" alt="" loading="lazy" decoding="async">
-                                                        Кондиционер                          </li>
-                                                  <li class="hp-room__amenity">
-                                                          <img src="https://hotels.bsigroup.ru/api/files/1ac3d5176695f60c.svg" alt="" loading="lazy" decoding="async">
-                                                        Телевизор                          </li>
-                                                  <li class="hp-room__amenity">
-                                                          <img src="https://hotels.bsigroup.ru/api/files/b7b9de34636d20fb.svg" alt="" loading="lazy" decoding="async">
-                                                        Балкон                          </li>
-                                                  <li class="hp-room__amenity">
-                                                          <img src="https://hotels.bsigroup.ru/api/files/6f10e0a2efdafba5.svg" alt="" loading="lazy" decoding="async">
-                                                        Сейф                          </li>
-                                                  <li class="hp-room__amenity">
-                                                          <img src="https://hotels.bsigroup.ru/api/files/3408c3f24d2619f4.svg" alt="" loading="lazy" decoding="async">
-                                                        Мини-бар                          </li>
-                                                  <li class="hp-room__amenity">
-                                                          <img src="https://hotels.bsigroup.ru/api/files/43ac2d27bfdf562e.svg" alt="" loading="lazy" decoding="async">
-                                                        Чайник                          </li>
-                                                  <li class="hp-room__amenity">
-                                                          <img src="https://hotels.bsigroup.ru/api/files/b4a097891f5ac484.svg" alt="" loading="lazy" decoding="async">
-                                                        Халат и тапочки                          </li>
-                                                  <li class="hp-room__amenity">
-                                                          <img src="https://hotels.bsigroup.ru/api/files/9e96e0b01806bf2f.svg" alt="" loading="lazy" decoding="async">
-                                                        Ванна                          </li>
-                                              </ul>
-                                      </div>
+                              <div class="hp-room__guests">
+                  <span class="hp-room__label">Размещение гостей</span>
+                  <span class="hp-room__guests-value"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M2 4v16"></path><path d="M2 8h18a2 2 0 0 1 2 2v10"></path><path d="M2 17h20"></path><path d="M6 8v9"></path></svg>до 2 гостей</span>
                 </div>
+              
                           </div>
 
-                                      <div class="hp-room__dates">
-                <span class="hp-room__dates-title">Цена за ночь по датам заезда</span>
+                        <div class="hp-room__foot">
+              <button type="button" class="hp-room__about js-room-about">
+                О номере
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m9 18 6-6-6-6"></path></svg>
+              </button>
+                                            <span class="hp-room__chip">На море</span>
+                          </div>
+          </div>
 
-                <div class="hp-room__days js-room-days">
-                                      <button type="button" class="hp-room__day js-room-day is-active" data-date="2026-12-07" title="7 декабря, Пн">
-                      <span>7 дек</span>
-                      <span>108 $</span>
-                    </button>
-                                      <button type="button" class="hp-room__day js-room-day" data-date="2026-12-08" title="8 декабря, Вт">
-                      <span>8 дек</span>
-                      <span>108 $</span>
-                    </button>
-                                      <button type="button" class="hp-room__day js-room-day" data-date="2026-12-09" title="9 декабря, Ср">
-                      <span>9 дек</span>
-                      <span>108 $</span>
-                    </button>
-                                      <button type="button" class="hp-room__day js-room-day" data-date="2026-12-10" title="10 декабря, Чт">
-                      <span>10 дек</span>
-                      <span>108 $</span>
-                    </button>
-                                      <button type="button" class="hp-room__day js-room-day" data-date="2026-12-11" title="11 декабря, Пт">
-                      <span>11 дек</span>
-                      <span>108 $</span>
-                    </button>
-                                      <button type="button" class="hp-room__day js-room-day" data-date="2026-12-12" title="12 декабря, Сб">
-                      <span>12 дек</span>
-                      <span>108 $</span>
-                    </button>
-                                      <button type="button" class="hp-room__day js-room-day" data-date="2026-12-13" title="13 декабря, Вс">
-                      <span>13 дек</span>
-                      <span>108 $</span>
-                    </button>
-                                      <button type="button" class="hp-room__day js-room-day" data-date="2026-12-14" title="14 декабря, Пн">
-                      <span>14 дек</span>
-                      <span>109 $</span>
-                    </button>
-                                      <button type="button" class="hp-room__day js-room-day" data-date="2026-12-15" title="15 декабря, Вт">
-                      <span>15 дек</span>
-                      <span>110 $</span>
-                    </button>
-                                      <button type="button" class="hp-room__day js-room-day" data-date="2026-12-16" title="16 декабря, Ср">
-                      <span>16 дек</span>
-                      <span>111 $</span>
-                    </button>
-                                      <button type="button" class="hp-room__day js-room-day is-hidden" data-date="2026-12-17" title="17 декабря, Чт">
-                      <span>17 дек</span>
-                      <span>111 $</span>
-                    </button>
-                                      <button type="button" class="hp-room__day js-room-day is-hidden" data-date="2026-12-18" title="18 декабря, Пт">
-                      <span>18 дек</span>
-                      <span>111 $</span>
-                    </button>
-                                      <button type="button" class="hp-room__day js-room-day is-hidden" data-date="2026-12-19" title="19 декабря, Сб">
-                      <span>19 дек</span>
-                      <span>111 $</span>
-                    </button>
-                                      <button type="button" class="hp-room__day js-room-day is-hidden" data-date="2026-12-20" title="20 декабря, Вс">
-                      <span>20 дек</span>
-                      <span>111 $</span>
-                    </button>
-                  
-                                                          <button type="button" class="hp-room__days-more js-room-days-more">
-                      Ещё 4 даты                    </button>
+                    <template class="js-room-about-content">
+                          <div class="hp-drawer__gallery">
+                <div class="hp-drawer__track js-drawer-track">
+                                      <img class="hp-drawer__slide" src="https://static.cupid.travel/rooms-large-pictures/ex_99868ac3_z.jpg" alt="Crowne Plaza Standard Sea View High Room" loading="lazy" decoding="async">
+                                      <img class="hp-drawer__slide" src="https://static.cupid.travel/rooms-large-pictures/ex_4a82dfc5_z.jpg" alt="Crowne Plaza Standard Sea View High Room" loading="lazy" decoding="async">
+                                      <img class="hp-drawer__slide" src="https://static.cupid.travel/rooms-large-pictures/ex_3f86b5b1_z.jpg" alt="Crowne Plaza Standard Sea View High Room" loading="lazy" decoding="async">
+                                      <img class="hp-drawer__slide" src="https://static.cupid.travel/rooms-large-pictures/ex_6e6372b2_z.jpg" alt="Crowne Plaza Standard Sea View High Room" loading="lazy" decoding="async">
+                                      <img class="hp-drawer__slide" src="https://static.cupid.travel/rooms-large-pictures/ex_21025b57_z.jpg" alt="Crowne Plaza Standard Sea View High Room" loading="lazy" decoding="async">
+                                      <img class="hp-drawer__slide" src="https://static.cupid.travel/rooms-large-pictures/ex_f2855051_z.jpg" alt="Crowne Plaza Standard Sea View High Room" loading="lazy" decoding="async">
                                   </div>
-              </div>
-                      </div>
+                                  <button type="button" class="hp-drawer__nav hp-drawer__nav--prev js-drawer-prev"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m15 18-6-6 6-6"></path></svg></button>
+                  <button type="button" class="hp-drawer__nav hp-drawer__nav--next js-drawer-next"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m9 18 6-6-6-6"></path></svg></button>
+                  <span class="hp-drawer__count js-drawer-count">1 / 6</span>
+                              </div>
+            
+            <div class="hp-drawer__card">
+              <h3 class="hp-drawer__name">Crowne Plaza Standard Sea View High Room</h3>
+                              <div class="hp-drawer__text"><p>1 King Bed</p>
+<p>592-sq-foot individually decorated room, balcony with sea views</p>
+<p>Layout - Separate sitting area</p>
+<p>Internet - Free WiFi</p>
+<p>Entertainment - LCD television, digital channels, and iPod dock</p>
+<p>Food &amp; Drink - Electric kettle, minibar (fees may apply), 24-hour room service, and free bottled water</p>
+<p>Sleep - A down duvet, a pillow menu, blackout drapes/curtains, turndown service, and bed sheets</p>
+<p>Bathroom - Private bathroom, bathrobes, and a separate bathtub and shower with a rainfall showerhead</p>
+<p>Practical - Safe, iron/ironing board, and desk; rollaway beds (surcharge) and cribs (free) available on request</p>
+<p>Comfort - Climate-controlled air conditioning and daily housekeeping</p>
+<p>Need to Know - Limited housekeeping</p>
+<p>Non-Smoking</p>
+<p>Room is accessed via exterior corridors</p>
+</div>
+                                                          <ul class="hp-drawer__times">
+                                      <li class="hp-drawer__time">
+                      <span class="hp-drawer__time-label">Заезд</span>
+                      <b>15:00</b>
+                    </li>
+                                      <li class="hp-drawer__time">
+                      <span class="hp-drawer__time-label">Выезд</span>
+                      <b>12:00</b>
+                    </li>
+                                  </ul>
+                          </div>
+
+            <div class="hp-drawer__card">
+              <h3 class="hp-drawer__name">Настройки номера</h3>
+              <dl class="hp-drawer__props">
+                                  <dt>Размещение гостей</dt>
+                  <dd>до 2 гостей</dd>
+                                                  <dt>Питание</dt>
+                  <dd>Завтраки, Завтрак и ужин</dd>
+                                                                  <dt>Вид</dt>
+                  <dd>На море</dd>
+                              </dl>
+
+                              <ul class="hp-drawer__amenities">
+                                      <li class="hp-tag">
+                                              <img class="hp-tag__icon" src="https://hotels.bsigroup.ru/api/files/d123c774931aeaa5.svg" alt="" loading="lazy" decoding="async">
+                                            Кондиционер                    </li>
+                                      <li class="hp-tag">
+                                              <img class="hp-tag__icon" src="https://hotels.bsigroup.ru/api/files/1ac3d5176695f60c.svg" alt="" loading="lazy" decoding="async">
+                                            Телевизор                    </li>
+                                      <li class="hp-tag">
+                                              <img class="hp-tag__icon" src="https://hotels.bsigroup.ru/api/files/b7b9de34636d20fb.svg" alt="" loading="lazy" decoding="async">
+                                            Балкон                    </li>
+                                      <li class="hp-tag">
+                                              <img class="hp-tag__icon" src="https://hotels.bsigroup.ru/api/files/6f10e0a2efdafba5.svg" alt="" loading="lazy" decoding="async">
+                                            Сейф                    </li>
+                                      <li class="hp-tag">
+                                              <img class="hp-tag__icon" src="https://hotels.bsigroup.ru/api/files/3408c3f24d2619f4.svg" alt="" loading="lazy" decoding="async">
+                                            Мини-бар                    </li>
+                                      <li class="hp-tag">
+                                              <img class="hp-tag__icon" src="https://hotels.bsigroup.ru/api/files/43ac2d27bfdf562e.svg" alt="" loading="lazy" decoding="async">
+                                            Чайник                    </li>
+                                      <li class="hp-tag">
+                                              <img class="hp-tag__icon" src="https://hotels.bsigroup.ru/api/files/b4a097891f5ac484.svg" alt="" loading="lazy" decoding="async">
+                                            Халат и тапочки                    </li>
+                                      <li class="hp-tag">
+                                              <img class="hp-tag__icon" src="https://hotels.bsigroup.ru/api/files/9e96e0b01806bf2f.svg" alt="" loading="lazy" decoding="async">
+                                            Ванна                    </li>
+                                  </ul>
+                          </div>
+          </template>
 
           <div class="hp-room__aside">
-            <span class="hp-room__when js-room-when">3 ночи · с 7 декабря</span>
+            <span class="hp-room__label">Питание</span>
 
             <div class="hp-room__offers js-room-offers">
   <button type="button" class="hp-offer js-room-offer is-active">
@@ -4401,46 +4392,74 @@ get_template_part('template-parts/hotels/room-card');
   </button>
 </div>
 
+                                      <div class="hp-room__total">
+                <b class="hp-room__sum js-room-total">324 $</b>
+                <span class="hp-room__when js-room-when">за 3 ночи</span>
+              </div>
+            
                                                   <a class="btn btn-accent hp-room__cta" href="https://online.bsigroup.ru/search_hotel?ADULT=2&amp;CHECKIN_BEG=20261207&amp;CHECKIN_END=20261207&amp;CHILD=0&amp;CURRENCY=1&amp;DOLOAD=1&amp;HOTELS=1746&amp;HOTELS_ANY=1&amp;MEALS_ANY=1&amp;NIGHTS_FROM=3&amp;NIGHTS_TILL=3&amp;PRICEPAGE=1&amp;ROOMS_ANY=1&amp;STATEFROM=2&amp;STATEINC=31&amp;TOWNFROMINC=1&amp;TOWNS=1940" target="_blank" rel="nofollow noopener">Забронировать</a>
                       </div>
         </article><article class="hp-card hp-room is-soldout" data-room="9703">
                     <div class="hp-room__media">
                           <span class="hp-room__photo hp-room__photo--empty"><svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M2 4v16"></path><path d="M2 8h18a2 2 0 0 1 2 2v10"></path><path d="M2 17h20"></path><path d="M6 8v9"></path></svg></span>
-            
                       </div>
 
           <div class="hp-room__body">
             <div class="hp-room__info">
               <h3 class="hp-room__title">Crowne Plaza Garden Sea View Room</h3>
 
-              <ul class="hp-room__meta">
-                                  <li class="hp-room__chip">до 2 гостей</li>
-                                                                                                  <li class="hp-room__chip hp-room__chip--instant">
-                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"></circle><path d="m9 12 2 2 4-4"></path></svg>
-                    Мгновенное подтверждение                  </li>
-                                                              </ul>
-
+                              <div class="hp-room__guests">
+                  <span class="hp-room__label">Размещение гостей</span>
+                  <span class="hp-room__guests-value"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M2 4v16"></path><path d="M2 8h18a2 2 0 0 1 2 2v10"></path><path d="M2 17h20"></path><path d="M6 8v9"></path></svg>до 2 гостей</span>
+                </div>
+              
+                              <ul class="hp-room__meta">
+                                      <li class="hp-room__chip hp-room__chip--instant">
+                      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"></circle><path d="m9 12 2 2 4-4"></path></svg>
+                      Мгновенное подтверждение                    </li>
+                                                    </ul>
                           </div>
 
-                                      <div class="hp-room__dates">
-                <span class="hp-room__dates-title">Цена за ночь по датам заезда</span>
+                        <div class="hp-room__foot">
+              <button type="button" class="hp-room__about js-room-about">
+                О номере
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m9 18 6-6-6-6"></path></svg>
+              </button>
+                                        </div>
+          </div>
 
-                <div class="hp-room__days js-room-days">
-                                      <button type="button" class="hp-room__day js-room-day" data-date="2026-12-19" title="19 декабря, Сб">
-                      <span>19 дек</span>
-                      <span>94 $</span>
-                    </button>
-                                      <button type="button" class="hp-room__day js-room-day" data-date="2026-12-20" title="20 декабря, Вс">
-                      <span>20 дек</span>
-                      <span>94 $</span>
-                    </button>
-                  
-                                  </div>
-              </div>
-                      </div>
+                    <template class="js-room-about-content">
+            
+            <div class="hp-drawer__card">
+              <h3 class="hp-drawer__name">Crowne Plaza Garden Sea View Room</h3>
+                                                          <ul class="hp-drawer__times">
+                                      <li class="hp-drawer__time">
+                      <span class="hp-drawer__time-label">Заезд</span>
+                      <b>15:00</b>
+                    </li>
+                                      <li class="hp-drawer__time">
+                      <span class="hp-drawer__time-label">Выезд</span>
+                      <b>12:00</b>
+                    </li>
+                                  </ul>
+                          </div>
+
+            <div class="hp-drawer__card">
+              <h3 class="hp-drawer__name">Настройки номера</h3>
+              <dl class="hp-drawer__props">
+                                  <dt>Размещение гостей</dt>
+                  <dd>до 2 гостей</dd>
+                                                  <dt>Питание</dt>
+                  <dd>Завтраки, Завтрак и ужин</dd>
+                                                  <dt>Подтверждение</dt>
+                  <dd>Мгновенное подтверждение</dd>
+                                              </dl>
+
+                          </div>
+          </template>
 
           <div class="hp-room__aside">
-            <span class="hp-room__when js-room-when">3 ночи · с 7 декабря</span>
+            <span class="hp-room__label">Питание</span>
 
             <div class="hp-room__offers js-room-offers">
       <div class="hp-room__soldout">
@@ -4450,6 +4469,11 @@ get_template_part('template-parts/hotels/room-card');
       <button type="button" class="btn btn-gray hp-room__pick js-room-pick" data-date="2026-12-19">Выбрать 19 декабря</button>
     </div>
 
+                                      <div class="hp-room__total">
+                <b class="hp-room__sum js-room-total">94 $</b>
+                <span class="hp-room__when js-room-when">за 3 ночи</span>
+              </div>
+            
                                                   <a class="btn btn-accent hp-room__cta" href="https://online.bsigroup.ru/search_hotel?ADULT=2&amp;CHECKIN_BEG=20261207&amp;CHECKIN_END=20261207&amp;CHILD=0&amp;CURRENCY=1&amp;DOLOAD=1&amp;HOTELS=1746&amp;HOTELS_ANY=1&amp;MEALS_ANY=1&amp;NIGHTS_FROM=3&amp;NIGHTS_TILL=3&amp;PRICEPAGE=1&amp;ROOMS_ANY=1&amp;STATEFROM=2&amp;STATEINC=31&amp;TOWNFROMINC=1&amp;TOWNS=1940" target="_blank" rel="nofollow noopener">Забронировать</a>
                       </div>
         </article></div>
@@ -4458,6 +4482,19 @@ get_template_part('template-parts/hotels/room-card');
         Показать ещё 4 номера      </button>
     
         
+  </div>
+
+    <div class="hp-drawer js-room-drawer">
+    <div class="hp-drawer__overlay js-drawer-close"></div>
+    <aside class="hp-drawer__panel">
+      <div class="hp-drawer__head">
+        <b class="hp-drawer__title">О номере</b>
+        <button type="button" class="hp-drawer__close js-drawer-close">
+          <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 6 6 18"></path><path d="m6 6 12 12"></path></svg>
+        </button>
+      </div>
+      <div class="hp-drawer__body js-drawer-body"></div>
+    </aside>
   </div>
 </section>
         </div>

@@ -3,6 +3,7 @@
 /**
  * Галерея-мозаика: одно большое фото и до четырёх мелких.
  * Остальные снимки открываются во всплывающем просмотрщике.
+ * На мобилке вместо мозаики — лента всех фото со свайпом (.hp-gallery__swipe).
  *
  * @var array $args ['view' => view-модель]
  */
@@ -32,10 +33,6 @@ $name = $view['name'] ?? '';
              alt="<?= esc_attr($main['caption'] ?: $name); ?>"
              loading="eager"
              decoding="async">
-        <?php /* На мобилке видно одно фото — счётчик говорит, что их больше. */ ?>
-        <?php if (count($photos) > 1): ?>
-          <span class="hp-gallery__count">1 / <?= count($photos); ?></span>
-        <?php endif; ?>
       </a>
 
       <?php foreach ($thumbs as $index => $photo): ?>
@@ -62,6 +59,22 @@ $name = $view['name'] ?? '';
            aria-hidden="true"
            tabindex="-1"></a>
       <?php endforeach; ?>
+    </div>
+
+    <?php /* Мобилка: все фото лентой, листаются свайпом на месте, без просмотрщика. */ ?>
+    <div class="hp-gallery__swipe js-hotel-gallery-swipe">
+      <div class="hp-gallery__track js-hotel-gallery-track">
+        <?php foreach ($photos as $index => $photo): ?>
+          <img class="hp-gallery__slide"
+               src="<?= esc_url($photo['url']); ?>"
+               alt="<?= esc_attr($photo['caption'] ?: $name); ?>"
+               loading="<?= $index === 0 ? 'eager' : 'lazy'; ?>"
+               decoding="async">
+        <?php endforeach; ?>
+      </div>
+      <?php if (count($photos) > 1): ?>
+        <span class="hp-gallery__count js-hotel-gallery-count">1 / <?= count($photos); ?></span>
+      <?php endif; ?>
     </div>
   </div>
 </section>

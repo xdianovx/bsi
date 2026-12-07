@@ -61,7 +61,8 @@ const initReviews = (section, hotel) => {
     }
 
     busy = true;
-    body.classList.add("is-loading");
+    // Первую загрузку показывает скелетон из разметки, спиннер нужен только при смене языка.
+    if (current) body.classList.add("is-loading");
 
     const data = await request(hotel, true, lang);
     const html = (data.reviews || "").trim();

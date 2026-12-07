@@ -35,7 +35,6 @@ $default_nights = 3;
 $rooms_visible = 4;
 
 /* Дат в ленте номера сразу видно столько, остальные — по «Ещё N дат». */
-$days_visible = 10;
 
 /* Подтверждение и срок предложения чаще всего одинаковы у всех номеров отеля.
    Общее показываем один раз под заголовком блока, на карточках — только отличия. */
@@ -72,13 +71,18 @@ foreach ($calendar as $date => $entry) {
 
 $common_confirmation = bsi_hotel_view_confirmation_label($common['confirmation']);
 
+/* Заезд и выезд отеля — для панели «О номере». */
+$check_times = array_values(array_filter($view['facts'] ?? [], static fn(array $fact): bool => in_array($fact['label'], ['Заезд', 'Выезд'], true)));
+$photo_icon = '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect width="18" height="18" x="3" y="3" rx="2"/><circle cx="9" cy="9" r="2"/><path d="m21 15-3.1-3.1a2 2 0 0 0-2.8 0L6 21"/></svg>';
+$guests_icon = '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M2 4v16"/><path d="M2 8h18a2 2 0 0 1 2 2v10"/><path d="M2 17h20"/><path d="M6 8v9"/></svg>';
 $bed_icon = '<svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M2 4v16"/><path d="M2 8h18a2 2 0 0 1 2 2v10"/><path d="M2 17h20"/><path d="M6 8v9"/></svg>';
 ?>
 
 <section class="hp-rooms" id="hotel-rooms">
   <div class="container hp-container hp-rooms__inner">
     <div class="hp-rooms__head">
-      <h2 class="hp-rooms__title">Номера и цены</h2>
+      <?php /* Период из фильтра прямо в заголовке: даты в карточках не нужны. */ ?>
+      <h2 class="hp-rooms__title">Номера и цены<?php if ($default_date !== ''): ?> <span class="js-rooms-period"><?= esc_html(bsi_hotel_view_period_label($default_date, $default_nights)); ?></span><?php endif; ?></h2>
 
       <?php if ($common['early_booking']): ?>
         <ul class="hp-rooms__terms">
@@ -99,9 +103,9 @@ $bed_icon = '<svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke=
           <?php /* Поле календаря (flatpickr) показывает JS. Без JS — список
                    известных дат, тот же вид поля. */ ?>
           <div class="hp-search__field hp-search__field--date js-hotel-range-field" hidden>
-            <span class="hp-search__label">Заезд</span>
+            <span class="hp-search__label">Даты</span>
             <span class="hp-search__control">
-              <input class="hp-search__date js-hotel-range" type="text" readonly placeholder="Выберите дату">
+              <input class="hp-search__date js-hotel-range" type="text" readonly placeholder="Заезд – выезд">
               <svg class="hp-search__icon" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4"/><path d="M8 2v4"/><path d="M3 10h18"/></svg>
             </span>
           </div>
@@ -158,17 +162,19 @@ $bed_icon = '<svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke=
       <?php foreach ($rooms as $index => $room):
         $photo = $room['photos'][0]['url'] ?? '';
         $thumbs = array_slice($room['photos'], 1);
-        $days = $room['availability']['days'] ?? [];
         $confirmation = bsi_hotel_view_room_confirmation($room);
         $confirmation_label = bsi_hotel_view_confirmation_label($confirmation);
         $deals = bsi_hotel_view_room_deals($room);
         $show_early = $deals['early_booking'] && !$common['early_booking'];
         $descr = trim(wp_strip_all_tags($room['description_html'] ?? ''));
-        $has_more = $descr !== '' || !empty($room['amenities']);
+        $guests_label = $room['max_total']
+          ? 'до ' . (int) $room['max_total'] . ' ' . bsi_plural_ru((int) $room['max_total'], 'гостя', 'гостей', 'гостей')
+            . ($room['max_children'] ? ', дети до ' . (int) $room['max_children'] : '')
+          : '';
         ?>
         <article class="hp-card hp-room<?= $index >= $rooms_visible ? ' is-hidden' : ''; ?>" data-room="<?= esc_attr($room['id']); ?>">
-          <?php /* Фото: крупный снимок и до трёх миниатюр под ним. Остальные
-                   снимки открываются в галерее с любой миниатюры. */ ?>
+          <?php /* Фото номера с бейджем «N фото». Все снимки — в просмотрщике
+                   и в панели «О номере». */ ?>
           <div class="hp-room__media">
             <?php if ($photo): ?>
               <a class="hp-room__photo"
@@ -176,32 +182,14 @@ $bed_icon = '<svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke=
                  data-fancybox="room-<?= esc_attr($room['id']); ?>">
                 <img src="<?= esc_url($photo); ?>" alt="<?= esc_attr($room['name']); ?>" loading="lazy" decoding="async">
                 <?php if (count($room['photos']) > 1): ?>
-                  <span class="hp-room__photo-count"><?= count($room['photos']); ?> фото</span>
+                  <span class="hp-room__photo-count"><?= $photo_icon; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- статичная иконка ?><?= count($room['photos']); ?> фото</span>
                 <?php endif; ?>
               </a>
+              <?php foreach ($thumbs as $hidden): ?>
+                <a class="hp-room__thumb-hidden" href="<?= esc_url($hidden['url']); ?>" data-fancybox="room-<?= esc_attr($room['id']); ?>"></a>
+              <?php endforeach; ?>
             <?php else: ?>
               <span class="hp-room__photo hp-room__photo--empty"><?= $bed_icon; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- статичная иконка ?></span>
-            <?php endif; ?>
-
-            <?php if ($thumbs): ?>
-              <ul class="hp-room__thumbs">
-                <?php foreach (array_slice($thumbs, 0, 3) as $thumb_index => $thumb): ?>
-                  <?php $rest = ($thumb_index === 2) ? count($thumbs) - 2 : 0; ?>
-                  <li class="hp-room__thumb">
-                    <a href="<?= esc_url($thumb['url']); ?>" data-fancybox="room-<?= esc_attr($room['id']); ?>">
-                      <img src="<?= esc_url($thumb['url']); ?>" alt="<?= esc_attr($room['name']); ?>" loading="lazy" decoding="async">
-                      <?php if ($rest > 1): ?>
-                        <span class="hp-room__thumb-rest">+<?= (int) $rest; ?></span>
-                      <?php endif; ?>
-                    </a>
-                  </li>
-                <?php endforeach; ?>
-
-                <?php /* Снимки сверх четвёртого в галерее есть, но плитки им не нужно. */ ?>
-                <?php foreach (array_slice($thumbs, 3) as $hidden): ?>
-                  <a class="hp-room__thumb-hidden" href="<?= esc_url($hidden['url']); ?>" data-fancybox="room-<?= esc_attr($room['id']); ?>"></a>
-                <?php endforeach; ?>
-              </ul>
             <?php endif; ?>
           </div>
 
@@ -209,89 +197,115 @@ $bed_icon = '<svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke=
             <div class="hp-room__info">
               <h3 class="hp-room__title"><?= esc_html($room['name']); ?></h3>
 
-              <ul class="hp-room__meta">
-                <?php if ($room['max_total']): ?>
-                  <li class="hp-room__chip">до <?= (int) $room['max_total']; ?> <?= esc_html(bsi_plural_ru((int) $room['max_total'], 'гостя', 'гостей', 'гостей')); ?></li>
-                <?php endif; ?>
-                <?php if ($room['max_children']): ?>
-                  <li class="hp-room__chip">дети: до <?= (int) $room['max_children']; ?></li>
-                <?php endif; ?>
-                <?php if (!empty($room['view'])): ?>
-                  <li class="hp-room__chip"><?= esc_html($room['view']); ?></li>
-                <?php endif; ?>
-                <?php if (!empty($room['area'])): ?>
-                  <li class="hp-room__chip"><?= esc_html((string) $room['area']); ?> м²</li>
-                <?php endif; ?>
-                <?php if ($confirmation_label !== '' && $confirmation !== $common['confirmation'] && $confirmation === 'instant'): ?>
-                  <li class="hp-room__chip hp-room__chip--instant">
-                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="m9 12 2 2 4-4"/></svg>
-                    <?= esc_html($confirmation_label); ?>
-                  </li>
-                <?php endif; ?>
-                <?php if ($show_early): ?>
-                  <li class="hp-room__chip">Раннее бронирование</li>
-                <?php endif; ?>
-              </ul>
-
-              <?php if ($has_more): ?>
-                <div class="hp-room__descr js-room-descr">
-                  <?php if ($descr !== ''): ?>
-                    <p class="hp-room__short"><?= esc_html(strtok($descr, "\n")); ?></p>
-                  <?php endif; ?>
-                  <button type="button" class="hp-room__more js-room-descr-toggle">Подробнее о номере</button>
-
-                  <div class="hp-room__full">
-                    <?php if ($descr !== ''): ?>
-                      <div class="hp-room__full-text"><?= $room['description_html']; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- экранировано в view.php ?></div>
-                    <?php endif; ?>
-
-                    <?php if (!empty($room['amenities'])): ?>
-                      <ul class="hp-room__amenities">
-                        <?php foreach ($room['amenities'] as $amenity): ?>
-                          <li class="hp-room__amenity">
-                            <?php if ($amenity['icon']): ?>
-                              <img src="<?= esc_url($amenity['icon']); ?>" alt="" loading="lazy" decoding="async">
-                            <?php endif; ?>
-                            <?= esc_html($amenity['name']); ?>
-                          </li>
-                        <?php endforeach; ?>
-                      </ul>
-                    <?php endif; ?>
-                  </div>
+              <?php if ($guests_label !== ''): ?>
+                <div class="hp-room__guests">
+                  <span class="hp-room__label">Размещение гостей</span>
+                  <span class="hp-room__guests-value"><?= $guests_icon; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- статичная иконка ?><?= esc_html($guests_label); ?></span>
                 </div>
+              <?php endif; ?>
+
+              <?php if (($confirmation_label !== '' && $confirmation !== $common['confirmation'] && $confirmation === 'instant') || $show_early): ?>
+                <ul class="hp-room__meta">
+                  <?php if ($confirmation === 'instant' && $confirmation !== $common['confirmation']): ?>
+                    <li class="hp-room__chip hp-room__chip--instant">
+                      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="m9 12 2 2 4-4"/></svg>
+                      <?= esc_html($confirmation_label); ?>
+                    </li>
+                  <?php endif; ?>
+                  <?php if ($show_early): ?>
+                    <li class="hp-room__chip">Раннее бронирование</li>
+                  <?php endif; ?>
+                </ul>
               <?php endif; ?>
             </div>
 
-            <?php /* Лента дат заезда: цена за ночь на каждую дату из календаря
-                     номера. Клик по дате — заезд на неё. */ ?>
-            <?php if ($days): ?>
-              <div class="hp-room__dates">
-                <span class="hp-room__dates-title">Цена за ночь по датам заезда</span>
-
-                <div class="hp-room__days js-room-days">
-                  <?php foreach ($days as $day_index => $day): ?>
-                    <button type="button"
-                            class="hp-room__day js-room-day<?= $day['date'] === $default_date ? ' is-active' : ''; ?><?= $day_index >= $days_visible ? ' is-hidden' : ''; ?>"
-                            data-date="<?= esc_attr($day['date']); ?>"
-                            title="<?= esc_attr($day['label']); ?>">
-                      <span><?= esc_html($day['day']); ?></span>
-                      <span><?= esc_html(bsi_hotel_view_price($day['price'])); ?></span>
-                    </button>
-                  <?php endforeach; ?>
-
-                  <?php if (count($days) > $days_visible): ?>
-                    <?php $days_rest = count($days) - $days_visible; ?>
-                    <button type="button" class="hp-room__days-more js-room-days-more">
-                      Ещё <?= (int) $days_rest; ?> <?= esc_html(bsi_plural_ru($days_rest, 'дата', 'даты', 'дат')); ?>
-                    </button>
-                  <?php endif; ?>
-                </div>
-              </div>
-            <?php endif; ?>
+            <?php /* Низ карточки: «О номере» открывает боковую панель, рядом — площадь. Вид — в панели. */ ?>
+            <div class="hp-room__foot">
+              <button type="button" class="hp-room__about js-room-about">
+                О номере
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m9 18 6-6-6-6"/></svg>
+              </button>
+              <?php if (!empty($room['area'])): ?>
+                <span class="hp-room__chip"><?= esc_html((string) $room['area']); ?> м²</span>
+              <?php endif; ?>
+            </div>
           </div>
 
+          <?php /* Содержимое панели «О номере» — JS переносит его в .hp-drawer. */ ?>
+          <template class="js-room-about-content">
+            <?php if ($room['photos']): ?>
+              <div class="hp-drawer__gallery">
+                <div class="hp-drawer__track js-drawer-track">
+                  <?php foreach ($room['photos'] as $room_photo): ?>
+                    <img class="hp-drawer__slide" src="<?= esc_url($room_photo['url']); ?>" alt="<?= esc_attr($room['name']); ?>" loading="lazy" decoding="async">
+                  <?php endforeach; ?>
+                </div>
+                <?php if (count($room['photos']) > 1): ?>
+                  <button type="button" class="hp-drawer__nav hp-drawer__nav--prev js-drawer-prev"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m15 18-6-6 6-6"/></svg></button>
+                  <button type="button" class="hp-drawer__nav hp-drawer__nav--next js-drawer-next"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m9 18 6-6-6-6"/></svg></button>
+                  <span class="hp-drawer__count js-drawer-count">1 / <?= count($room['photos']); ?></span>
+                <?php endif; ?>
+              </div>
+            <?php endif; ?>
+
+            <div class="hp-drawer__card">
+              <h3 class="hp-drawer__name"><?= esc_html($room['name']); ?></h3>
+              <?php if ($descr !== ''): ?>
+                <div class="hp-drawer__text"><?= $room['description_html']; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- экранировано в view.php ?></div>
+              <?php endif; ?>
+              <?php if (!empty($room['area'])): ?>
+                <p class="hp-drawer__area">Площадь: <?= esc_html((string) $room['area']); ?> м²</p>
+              <?php endif; ?>
+              <?php if ($check_times): ?>
+                <ul class="hp-drawer__times">
+                  <?php foreach ($check_times as $time): ?>
+                    <li class="hp-drawer__time">
+                      <span class="hp-drawer__time-label"><?= esc_html($time['label']); ?></span>
+                      <b><?= esc_html($time['value']); ?></b>
+                    </li>
+                  <?php endforeach; ?>
+                </ul>
+              <?php endif; ?>
+            </div>
+
+            <div class="hp-drawer__card">
+              <h3 class="hp-drawer__name">Настройки номера</h3>
+              <dl class="hp-drawer__props">
+                <?php if ($guests_label !== ''): ?>
+                  <dt>Размещение гостей</dt>
+                  <dd><?= esc_html($guests_label); ?></dd>
+                <?php endif; ?>
+                <?php if ($room['meals']): ?>
+                  <dt>Питание</dt>
+                  <dd><?= esc_html(implode(', ', array_unique(array_column($room['meals'], 'label')))); ?></dd>
+                <?php endif; ?>
+                <?php if ($confirmation_label !== ''): ?>
+                  <dt>Подтверждение</dt>
+                  <dd><?= esc_html($confirmation_label); ?></dd>
+                <?php endif; ?>
+                <?php if (!empty($room['view'])): ?>
+                  <dt>Вид</dt>
+                  <dd><?= esc_html($room['view']); ?></dd>
+                <?php endif; ?>
+              </dl>
+
+              <?php if (!empty($room['amenities'])): ?>
+                <ul class="hp-drawer__amenities">
+                  <?php foreach ($room['amenities'] as $amenity): ?>
+                    <li class="hp-tag">
+                      <?php if ($amenity['icon']): ?>
+                        <img class="hp-tag__icon" src="<?= esc_url($amenity['icon']); ?>" alt="" loading="lazy" decoding="async">
+                      <?php endif; ?>
+                      <?= esc_html($amenity['name']); ?>
+                    </li>
+                  <?php endforeach; ?>
+                </ul>
+              <?php endif; ?>
+            </div>
+          </template>
+
           <div class="hp-room__aside">
-            <span class="hp-room__when js-room-when"><?= esc_html(bsi_hotel_view_nights_label($default_nights)); ?><?= $default_date !== '' ? ' · с ' . esc_html(wp_date('j F', strtotime($default_date))) : ''; ?></span>
+            <span class="hp-room__label">Питание</span>
 
             <div class="hp-room__offers js-room-offers">
               <?php if ($room['meals']): ?>
@@ -321,6 +335,17 @@ $bed_icon = '<svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke=
                 <p class="hp-room__empty">Цены уточняются</p>
               <?php endif; ?>
             </div>
+
+            <?php
+            /* Итог выбранного тарифа: крупно над кнопкой. JS обновляет при выборе. */
+            $first_offer = $room['meals'][0]['price_from'] ?? $room['price_from'];
+            ?>
+            <?php if ($first_offer): ?>
+              <div class="hp-room__total">
+                <b class="hp-room__sum js-room-total"><?= esc_html(bsi_hotel_view_price($first_offer)); ?></b>
+                <span class="hp-room__when js-room-when">за <?= esc_html(bsi_hotel_view_nights_label($default_nights)); ?></span>
+              </div>
+            <?php endif; ?>
 
             <?php /* Одна кнопка на номер: у тарифов своей ссылки хаб не даёт,
                      а ссылка отеля ведёт в Само на тот же отель. */ ?>
@@ -364,5 +389,19 @@ $bed_icon = '<svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke=
     ], $rooms);
     ?>
     <script type="application/json" class="js-hotel-offers"><?= wp_json_encode($payload); ?></script>
+  </div>
+
+  <?php /* Боковая панель «О номере»: содержимое берётся из <template> карточки. */ ?>
+  <div class="hp-drawer js-room-drawer" hidden>
+    <div class="hp-drawer__overlay js-drawer-close"></div>
+    <aside class="hp-drawer__panel">
+      <div class="hp-drawer__head">
+        <b class="hp-drawer__title">О номере</b>
+        <button type="button" class="hp-drawer__close js-drawer-close">
+          <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg>
+        </button>
+      </div>
+      <div class="hp-drawer__body js-drawer-body"></div>
+    </aside>
   </div>
 </section>

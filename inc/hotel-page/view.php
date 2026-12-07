@@ -417,7 +417,7 @@ function bsi_hotel_view_api_rooms(array $hotel): array
       'name' => (string) ($room['name'] ?? ''),
       'description' => (string) ($room['description'] ?? ''),
       'description_html' => wpautop(esc_html((string) ($room['description'] ?? ''))),
-      'area' => ((float) ($room['area_m2'] ?? 0)) > 0 ? $room['area_m2'] : null,
+      'area' => ((float) ($room['area_m2'] ?? 0)) > 0 ? $room['area_m2'] : bsi_hotel_view_area_from_text((string) ($room['description'] ?? '')),
       'max_adults' => (int) ($room['max_adults'] ?? 0),
       'max_children' => (int) ($room['max_children'] ?? 0),
       'max_total' => (int) ($room['max_total'] ?? 0),
@@ -1422,3 +1422,37 @@ function bsi_hotel_view_post_map(int $post_id): ?array
     'zoom' => max(1, min(19, (int) (get_field('map_zoom', $post_id) ?: 18))),
   ];
 }
+
+/**
+ * Период заезда для заголовка номеров: «на 7 – 10 декабря», «на 30 декабря – 2 января».
+ */
+function bsi_hotel_view_period_label(string $date, int $nights): string
+{
+  $from = strtotime($date);
+  if (!$from) {
+    return '';
+  }
+
+  $to = strtotime('+' . max(1, $nights) . ' days', $from);
+  $same_month = wp_date('n', $from) === wp_date('n', $to);
+
+  return 'на ' . ($same_month ? wp_date('j', $from) : wp_date('j F', $from)) . ' – ' . wp_date('j F', $to);
+}
+
+/**
+ * Площадь номера из описания, когда хаб не дал `area_m2`:
+ * «592-sq-foot», «592 sq ft», «55 sqm», «55 м²», «55 кв. м». Футы переводим в м².
+ */
+function bsi_hotel_view_area_from_text(string $text): ?int
+{
+  if (preg_match('~(\d{2,4})\s*-?\s*(?:sq\.?\s*-?\s*(?:foot|feet|ft))~iu', $text, $m)) {
+    return (int) round((int) $m[1] * 0.0929);
+  }
+
+  if (preg_match('~(\d{2,4})\s*-?\s*(?:sq\.?\s*m|sqm|m²|m2|кв\.?\s*м|м²)~iu', $text, $m)) {
+    return (int) $m[1];
+  }
+
+  return null;
+}
+
