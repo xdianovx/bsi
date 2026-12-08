@@ -17,7 +17,7 @@
 }
 
 .breadcrumb-separator {
-  background: $bg-gray;
+  background: $gray-light;
   margin: 0 8px 2px;
   width: 4px;
   height: 4px;
@@ -29,13 +29,9 @@
   }
 }
 
-/* На страницах с серым фоном крошки лежат в белой полосе во всю ширину —
-   иначе строка висит на сером и читается как часть шапки.
-   Список повторяет страницы с $bg-page на body. */
+/* Страницы с серым фоном: шапка тоже серая, крошки лежат на том же фоне без своей полосы. */
 body.single-country #breadcrumbs.breadcrumbs,
 body.single-insurance #breadcrumbs.breadcrumbs {
   margin-top: 0;
   margin-bottom: 24px;
-  padding: 0 0 12px 0;
-  background: $bg-color;
 }
