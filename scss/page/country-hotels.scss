@@ -494,14 +494,14 @@
   justify-self: center;
 }
 
-/* Фон колонки со списком: карточки белые на светло-сером, без единой линии.
+/* Фон колонки со списком — как у страницы ($bg-page): карточки белые, без единой линии.
    Так же разделены карточки в референсах — воздухом, а не бордерами. */
 .hotels-catalog__inner {
   display: grid;
   grid-template-columns: 260px minmax(0, 1fr);
   gap: 20px;
   min-width: 0;
-  background: $bg-gray;
+  background: $bg-page;
   padding: 0 16px 40px max($container-padding, calc((100vw - #{$container}) / 2));
 
   /* Отступ слева больше не тянется к середине контейнера: на 1440 он съедал
