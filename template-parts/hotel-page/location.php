@@ -29,9 +29,11 @@ if (!$map && $note === '') {
     <?php if ($map): ?>
       <div class="hp-location__canvas hotel-map"
            id="hotel-map-container"
+           data-pin="hotel"
            data-lat="<?= esc_attr((string) $map['lat']); ?>"
            data-lng="<?= esc_attr((string) $map['lng']); ?>"
-           data-zoom="<?= esc_attr((string) ($map['zoom'] ?? 14)); ?>"></div>
+           data-zoom="<?= esc_attr((string) ($map['zoom'] ?? 14)); ?>"
+           <?php if (!empty($map['nearby'])): ?>data-nearby="<?= esc_attr(wp_json_encode($map['nearby'])); ?>"<?php endif; ?>></div>
     <?php endif; ?>
   </div>
   </div>

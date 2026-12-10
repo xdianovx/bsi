@@ -42,6 +42,25 @@
   }
 }
 
+// Пин отеля на его странице (js/modules/maps.js, createHotelPin).
+// Красная капля с белой обводкой, как плашки цен соседей; остриё — в координате.
+.hotel-map-pin {
+  width: 36px;
+  height: 44px;
+  transform: translate(-50%, -100%);
+  filter: drop-shadow(0 1px 3px rgba(0, 0, 0, 0.3));
+
+  svg {
+    display: block;
+  }
+
+  path {
+    fill: $red;
+    stroke: #fff;
+    stroke-width: 2px;
+  }
+}
+
 .map-section__title {
   margin-bottom: 16px;
 }

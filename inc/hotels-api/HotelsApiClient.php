@@ -115,6 +115,19 @@ class HotelsApiClient
   }
 
   /**
+   * Отели рядом с данным: хаб ищет в радиусе `radius_km` (по умолчанию 5 км)
+   * и отдаёт их с координатами и ценой — для меток на карте страницы отеля.
+   *
+   * @return array полные записи отелей, без самого отеля
+   * @throws HotelsApiException
+   */
+  public function nearby(int $hotelId): array
+  {
+    $data = $this->get('/v1/hotels/' . $hotelId . '/nearby', [], self::CACHE_HOTEL);
+    return is_array($data['items'] ?? null) ? $data['items'] : [];
+  }
+
+  /**
    * Рейтинг и отзывы TripAdvisor для страницы отеля.
    *
    * Хаб спрашивает TripAdvisor вживую и платит за каждый вызов: 1 единица,

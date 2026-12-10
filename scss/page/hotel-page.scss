@@ -1797,13 +1797,24 @@ $hp-nav-offset: 56px;
   color: $green;
 }
 
+// Колонки, а не сетка: раскрытая группа не растягивает ряд соседей.
 .hp-amenities__groups {
-  display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 16px 24px;
+  column-count: 3;
+  column-gap: 24px;
 
   @media (max-width: 768px) {
-    grid-template-columns: 1fr;
+    column-count: 1;
+  }
+}
+
+.hp-amenities__group {
+  display: flex;
+  flex-direction: column;
+  margin-bottom: 16px;
+  break-inside: avoid;
+
+  &:last-child {
+    margin-bottom: 0;
   }
 }
 
@@ -1825,7 +1836,7 @@ $hp-nav-offset: 56px;
 }
 
 .hp-amenities__groups--single {
-  grid-template-columns: 1fr;
+  column-count: 1;
 }
 
 .hp-amenities__list--columns {
@@ -1835,6 +1846,9 @@ $hp-nav-offset: 56px;
 }
 
 .hp-amenities__item {
+  display: flex;
+  align-items: center;
+  gap: 8px;
   font-size: 16px;
   line-height: 140%;
   color: $text-black;
@@ -1844,10 +1858,26 @@ $hp-nav-offset: 56px;
   }
 }
 
-.hp-amenities__more {
+/* Иконка удобства — SVG из хаба; без неё — серая галочка. */
+.hp-amenities__icon {
+  flex-shrink: 0;
+  width: 18px;
+  height: 18px;
+  object-fit: contain;
+  color: $gray;
+}
+
+/* «Показать все (N)» / «Свернуть» под группой удобств или расстояний. */
+.hp-group-toggle {
   align-self: flex-start;
+  margin-top: 4px;
   font-size: 16px;
+  line-height: 140%;
   color: $red;
+
+  &:hover {
+    color: $text-black;
+  }
 }
 
 // Иконка удобства в шапке приходит из хаба отдельным SVG.
@@ -1922,6 +1952,104 @@ $hp-nav-offset: 56px;
 
 .hp-facts__value {
   font-size: 16px;
+}
+
+// Расстояния: колонки по типу объекта (template-parts/hotel-page/facts.php).
+// Колонки, а не сетка: раскрытая длинная группа не растягивает ряд,
+// следующие группы встают под короткими без дыр.
+.hp-distances {
+  column-count: 3;
+  column-gap: 32px;
+
+  @media (max-width: 1024px) {
+    column-count: 2;
+  }
+
+  @media (max-width: 768px) {
+    column-count: 1;
+  }
+}
+
+.hp-distances__group {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  min-width: 0;
+  margin-bottom: 24px;
+  break-inside: avoid;
+
+  &:last-child {
+    margin-bottom: 0;
+  }
+}
+
+/* Пункты без уточнения места («Аэропорт 24 км», «Линия пляжа 2») —
+   одной строкой над колонками: своя колонка для них слишком пустая. */
+.hp-distances__group--common {
+  column-span: all;
+}
+
+.hp-distances__group--common .hp-distances__list {
+  flex-direction: row;
+  flex-wrap: wrap;
+  gap: 8px 32px;
+}
+
+.hp-distances__group--common .hp-distances__item {
+  justify-content: flex-start;
+  gap: 8px;
+}
+
+.hp-distances__title {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0;
+  color: $text-black;
+  font-size: 16px;
+  font-weight: 500;
+  line-height: 120%;
+}
+
+.hp-distances__icon {
+  flex-shrink: 0;
+  width: 18px;
+  height: 18px;
+  object-fit: contain;
+}
+
+.hp-distances__list {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+/* Название слева, расстояние справа: длинное название переносится, число — нет. */
+.hp-distances__item {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+  font-size: 16px;
+  line-height: 140%;
+
+  &.is-hidden {
+    display: none;
+  }
+}
+
+.hp-distances__name {
+  min-width: 0;
+  color: $text-black;
+}
+
+.hp-distances__value {
+  flex-shrink: 0;
+  color: $text-gray;
+  white-space: nowrap;
 }
 
 // Отзывы на Tripadvisor (template-parts/hotel-page/tripadvisor*.php)

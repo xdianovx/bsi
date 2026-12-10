@@ -1,4 +1,5 @@
 import { waitYmaps3 } from "./services/ymaps-loader";
+import { BASE_Z, liftOnHover, markerElement } from "./hotels-map";
 
 function showMapFallback(container, lat, lng, zoom) {
   const z = Math.min(17, Math.max(1, parseInt(zoom, 10) || 14));
@@ -68,6 +69,19 @@ export const initMaps = async () => {
     console.warn("YMapDefaultMarker (pin) not loaded", e);
   }
 
+  // Пин самого отеля: красная капля с белой обводкой, остриё — точно в координате.
+  function createHotelPin(lng, lat) {
+    const pin = document.createElement("div");
+    pin.className = "hotel-map-pin";
+    pin.innerHTML =
+      '<svg width="36" height="44" viewBox="-2 -2 36 44"><path d="M16 0C7.163 0 0 7.163 0 16c0 11.2 14.4 23.2 15.04 23.7a1.5 1.5 0 0 0 1.92 0C17.6 39.2 32 27.2 32 16 32 7.163 24.837 0 16 0Z"/></svg>';
+    return new YMapMarker(
+      // Выше соседей, но ниже раскрытой карточки соседа.
+      { coordinates: [lng, lat], mapFollowsOnClick: false, zIndex: BASE_Z + 1 },
+      pin
+    );
+  }
+
   function createCustomMarker(iconUrl, lng, lat) {
     const container = document.createElement("div");
     container.className = "hotel-map-marker";
@@ -92,6 +106,14 @@ export const initMaps = async () => {
       return;
     }
 
+    // Соседние отели из хаба. Карта остаётся на отеле: дальних соседей видно, если её сдвинуть.
+    let nearby = [];
+    try {
+      nearby = JSON.parse(el.dataset.nearby || "[]");
+    } catch (e) {
+      nearby = [];
+    }
+
     try {
       const map = new YMap(el, {
         location: { center: [lng, lat], zoom },
@@ -108,14 +130,23 @@ export const initMaps = async () => {
         );
       }
 
+      // Соседи — до метки отеля: она должна лежать поверх них.
+      nearby.forEach((point) => {
+        const element = markerElement(point);
+        const marker = new YMapMarker(
+          { coordinates: [point.lng, point.lat], mapFollowsOnClick: false, zIndex: BASE_Z },
+          element
+        );
+        liftOnHover(marker, element);
+        map.addChild(marker);
+      });
+
       if (markerIconUrl) {
-        const marker = createCustomMarker(markerIconUrl, lng, lat);
-        map.addChild(marker);
+        map.addChild(createCustomMarker(markerIconUrl, lng, lat));
+      } else if (el.dataset.pin === "hotel") {
+        map.addChild(createHotelPin(lng, lat));
       } else if (YMapDefaultMarker) {
-        const marker = new YMapDefaultMarker({
-          coordinates: [lng, lat],
-        });
-        map.addChild(marker);
+        map.addChild(new YMapDefaultMarker({ coordinates: [lng, lat] }));
       }
 
       mapInstances.push({ map, container: el });

@@ -828,16 +828,50 @@ export const initHotelNav = () => {
   sections.forEach((section) => observer.observe(section));
 };
 
-/** Раскрытие полного списка удобств. */
-export const initHotelAmenities = () => {
-  const button = document.querySelector(".js-hotel-amenities-more");
-  const list = document.querySelector(".js-hotel-amenities");
+/**
+ * Группы удобств и расстояний: видно первые пять пунктов, остальные кнопка
+ * группы раскрывает и сворачивает. Высота списка меняется плавно.
+ */
+export const initHotelGroups = () => {
+  const DURATION = 250;
 
-  if (!button || !list) return;
+  document.querySelectorAll(".js-hotel-group").forEach((group) => {
+    const list = group.querySelector(".js-hotel-group-list");
+    const button = group.querySelector(".js-hotel-group-toggle");
+    if (!list || !button) return;
 
-  button.addEventListener("click", () => {
-    list.querySelectorAll(".is-hidden").forEach((item) => item.classList.remove("is-hidden"));
-    button.remove();
+    const extra = [...list.querySelectorAll(".is-hidden")];
+    let open = false;
+
+    // Высота списка, если пункты сверх пяти показаны (true) или скрыты (false).
+    const heightWith = (shown) => {
+      extra.forEach((item) => item.classList.toggle("is-hidden", !shown));
+      const height = list.offsetHeight;
+      extra.forEach((item) => item.classList.toggle("is-hidden", !open));
+      return height;
+    };
+
+    button.addEventListener("click", () => {
+      const from = list.offsetHeight;
+      const to = heightWith(!open);
+
+      open = !open;
+      // Раскрываем сразу, чтобы пункты выезжали; при сворачивании прячем в конце.
+      if (open) extra.forEach((item) => item.classList.remove("is-hidden"));
+
+      list.style.overflow = "hidden";
+      list.style.height = `${from}px`;
+      list.getBoundingClientRect();
+      list.style.transition = `height ${DURATION}ms ease`;
+      list.style.height = `${to}px`;
+
+      button.textContent = open ? button.dataset.less : button.dataset.more;
+
+      window.setTimeout(() => {
+        if (!open) extra.forEach((item) => item.classList.add("is-hidden"));
+        list.style.cssText = "";
+      }, DURATION);
+    });
   });
 };
 

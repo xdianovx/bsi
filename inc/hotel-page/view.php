@@ -153,6 +153,7 @@ function bsi_hotel_view_from_api(array $hotel, WP_Post $country): array
   if ($lat !== null && $lng !== null && (float) $lat !== 0.0) {
     // 18 — вплотную к зданию отеля.
     $view['map'] = ['lat' => (float) $lat, 'lng' => (float) $lng, 'zoom' => 18];
+    $view['map']['nearby'] = bsi_hotel_view_nearby_points((int) ($hotel['id'] ?? 0), $catalog_url);
   }
 
   $view['rooms'] = bsi_hotel_view_api_rooms($hotel);
@@ -193,6 +194,49 @@ function bsi_hotel_view_booking_url($booking): string
 }
 
 /**
+ * Соседние отели для карты страницы отеля — в формате меток каталога
+ * (js/modules/hotels-map.js). Хаб молчит — карта остаётся с одним отелем.
+ */
+function bsi_hotel_view_nearby_points(int $hotel_id, string $catalog_url): array
+{
+  $client = $hotel_id > 0 ? bsi_hotels_api() : null;
+  if (!$client) {
+    return [];
+  }
+
+  try {
+    $items = $client->nearby($hotel_id);
+  } catch (HotelsApiException $e) {
+    return [];
+  }
+
+  $points = [];
+  foreach ($items as $item) {
+    $lat = (float) ($item['lat'] ?? 0);
+    $lng = (float) ($item['lng'] ?? 0);
+
+    if ($lat === 0.0 || $lng === 0.0 || (int) ($item['id'] ?? 0) === $hotel_id) {
+      continue;
+    }
+
+    $price = bsi_hotels_api_format_price($item['price_from'] ?? null);
+
+    $points[] = [
+      'lat' => $lat,
+      'lng' => $lng,
+      'name' => (string) ($item['name'] ?? ''),
+      'stars' => (int) ($item['stars'] ?? 0),
+      'city' => (string) ($item['city']['name'] ?? ''),
+      'price' => $price !== '' ? 'от ' . $price . ' за ночь' : '',
+      'photo' => (string) ($item['photo'] ?? ''),
+      'url' => bsi_hotels_api_hotel_url($catalog_url, $item),
+    ];
+  }
+
+  return $points;
+}
+
+/**
  * Факты отеля из хаба: расстояния, линия пляжа, время заезда.
  */
 function bsi_hotel_view_api_facts(array $hotel): array
@@ -225,6 +269,10 @@ function bsi_hotel_view_api_facts(array $hotel): array
       'icon' => (string) ($type['icon'] ?? ''),
       'label' => $label,
       'value' => $meters > 0 ? bsi_hotel_view_distance($meters) : 'рядом',
+      // Для секции «Расстояния»: тип — заголовок группы, место — строка в ней.
+      'group' => $name !== '' ? trim((string) $type['name']) : '',
+      'name' => $name !== '' ? $name : $label,
+      'meters' => $meters,
     ];
   }
 
@@ -383,6 +431,47 @@ function bsi_hotel_view_api_highlights(array $hotel): array
   }
 
   return array_slice($items, 0, 4);
+}
+
+/**
+ * Расстояния по группам для секции «Расстояния»: тип объекта хаба
+ * («Достопримечательность», «Пляж») — заголовок, места — строки по удалённости.
+ * Пункты без уточнения места («Аэропорт», «Линия пляжа») — первая группа без заголовка.
+ *
+ * @return array<int, array{title: string, icon: string, items: array}>
+ */
+function bsi_hotel_view_distance_groups(array $facts): array
+{
+  $groups = [];
+
+  foreach ($facts as $fact) {
+    $title = (string) ($fact['group'] ?? '');
+
+    $groups[$title] ??= ['title' => $title, 'icon' => '', 'items' => []];
+    if ($groups[$title]['icon'] === '' && $title !== '') {
+      $groups[$title]['icon'] = (string) ($fact['icon'] ?? '');
+    }
+
+    $groups[$title]['items'][] = [
+      'name' => (string) ($fact['name'] ?? $fact['label']),
+      'value' => (string) $fact['value'],
+      'meters' => (int) ($fact['meters'] ?? 0),
+    ];
+  }
+
+  foreach ($groups as $title => $group) {
+    // В группе мест — от ближнего к дальнему; общую группу не трогаем, там порядок задан.
+    if ($title !== '') {
+      usort($groups[$title]['items'], static fn(array $a, array $b) => $a['meters'] <=> $b['meters']);
+    }
+  }
+
+  // Общая группа без заголовка — первой.
+  if (isset($groups[''])) {
+    $groups = ['' => $groups['']] + $groups;
+  }
+
+  return array_values($groups);
 }
 
 /**
