@@ -23,11 +23,6 @@ function bsi_handle_event_ticket_booking(): void
 
   $errors = BSI_Mailer::validate_contact_fields($_POST, ['require_email' => !$is_minimal]);
 
-  // Модалка брони (не минимальная форма) — ещё галочка с правилами предоставления услуг
-  if (!$is_minimal && ($_POST['rules_agreement'] ?? '') !== 'on') {
-    $errors['rules_agreement'] = 'Необходимо принять правила предоставления услуг';
-  }
-
   if (!empty($errors)) {
     wp_send_json_error([
       'message' => 'Пожалуйста, исправьте ошибки в форме',

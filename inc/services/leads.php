@@ -186,7 +186,7 @@ function bsi_lead_log(string $form, array $data, bool $mail_sent): void
  */
 function bsi_lead_log_from_post(string $form, bool $mail_sent, array $extra = []): void
 {
-  $skip = ['action', 'nonce', '_wpnonce', '_wp_http_referer', 'privacy_agreement', 'rules_agreement', 'recaptcha_token', 'g-recaptcha-response', 'token', 'website', 'hp', 'honeypot'];
+  $skip = ['action', 'nonce', '_wpnonce', '_wp_http_referer', 'privacy_agreement', 'recaptcha_token', 'g-recaptcha-response', 'token', 'website', 'hp', 'honeypot'];
 
   $data = [];
   foreach (wp_unslash($_POST) as $key => $value) {

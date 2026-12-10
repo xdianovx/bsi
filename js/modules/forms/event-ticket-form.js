@@ -256,12 +256,6 @@ function validateForm(form) {
     errors.privacy_agreement = "Необходимо согласие на обработку персональных данных";
   }
 
-  // Галочка с правилами предоставления услуг есть только в модалке брони
-  const rules = form.querySelector('[name="rules_agreement"]');
-  if (rules && !rules.checked) {
-    errors.rules_agreement = "Необходимо принять правила предоставления услуг";
-  }
-
   return errors;
 }
 
@@ -294,7 +288,7 @@ function bindBookingForm(form) {
     });
   });
 
-  ["privacy_agreement", "rules_agreement"].forEach((name) => {
+  ["privacy_agreement"].forEach((name) => {
     const cb = form.querySelector(`[name="${name}"]`);
     if (!cb) return;
     cb.addEventListener("change", () => {

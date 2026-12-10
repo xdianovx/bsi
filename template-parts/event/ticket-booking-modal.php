@@ -79,25 +79,17 @@
             <span class="modal-program-booking__error js-field-error" data-error-for="comment"></span>
           </div>
 
-          <?php
-          if (function_exists('bsi_render_privacy_consent_checkbox')) {
-            bsi_render_privacy_consent_checkbox([
-              'variant' => 'input-item',
-              'checkbox_id' => 'event-ticket-privacy',
-            ]);
-          }
-          ?>
-
           <div class="input-item form-privacy-consent">
-            <label class="modal-program-booking__service-item modal-program-booking__service-item--policy" for="event-ticket-rules">
-              <input type="checkbox" id="event-ticket-rules" name="rules_agreement" value="on"
-                class="modal-program-booking__service-checkbox" data-field="rules_agreement" autocomplete="off">
+            <label class="modal-program-booking__service-item modal-program-booking__service-item--policy" for="event-ticket-privacy">
+              <input type="checkbox" id="event-ticket-privacy" name="privacy_agreement" value="on"
+                class="modal-program-booking__service-checkbox" data-field="privacy_agreement" autocomplete="off">
               <span class="modal-program-booking__service-checkmark" aria-hidden="true"></span>
-              <span class="modal-program-booking__service-text">Отправляя форму, я подтверждаю, что ознакомлен с
-                <a href="<?= esc_url(home_url('/pravila-predostavleniya-uslug/')); ?>" target="_blank" rel="noopener noreferrer">«Правилами
-                  предоставления услуг»</a>, размещёнными на нашем сайте, и принимаю все указанные в них условия</span>
+              <span class="modal-program-booking__service-text">Отправляя форму, я подтверждаю, что ознакомился с
+                <a href="<?= esc_url(bsi_get_privacy_policy_url()); ?>" target="_blank" rel="noopener noreferrer">Политикой
+                  конфиденциальности</a> и <a href="<?= esc_url(home_url('/pravila-predostavleniya-uslug/')); ?>" target="_blank" rel="noopener noreferrer">«Правилами
+                  предоставления услуг»</a>, принимаю их условия и даю согласие на обработку своих персональных данных</span>
             </label>
-            <span class="modal-program-booking__error js-field-error" data-error-for="rules_agreement"></span>
+            <span class="modal-program-booking__error js-field-error" data-error-for="privacy_agreement"></span>
           </div>
 
           <div class="modal-program-booking__form-footer">
