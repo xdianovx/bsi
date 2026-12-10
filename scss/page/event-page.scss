@@ -423,7 +423,9 @@
   color: $text-gray;
 }
 
-.single-event__tickets-link {
+// :visited перечислен явно: в reset.scss посещённая ссылка наследует серый цвет текста
+.single-event__tickets-link,
+.single-event__tickets-link:visited {
   color: $red;
   transition: $trans-text;
 
