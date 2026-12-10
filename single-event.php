@@ -119,7 +119,7 @@ get_header();
   <?php endif; ?>
 
   <?php if (!empty($event['faq'])): ?>
-    <section class="single-event__faq">
+    <section class="single-event__faq" id="event-faq">
       <div class="container">
         <div class="single-event__faq-inner">
           <h2 class="h2">Ответы на частые вопросы</h2>

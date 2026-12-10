@@ -28,7 +28,10 @@ if ($selected === '' || !in_array($selected, array_column($sectors, 'name'), tru
     <h2 class="h2">Билеты</h2>
     <p class="single-event__tickets-lead"><?= empty($sectors)
       ? 'Цены и наличие билетов — по запросу: оставьте заявку, менеджер подберёт места.'
-      : 'Цены за один билет на выбранную дату. Наличие мест и итоговую цену подтвердит менеджер.'; ?></p>
+      : 'Цены за один билет на выбранную дату. Наличие мест и итоговую цену подтвердит менеджер.'; ?>
+      Перед бронированием билетов ознакомьтесь с<?php if (!empty($event['faq'])): ?> разделом
+      <a class="single-event__tickets-link" href="#event-faq">«Ответы на частые вопросы»</a> и<?php endif; ?> страницей
+      <a class="single-event__tickets-link" href="<?= esc_url(home_url('/pravila-predostavleniya-uslug/')); ?>" target="_blank" rel="noopener">«Правила предоставления услуг»</a>.</p>
   </div>
   <div class="single-event__tickets-body<?= $event['scheme_url'] === '' ? ' single-event__tickets-body--no-scheme' : ''; ?>">
     <?php if ($event['scheme_url'] !== ''): ?>

@@ -423,6 +423,15 @@
   color: $text-gray;
 }
 
+.single-event__tickets-link {
+  color: $red;
+  transition: $trans-text;
+
+  &:hover {
+    color: $text-black;
+  }
+}
+
 .single-event__group-lead b {
   color: $text-black;
 }
