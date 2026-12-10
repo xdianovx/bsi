@@ -256,6 +256,12 @@ function validateForm(form) {
     errors.privacy_agreement = "Необходимо согласие на обработку персональных данных";
   }
 
+  // Галочка с правилами предоставления услуг есть только в модалке брони
+  const rules = form.querySelector('[name="rules_agreement"]');
+  if (rules && !rules.checked) {
+    errors.rules_agreement = "Необходимо принять правила предоставления услуг";
+  }
+
   return errors;
 }
 
@@ -288,15 +294,16 @@ function bindBookingForm(form) {
     });
   });
 
-  const privacyCb = form.querySelector('[name="privacy_agreement"]');
-  if (privacyCb) {
-    privacyCb.addEventListener("change", () => {
-      const err = form.querySelector('.js-field-error[data-error-for="privacy_agreement"]');
+  ["privacy_agreement", "rules_agreement"].forEach((name) => {
+    const cb = form.querySelector(`[name="${name}"]`);
+    if (!cb) return;
+    cb.addEventListener("change", () => {
+      const err = form.querySelector(`.js-field-error[data-error-for="${name}"]`);
       if (err) err.textContent = "";
-      const item = privacyCb.closest(".input-item");
+      const item = cb.closest(".input-item");
       if (item) item.classList.remove("err");
     });
-  }
+  });
 }
 
 async function submitForm(e) {

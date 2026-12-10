@@ -88,6 +88,18 @@
           }
           ?>
 
+          <div class="input-item form-privacy-consent">
+            <label class="modal-program-booking__service-item modal-program-booking__service-item--policy" for="event-ticket-rules">
+              <input type="checkbox" id="event-ticket-rules" name="rules_agreement" value="on"
+                class="modal-program-booking__service-checkbox" data-field="rules_agreement" autocomplete="off">
+              <span class="modal-program-booking__service-checkmark" aria-hidden="true"></span>
+              <span class="modal-program-booking__service-text">Отправляя форму, я подтверждаю, что ознакомлен с
+                <a href="<?= esc_url(home_url('/pravila-predostavleniya-uslug/')); ?>" target="_blank" rel="noopener noreferrer">«Правилами
+                  предоставления услуг»</a>, размещёнными на нашем сайте, и принимаю все указанные в них условия</span>
+            </label>
+            <span class="modal-program-booking__error js-field-error" data-error-for="rules_agreement"></span>
+          </div>
+
           <div class="modal-program-booking__form-footer">
             <button type="submit" class="modal-program-booking__submit btn btn-accent" data-default-label="Отправить заявку">
               Отправить заявку
