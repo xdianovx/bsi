@@ -6,11 +6,13 @@
  *   - eyebrow  (string)  — надпись-эйбро над заголовком (необязательно)
  *   - title    (string)  — заголовок секции
  *   - items    (array)   — массив вопросов: [ ['question' => '', 'answer' => ''], ... ]
+ *   - on_white (bool)    — секция на белом фоне: пункты серые, а не белые
  */
 
 $eyebrow = isset($args['eyebrow']) ? (string) $args['eyebrow'] : '';
 $title   = isset($args['title'])   ? (string) $args['title']   : '';
 $items   = isset($args['items']) && is_array($args['items']) ? $args['items'] : [];
+$item_mod = !empty($args['on_white']) ? ' faq__item--on-white' : '';
 
 if (empty($items)) {
     return;
@@ -45,7 +47,7 @@ if (empty($items)) {
                     $is_open = ($index === 0);
                     $panel_id = 'faq-panel-' . (int) $index;
                 ?>
-                    <div class="accordion__item faq__item<?= $is_open ? ' is-open' : '' ?>">
+                    <div class="accordion__item faq__item<?= $item_mod ?><?= $is_open ? ' is-open' : '' ?>">
                         <button
                             class="accordion__btn faq__btn"
                             type="button"

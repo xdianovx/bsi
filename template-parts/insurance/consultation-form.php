@@ -18,57 +18,58 @@ $insurance_title = isset($args['insurance_title']) ? (string) $args['insurance_t
 
 <section class="insurance-consultation" id="insurance-consultation">
 	<div class="container">
-		<h2 class="h2">Бесплатная консультация</h2>
-		<p class="insurance-consultation__descr">
-			Оставьте заявку — проконсультируем по условиям полиса и поможем оформить
-		</p>
-
-		<form action="" class="visa-consultation-form insurance-consultation__form">
-
-			<div class="form-row form-row-2">
-
-				<div class="input-item">
-					<label for="insurance_type">Тип страхования</label>
-					<input type="text" name="insurance_type" id="insurance_type" placeholder="Тип страхования"
-						value="<?php echo esc_attr($insurance_title); ?>">
-				</div>
-
-				<div class="input-item">
-					<label for="insurance_name">Имя *</label>
-					<input type="text" name="name" id="insurance_name" placeholder="Имя">
-				</div>
-
-				<div class="input-item">
-					<label for="insurance_phone">Телефон *</label>
-					<input type="tel" name="tel" id="insurance_phone" placeholder="+7 (___) ___-__-__">
-				</div>
-
-				<div class="input-item">
-					<label for="insurance_date">Дата поездки</label>
-					<input type="text" name="date" id="insurance_date" placeholder="Дата поездки">
-				</div>
+		<div class="insurance-consultation__card">
+			<div class="insurance-consultation__intro">
+				<h2 class="insurance-consultation__title">Бесплатная консультация</h2>
+				<p class="insurance-consultation__descr">
+					Оставьте заявку — проконсультируем по условиям полиса и поможем оформить
+				</p>
 			</div>
 
-			<?php
-			if (function_exists('bsi_render_privacy_consent_checkbox')) {
-				bsi_render_privacy_consent_checkbox([
-					'variant' => 'input-item',
-					'checkbox_id' => 'insurance-privacy',
-					'wrapper_class' => '',
-					'html_required' => true,
-				]);
-			}
-			?>
+			<form action="" class="insurance-consultation__form" novalidate>
+				<div class="insurance-consultation__row">
+					<div class="input-item input-item--stacked">
+						<label for="insurance_name">Имя <span class="insurance-consultation__req">*</span></label>
+						<input type="text" name="name" id="insurance_name" autocomplete="name" placeholder="Ваше имя">
+					</div>
 
-			<div class="visa-consultation-form__bottom">
-				<button type="submit" class="btn btn-accent fit-form__btn-submit">
-					Отправить
+					<div class="input-item input-item--stacked">
+						<label for="insurance_phone">Телефон <span class="insurance-consultation__req">*</span></label>
+						<input type="tel" name="tel" id="insurance_phone" autocomplete="tel" placeholder="+7 (___) ___-__-__">
+					</div>
+				</div>
+
+				<div class="insurance-consultation__row">
+					<div class="input-item input-item--stacked">
+						<label for="insurance_type">Тип страхования</label>
+						<input type="text" name="insurance_type" id="insurance_type" placeholder="Например, медицинская"
+							value="<?php echo esc_attr($insurance_title); ?>">
+					</div>
+
+					<div class="input-item input-item--stacked">
+						<label for="insurance_date">Дата поездки</label>
+						<input type="text" name="date" id="insurance_date" placeholder="Когда едете">
+					</div>
+				</div>
+
+				<?php
+				if (function_exists('bsi_render_privacy_consent_checkbox')) {
+					bsi_render_privacy_consent_checkbox([
+						'variant' => 'input-item',
+						'checkbox_id' => 'insurance-privacy',
+						'wrapper_class' => '',
+						'html_required' => true,
+					]);
+				}
+				?>
+
+				<button type="submit" class="btn btn-accent insurance-consultation__submit">
+					Отправить заявку
 				</button>
-			</div>
 
-			<div id="form-status"></div>
-
-		</form>
+				<div id="form-status"></div>
+			</form>
+		</div>
 	</div>
 </section>
 

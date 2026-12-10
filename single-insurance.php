@@ -3,7 +3,7 @@
  * Страница страхового продукта — мини-лендинг.
  *
  * Порядок секций: шапка с ключевыми параметрами → преимущества →
- * что покрывает / не покрывает → как оформить → условия и правила (аккордеон) →
+ * что покрывает / не покрывает → цены и условия (аккордеон) →
  * документы → вопросы → форма консультации.
  *
  * @package bsi
@@ -75,7 +75,7 @@ get_header();
 		$anchors = array_filter([
 			$has_benefits_section ? ['id' => 'insurance-benefits', 'label' => 'Преимущества'] : null,
 			($has_coverage_section || $has_exclusions_section) ? ['id' => 'insurance-coverage', 'label' => 'Что покрывает'] : null,
-			$has_rules_section ? ['id' => 'insurance-rules', 'label' => 'Условия и правила'] : null,
+			$has_rules_section ? ['id' => 'insurance-rules', 'label' => 'Цены и условия'] : null,
 			$has_docs_section ? ['id' => 'insurance-docs', 'label' => 'Документы'] : null,
 		]);
 		?>
@@ -280,13 +280,11 @@ get_header();
 			</section>
 		<?php endif; ?>
 
-		<?php get_template_part('template-parts/insurance/steps'); ?>
-
 		<?php get_template_part('template-parts/insurance/claim'); ?>
 
 		<?php
 		/**
-		 * Условия и правила — аккордеон.
+		 * Цены и условия — аккордеон.
 		 * Последним блоком добавляется содержимое редактора (полный текст правил),
 		 * чтобы длинные юридические тексты не разрывали страницу.
 		 */
@@ -299,7 +297,7 @@ get_header();
 		if ($rules_rows || $editor_content): ?>
 			<section class="insurance-rules" id="insurance-rules">
 				<div class="container">
-					<h2 class="h2">Условия и правила</h2>
+					<h2 class="h2">Цены и условия</h2>
 
 					<div class="accordion insurance-rules__list">
 						<?php

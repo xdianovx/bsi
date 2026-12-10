@@ -194,25 +194,12 @@ body.single-insurance {
     margin-bottom: 24px;
   }
 
-  // FAQ — общий компонент, приводим к типографике страницы
+  // FAQ — общий компонент, здесь только ритм секций
   .faq-section {
     margin-top: $insurance-gap;
 
     @media screen and (max-width: 768px) {
       margin-top: $insurance-gap-mob;
-    }
-  }
-
-  .faq__inner {
-    gap: 24px;
-  }
-
-  .faq__title {
-    font-weight: 700;
-    font-size: 24px;
-
-    @media screen and (max-width: 1024px) {
-      font-size: 20px;
     }
   }
 }
@@ -230,19 +217,6 @@ body.single-insurance {
 
     @media screen and (max-width: 768px) {
       margin-top: $insurance-gap-mob;
-    }
-  }
-
-  .faq__inner {
-    gap: 24px;
-  }
-
-  .faq__title {
-    font-weight: 700;
-    font-size: 24px;
-
-    @media screen and (max-width: 1024px) {
-      font-size: 20px;
     }
   }
 
@@ -893,11 +867,72 @@ body.single-insurance {
   }
 }
 
+.insurance-consultation__card {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  align-items: start;
+  gap: 24px;
+  padding: 16px;
+  border-radius: $radius-md;
+  background: $bg-color;
+
+  @media screen and (max-width: 900px) {
+    grid-template-columns: 1fr;
+    gap: 12px;
+  }
+
+  @media screen and (max-width: 768px) {
+    padding: 12px;
+  }
+}
+
+.insurance-consultation__intro {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.insurance-consultation__title {
+  margin: 0;
+  font-size: 24px;
+  font-weight: 700;
+  line-height: 110%;
+
+  @media screen and (max-width: 768px) {
+    font-size: 20px;
+  }
+}
+
 .insurance-consultation__descr {
-  margin: 0 0 24px;
+  margin: 0;
+  max-width: 440px;
   font-size: 16px;
-  line-height: 145%;
+  line-height: 140%;
   color: $text-gray;
+}
+
+.insurance-consultation__form {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.insurance-consultation__row {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px;
+
+  @media screen and (max-width: 560px) {
+    grid-template-columns: 1fr;
+  }
+}
+
+.insurance-consultation__req {
+  color: $red;
+}
+
+.insurance-consultation__submit {
+  width: 100%;
 }
 
 // ─── Лимит рядом с пунктом покрытия ────────────────────────────────────────
