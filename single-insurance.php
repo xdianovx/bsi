@@ -296,13 +296,12 @@ get_header();
 		/**
 		 * Цены и условия — открытые карточки без аккордеона: пункт обычно один,
 		 * прятать его за кнопкой незачем. Последней идёт карточка с содержимым
-		 * редактора (полный текст правил). Таблицы в тексте оформляет .ui-table.
+		 * редактора: без заголовка, если поле «Заголовок для текста из редактора» пустое. Таблицы в тексте оформляет .ui-table.
 		 */
 		$rules_rows = function_exists('have_rows') && have_rows('insurance_rules', $insurance_id);
 		$editor_content = trim((string) get_the_content());
 		$rules_url = (string) get_field('insurance_rules_url', $insurance_id);
 		$content_title = (string) get_field('insurance_content_title', $insurance_id);
-		$content_title = $content_title ?: 'Полный текст правил страхования';
 
 		if ($rules_rows || $editor_content): ?>
 			<section class="insurance-rules" id="insurance-rules">
@@ -337,7 +336,9 @@ get_header();
 
 						<?php if ($editor_content): ?>
 							<div class="insurance-rules__item">
-								<h3 class="insurance-rules__title"><?php echo esc_html($content_title); ?></h3>
+								<?php if ($content_title): ?>
+									<h3 class="insurance-rules__title"><?php echo esc_html($content_title); ?></h3>
+								<?php endif; ?>
 
 								<div class="editor-content ui-table insurance-rules__content">
 									<?php the_content(); ?>
