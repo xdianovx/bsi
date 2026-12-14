@@ -841,7 +841,9 @@ body.single-insurance {
   }
 }
 
+// Внешние отступы .editor-content (16 / 64px) обнуляем: отступы задаёт карточка
 .insurance-rules__content {
+  margin: 0;
   font-size: 16px;
 
   > :first-child {
