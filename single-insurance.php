@@ -28,10 +28,6 @@ get_header();
 		the_post();
 		$insurance_id = get_the_ID();
 
-		$insurance_types = wp_get_object_terms($insurance_id, 'insurance_type', ['orderby' => 'name']);
-		if (is_wp_error($insurance_types)) {
-			$insurance_types = [];
-		}
 
 		$hero_note = (string) get_field('insurance_hero_note', $insurance_id);
 		$hero_bg_id = (int) get_field('insurance_hero_bg', $insurance_id);
@@ -108,14 +104,6 @@ get_header();
 										'alt' => esc_attr(get_the_title($insurance_id)),
 										'loading' => 'eager',
 									]); ?>
-								</div>
-							<?php endif; ?>
-
-							<?php if (!empty($insurance_types)): ?>
-								<div class="insurance-hero__badges">
-									<?php foreach ($insurance_types as $type): ?>
-										<span class="insurance-badge"><?php echo esc_html($type->name); ?></span>
-									<?php endforeach; ?>
 								</div>
 							<?php endif; ?>
 
@@ -259,12 +247,15 @@ get_header();
 											<span class="insurance-list__marker">
 												<?php get_template_part('template-parts/ui/icon', null, ['name' => 'circle-check', 'size' => 20]); ?>
 											</span>
-											<?php // Пункт — wysiwyg: старые однострочные значения тоже приходят обёрнутыми в <p> ?>
-											<div class="insurance-list__text"><?php echo wp_kses_post($title); ?></div>
+											<div class="insurance-list__body">
+												<?php // Метка («Дополнительный риск», «до 150 у.е.») — чипом над текстом, текст остаётся во всю ширину ?>
+												<?php if ($limit !== ''): ?>
+													<span class="insurance-list__limit"><?php echo esc_html($limit); ?></span>
+												<?php endif; ?>
 
-											<?php if ($limit !== ''): ?>
-												<span class="insurance-list__limit"><?php echo esc_html($limit); ?></span>
-											<?php endif; ?>
+												<?php // Пункт — wysiwyg: старые однострочные значения тоже приходят обёрнутыми в <p> ?>
+												<div class="insurance-list__text"><?php echo wp_kses_post($title); ?></div>
+											</div>
 										</li>
 									<?php endwhile; ?>
 								</ul>

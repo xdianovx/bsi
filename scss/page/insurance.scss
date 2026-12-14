@@ -319,7 +319,6 @@ body.single-insurance {
   align-items: flex-start;
 }
 
-.insurance-hero--bg .insurance-hero__badges,
 .insurance-hero--bg .insurance-hero__trust,
 .insurance-hero--bg .insurance-hero__actions {
   justify-content: flex-start;
@@ -395,13 +394,6 @@ body.single-insurance {
     width: 96px;
     height: 96px;
   }
-}
-
-.insurance-hero__badges {
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: center;
-  gap: 8px;
 }
 
 .insurance-badge {
@@ -697,10 +689,7 @@ body.single-insurance {
   gap: 12px;
 }
 
-/**
- * Три колонки: маркер, текст и лимит. На flex длинный текст затекал
- * под приписку справа, поэтому колонки заданы явно.
- */
+// Две колонки: маркер и тело пункта (метка + текст)
 .insurance-list__item {
   display: grid;
   grid-template-columns: auto minmax(0, 1fr);
@@ -715,12 +704,12 @@ body.single-insurance {
   }
 }
 
-.insurance-list__item:has(.insurance-list__limit) {
-  grid-template-columns: auto minmax(0, 1fr) auto;
-
-  @media screen and (max-width: 560px) {
-    grid-template-columns: auto minmax(0, 1fr);
-  }
+.insurance-list__body {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 8px;
+  min-width: 0;
 }
 
 .insurance-list__marker {
@@ -1057,21 +1046,18 @@ body.single-insurance {
   width: 100%;
 }
 
-// ─── Лимит рядом с пунктом покрытия ────────────────────────────────────────
+// ─── Метка пункта покрытия ─────────────────────────────────────────────────
 
+// «Дополнительный риск», «до 150 у.е.» — серый чип над текстом (уровень 2 на белой карточке)
 .insurance-list__limit {
+  display: inline-flex;
+  align-items: center;
+  padding: 4px 8px;
+  border-radius: $radius-sm;
+  background: $bg-gray;
   font-size: 14px;
-  line-height: 140%;
+  line-height: 120%;
   color: $text-gray;
-  white-space: nowrap;
-  text-align: right;
-
-  // На узком экране приписка встаёт под текстом пункта
-  @media screen and (max-width: 560px) {
-    grid-column: 2;
-    text-align: left;
-    white-space: normal;
-  }
 }
 
 // ─── Что делать при страховом случае ───────────────────────────────────────
