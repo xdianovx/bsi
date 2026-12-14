@@ -137,7 +137,6 @@ get_header();
 
 						<div class="insurance-hero__actions">
 							<button type="button" class="btn btn-accent" data-insurance-request="consult">Получить консультацию</button>
-							<button type="button" class="btn btn-white" data-insurance-request="calc">Запросить расчёт</button>
 
 							<?php if ($has_coverage_section): ?>
 								<a href="#insurance-coverage" class="btn btn-white">Подробнее об условиях</a>
@@ -356,11 +355,13 @@ get_header();
 						<?php endif; ?>
 					</div>
 
-					<?php if ($rules_url): ?>
-						<div class="insurance-rules__footer">
+					<div class="insurance-rules__footer">
+						<button type="button" class="btn btn-accent insurance-rules__calc-btn" data-insurance-request="calc">Запросить расчёт</button>
+
+						<?php if ($rules_url): ?>
 							<a class="insurance-rules__link" href="<?php echo esc_url($rules_url); ?>">Полные правила страхования</a>
-						</div>
-					<?php endif; ?>
+						<?php endif; ?>
+					</div>
 				</div>
 			</section>
 		<?php endif; ?>
