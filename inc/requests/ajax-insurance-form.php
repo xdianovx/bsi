@@ -50,6 +50,12 @@ function handle_insurance_form()
   $insurance_type = sanitize_text_field($_POST['insurance_type'] ?? '');
   $date = sanitize_text_field($_POST['date'] ?? '');
 
+  // Тип заявки: консультация (по умолчанию) или расчёт из раздела «Цены» на странице продукта
+  $is_calc = sanitize_key($_POST['request_kind'] ?? '') === 'calc';
+  $subject = $is_calc
+    ? 'Новая заявка на расчёт страховки'
+    : 'Новая заявка на консультацию по страхованию';
+
   // Получатели заявки
   $recipient_email = [
     'dianov.js@gmail.com',
@@ -74,7 +80,7 @@ function handle_insurance_form()
 </head>
 <body>
   <div class="container">
-    <h1>Новая заявка на консультацию по страхованию</h1>
+    <h1>' . esc_html($subject) . '</h1>
     
     <div class="section">
       <div class="section-title">Контактные данные</div>
@@ -119,7 +125,7 @@ function handle_insurance_form()
 </html>';
 
   // Формируем plain text версию
-  $text_message = "Новая заявка на консультацию по страхованию\n\n";
+  $text_message = $subject . "\n\n";
   $text_message .= "Контактные данные:\n";
   $text_message .= "Имя: $name\n";
   $text_message .= "Телефон: $tel\n";
@@ -141,7 +147,6 @@ function handle_insurance_form()
   );
 
   // Отправка письма
-  $subject = 'Новая заявка на консультацию по страхованию';
   error_log('Insurance Form: Sending email to ' . implode(', ', $recipient_email));
   $sent = wp_mail($recipient_email, $subject, $html_message, $headers);
   bsi_lead_log_from_post('insurance', (bool) $sent, ['title' => $subject]);

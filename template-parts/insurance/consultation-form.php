@@ -6,7 +6,8 @@
  *   'insurance_title' => 'Страхование багажа', // подставляется в поле «Тип страхования»
  * ]);
  *
- * На странице форма должна быть одна: JS ищет её по #insurance_phone.
+ * JS (js/modules/forms/insurance-form.js) работает со всеми .js-insurance-form на странице:
+ * эта форма и модалка «Запросить расчёт» (template-parts/insurance/calc-modal.php).
  *
  * @package bsi
  */
@@ -26,7 +27,7 @@ $insurance_title = isset($args['insurance_title']) ? (string) $args['insurance_t
 				</p>
 			</div>
 
-			<form action="" class="insurance-consultation__form" novalidate>
+			<form action="" class="insurance-consultation__form js-insurance-form" novalidate>
 				<div class="insurance-consultation__row">
 					<div class="input-item input-item--stacked">
 						<label for="insurance_name">Имя <span class="insurance-consultation__req">*</span></label>
@@ -67,7 +68,7 @@ $insurance_title = isset($args['insurance_title']) ? (string) $args['insurance_t
 					Отправить заявку
 				</button>
 
-				<div id="form-status"></div>
+				<div class="js-insurance-form-status"></div>
 			</form>
 		</div>
 	</div>

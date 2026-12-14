@@ -4,7 +4,7 @@
  *
  * Каждая запись — мини-лендинг страхового продукта:
  * ключевые параметры → преимущества → покрытие → как оформить →
- * условия и правила (аккордеон) → документы → вопросы.
+ * цены (открытые карточки) → документы → вопросы.
  *
  * @package bsi
  */
@@ -107,22 +107,32 @@ add_action('acf/init', function () {
 				'type' => 'text',
 				'instructions' => 'Например: «Оплата в рублях по курсу ЦБ РФ на день оформления полиса».',
 			],
+			[
+				'key' => 'field_insurance_hero_bg',
+				'label' => 'Фон шапки',
+				'name' => 'insurance_hero_bg',
+				'type' => 'image',
+				'return_format' => 'id',
+				'preview_size' => 'medium',
+				'library' => 'all',
+				'instructions' => 'Широкая картинка 1920×820, светлая, сюжет справа — слева идёт текст. Без фона шапка выводится по центру с круглой миниатюрой.',
+			],
 
-			// ─── Преимущества ─────────────────────────────────────────────
+			// ─── Риски ────────────────────────────────────────────────────
 			[
 				'key' => 'field_insurance_tab_benefits',
-				'label' => 'Преимущества',
+				'label' => 'Риски',
 				'type' => 'tab',
 				'placement' => 'top',
 			],
 			[
 				'key' => 'field_insurance_benefits',
-				'label' => 'Преимущества',
+				'label' => 'Риски, входящие в полис',
 				'name' => 'insurance_benefits',
 				'type' => 'repeater',
 				'instructions' => 'Карточки с иконками. Оптимально 3–6 штук.',
 				'layout' => 'block',
-				'button_label' => 'Добавить преимущество',
+				'button_label' => 'Добавить риск',
 				'sub_fields' => [
 					$fill_icons($icon_field('field_insurance_benefit_icon')),
 					[
@@ -145,24 +155,27 @@ add_action('acf/init', function () {
 			// ─── Покрытие ─────────────────────────────────────────────────
 			[
 				'key' => 'field_insurance_tab_coverage',
-				'label' => 'Что покрывает',
+				'label' => 'Условия',
 				'type' => 'tab',
 				'placement' => 'top',
 			],
 			[
 				'key' => 'field_insurance_coverage',
-				'label' => 'Что покрывает полис',
+				'label' => 'Подробнее об условиях',
 				'name' => 'insurance_coverage',
 				'type' => 'repeater',
-				'layout' => 'table',
+				'layout' => 'block',
 				'button_label' => 'Добавить пункт',
 				'sub_fields' => [
 					[
 						'key' => 'field_insurance_coverage_title',
 						'label' => 'Пункт',
 						'name' => 'title',
-						'type' => 'text',
-						'placeholder' => 'Стоматологическая помощь',
+						'type' => 'wysiwyg',
+						'tabs' => 'all',
+						'toolbar' => 'basic',
+						'media_upload' => 0,
+						'wrapper' => ['width' => '70'],
 					],
 					[
 						'key' => 'field_insurance_coverage_limit',
@@ -179,7 +192,7 @@ add_action('acf/init', function () {
 				'label' => 'Что не покрывает',
 				'name' => 'insurance_exclusions',
 				'type' => 'repeater',
-				'instructions' => 'Короткая выжимка. Полный перечень исключений — в блоке «Условия и правила».',
+				'instructions' => 'Короткая выжимка. Полный перечень исключений — в блоке «Цены».',
 				'layout' => 'table',
 				'button_label' => 'Добавить пункт',
 				'sub_fields' => [
@@ -195,7 +208,7 @@ add_action('acf/init', function () {
 			// ─── Условия и правила ────────────────────────────────────────
 			[
 				'key' => 'field_insurance_tab_rules',
-				'label' => 'Условия и правила',
+				'label' => 'Цены',
 				'type' => 'tab',
 				'placement' => 'top',
 			],
@@ -204,7 +217,7 @@ add_action('acf/init', function () {
 				'label' => 'Блоки правил',
 				'name' => 'insurance_rules',
 				'type' => 'repeater',
-				'instructions' => 'Выводятся аккордеоном (свёрнуты). Сюда — выдержки из Правил страхования: страховой случай, исключения, действия при страховом случае, документы для выплаты.',
+				'instructions' => 'Выводятся открытыми карточками в разделе «Страховая сумма и цена страховки». Сюда — выдержки из Правил страхования: страховой случай, исключения, действия при страховом случае, документы для выплаты.',
 				'layout' => 'block',
 				'button_label' => 'Добавить блок',
 				'sub_fields' => [
@@ -230,7 +243,7 @@ add_action('acf/init', function () {
 				'label' => 'Заголовок для текста из редактора',
 				'name' => 'insurance_content_title',
 				'type' => 'text',
-				'instructions' => 'Содержимое редактора выводится последним блоком аккордеона. По умолчанию — «Полный текст правил страхования».',
+				'instructions' => 'Содержимое редактора выводится последней карточкой раздела «Цены». По умолчанию — «Полный текст правил страхования».',
 				'wrapper' => ['width' => '50'],
 			],
 			[

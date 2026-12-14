@@ -40,6 +40,8 @@
 @import "./components/_tours.scss";
 @import "./components/best-offers.scss";
 @import "./components/editor-styles.scss";
+// После editor-styles: .ui-table перебивает базовые таблицы .editor-content
+@import "./ui/table.scss";
 @import "./components/features.scss";
 @import "./components/footer.scss";
 @import "./components/cookie-consent.scss";

@@ -2,21 +2,45 @@ import IMask from "imask";
 import MicroModal from "micromodal";
 import { submitFormWithRecaptcha, RECAPTCHA_NOT_LOADED } from "./form-ajax.js";
 
+const REQUEST_TITLES = {
+  consult: "Получить консультацию",
+  calc: "Запросить расчёт",
+};
+
 /**
- * Модуль для работы с формой консультации по страхованию
+ * Формы заявок по страхованию: консультация внизу страницы и модалка
+ * #modal-insurance-request (консультация из шапки, расчёт из раздела «Цены»).
  */
 export const initInsuranceForm = () => {
-  const insurancePhoneInput = document.getElementById("insurance_phone");
-  if (!insurancePhoneInput) return;
+  document.querySelectorAll(".js-insurance-form").forEach(initForm);
+  initRequestModal();
+};
 
-  const form = insurancePhoneInput.closest("form");
-  if (!form) return;
+// Кнопки [data-insurance-request] открывают модалку с нужным заголовком и типом заявки
+function initRequestModal() {
+  const modal = document.getElementById("modal-insurance-request");
+  if (!modal) return;
 
+  document.addEventListener("click", (e) => {
+    const btn = e.target.closest("[data-insurance-request]");
+    if (!btn) return;
+
+    const kind = REQUEST_TITLES[btn.dataset.insuranceRequest] ? btn.dataset.insuranceRequest : "consult";
+    const title = modal.querySelector(".js-insurance-request-title");
+    const kindInput = modal.querySelector(".js-insurance-request-kind");
+    if (title) title.textContent = REQUEST_TITLES[kind];
+    if (kindInput) kindInput.value = kind;
+
+    MicroModal.show("modal-insurance-request", { awaitCloseAnimation: true, disableScroll: true });
+  });
+}
+
+function initForm(form) {
   let phoneMaskInstance = null;
 
   // Инициализация маски телефона
   function initPhoneMask() {
-    const phoneInput = form.querySelector("#insurance_phone");
+    const phoneInput = form.querySelector('[name="tel"]');
     if (phoneInput && !phoneMaskInstance) {
       phoneMaskInstance = IMask(phoneInput, {
         mask: "+{7} (000) 000-00-00",
@@ -72,10 +96,10 @@ export const initInsuranceForm = () => {
       el.classList.remove("err");
     });
 
-    const statusEl = document.getElementById("form-status");
+    const statusEl = form.querySelector(".js-insurance-form-status");
     if (statusEl) {
       statusEl.textContent = "";
-      statusEl.className = "";
+      statusEl.className = "js-insurance-form-status";
     }
   }
 
@@ -92,10 +116,10 @@ export const initInsuranceForm = () => {
 
   // Показать статус
   function showStatus(message, type) {
-    const statusEl = document.getElementById("form-status");
+    const statusEl = form.querySelector(".js-insurance-form-status");
     if (statusEl) {
       statusEl.textContent = message;
-      statusEl.className = `form-status ${type}`;
+      statusEl.className = `js-insurance-form-status form-status ${type}`;
     }
   }
 
@@ -103,7 +127,7 @@ export const initInsuranceForm = () => {
   function scrollToFirstError() {
     const firstErrorField = form.querySelector(".input-item.err");
 
-    if (firstErrorField) {
+    if (firstErrorField && !form.closest(".modal")) {
       const offsetTop = firstErrorField.getBoundingClientRect().top + window.pageYOffset - 100;
       window.scrollTo({
         top: offsetTop,
@@ -165,6 +189,11 @@ export const initInsuranceForm = () => {
         }
         form.reset();
         clearErrors();
+
+        // Форма в модалке: закрываем её перед модалкой успеха
+        if (form.closest("#modal-insurance-request")) {
+          MicroModal.close("modal-insurance-request");
+        }
 
         // Открываем модалку успеха с небольшой задержкой
         setTimeout(() => {
@@ -231,4 +260,4 @@ export const initInsuranceForm = () => {
   // Инициализация всех компонентов
   initPhoneMask();
   initErrorAutoClear();
-};
+}

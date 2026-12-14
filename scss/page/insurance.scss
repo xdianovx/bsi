@@ -69,6 +69,7 @@
   gap: 12px;
   margin-left: 0;
   width: 100%;
+
   @media screen and (max-width: 768px) {
     width: 100%;
   }
@@ -159,8 +160,9 @@ body.single-insurance {
 }
 
 .insurance-single {
-  section + section,
-  nav + section {
+
+  section+section,
+  nav+section {
     margin-top: $insurance-gap;
 
     @media screen and (max-width: 768px) {
@@ -169,11 +171,11 @@ body.single-insurance {
   }
 
   // Якорная строка примыкает к шапке вплотную и липнет при скролле
-  .insurance-hero + .insurance-anchors {
+  .insurance-hero+.insurance-anchors {
     margin-top: 0;
   }
 
-  .insurance-anchors + section {
+  .insurance-anchors+section {
     margin-top: 32px;
 
     @media screen and (max-width: 768px) {
@@ -182,7 +184,7 @@ body.single-insurance {
   }
 
   // Лента доверия примыкает к шапке, дальше — обычный ритм секций
-  .insurance-why + section {
+  .insurance-why+section {
     margin-top: 80px;
 
     @media screen and (max-width: 768px) {
@@ -211,6 +213,7 @@ body.single-insurance {
 
 // Общие блоки раздела (шаги, FAQ) выводятся и в каталоге, и на продукте
 .insurance-page {
+
   .insurance-steps,
   .faq-section {
     margin-top: $insurance-gap;
@@ -256,6 +259,99 @@ body.single-insurance {
 
   @media screen and (max-width: 768px) {
     gap: 24px;
+  }
+}
+
+// Интро + страховщик + кнопки. Без фона — по центру, с фоном — карточка-баннер
+.insurance-hero__main {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 32px;
+  width: 100%;
+
+  @media screen and (max-width: 768px) {
+    gap: 24px;
+  }
+}
+
+/**
+ * Шапка с фоном (поле «Фон шапки»): картинка под текстом, сюжет справа,
+ * текст слева. На мобильном картинка уходит под кнопки полосой.
+ */
+.insurance-hero--bg .insurance-hero__inner {
+  align-items: stretch;
+  text-align: left;
+}
+
+.insurance-hero--bg .insurance-hero__main {
+  position: relative;
+  overflow: hidden;
+  align-items: flex-start;
+  justify-content: center;
+  min-height: 480px;
+  padding: 48px;
+  border-radius: $radius-xl;
+  background: $bg-color;
+
+  // Узкий экран: картинка уходит под кнопки, фон карточки серый — на нём видна .btn-white
+  @media screen and (max-width: 1024px) {
+    min-height: 0;
+    padding: 32px 32px 0;
+    background: $bg-gray;
+  }
+
+  @media screen and (max-width: 768px) {
+    padding: 24px 16px 0;
+  }
+}
+
+// Контент поверх картинки
+.insurance-hero--bg .insurance-hero__intro,
+.insurance-hero--bg .insurance-hero__trust,
+.insurance-hero--bg .insurance-hero__actions {
+  position: relative;
+  z-index: 1;
+  max-width: 560px;
+}
+
+.insurance-hero--bg .insurance-hero__intro {
+  align-items: flex-start;
+}
+
+.insurance-hero--bg .insurance-hero__badges,
+.insurance-hero--bg .insurance-hero__trust,
+.insurance-hero--bg .insurance-hero__actions {
+  justify-content: flex-start;
+}
+
+.insurance-hero--bg .insurance-hero__provider {
+  justify-content: flex-start;
+  text-align: left;
+}
+
+.insurance-hero__bg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: right center;
+
+  @media screen and (max-width: 1024px) {
+    position: static;
+    order: 1;
+    width: calc(100% + 64px);
+    max-width: none;
+    height: 280px;
+    margin: 0 -32px;
+    object-position: 85% center;
+  }
+
+  @media screen and (max-width: 768px) {
+    width: calc(100% + 32px);
+    height: 200px;
+    margin: 0 -16px;
   }
 }
 
@@ -530,7 +626,7 @@ body.single-insurance {
 // Иконка и заголовок — на одной линии
 .insurance-benefit__head {
   display: flex;
-  align-items: center;
+  align-items: flex-start;
   gap: 12px;
 }
 
@@ -645,6 +741,24 @@ body.single-insurance {
 
 .insurance-list__text {
   flex-grow: 1;
+
+  // Пункт приходит из wysiwyg: абзацы и списки без внешних отступов
+  p,
+  ul,
+  ol {
+    margin: 0;
+  }
+
+  p + p,
+  p + ul,
+  p + ol {
+    margin-top: 8px;
+  }
+
+  ul,
+  ol {
+    padding-left: 20px;
+  }
 }
 
 .insurance-steps__grid {
@@ -703,7 +817,7 @@ body.single-insurance {
   }
 }
 
-// ─── Условия и правила (аккордеон) ─────────────────────────────────────────
+// ─── Цены и условия ────────────────────────────────────────────────────────
 
 .insurance-rules__list {
   display: flex;
@@ -711,85 +825,93 @@ body.single-insurance {
   gap: 8px;
 }
 
+// Пункт всегда раскрыт: заголовок и текст в белой карточке
 .insurance-rules__item {
-  border-radius: $radius-lg;
-  overflow: hidden;
-  background: $bg-color;
-}
-
-.insurance-rules__btn {
-  width: 100%;
   display: flex;
-  align-items: center;
-  justify-content: space-between;
+  flex-direction: column;
   gap: 16px;
-  background: none;
-  border: none;
-  cursor: pointer;
-  text-align: left;
-  padding: 20px 24px;
-  font-family: inherit;
-  font-size: 18px;
-  font-weight: 400;
-  line-height: 130%;
-  color: $text-black;
-  transition: $trans-text;
-
-  &:hover {
-    color: $red;
-  }
-
-  &:focus-visible {
-    outline: 2px solid $red;
-    outline-offset: -2px;
-  }
+  padding: 24px;
+  border-radius: $radius-lg;
+  background: $bg-color;
 
   @media screen and (max-width: 768px) {
-    font-size: 16px;
+    gap: 12px;
     padding: 16px;
   }
 }
 
-.insurance-rules__icon {
-  flex-shrink: 0;
-  display: flex;
-  transition: $trans-text;
+.insurance-rules__title {
+  margin: 0;
+  font-size: 20px;
+  font-weight: 600;
+  line-height: 120%;
+  color: $text-black;
 
-  img {
-    width: 20px;
-    height: 20px;
-  }
-
-  .is-open & {
-    transform: rotate(180deg);
+  @media screen and (max-width: 768px) {
+    font-size: 18px;
   }
 }
 
-.insurance-rules__panel {
-  padding: 0 24px 24px;
+.insurance-rules__content {
+  font-size: 16px;
 
-  @media screen and (max-width: 768px) {
-    padding: 0 16px 16px;
+  > :first-child {
+    margin-top: 0;
   }
 
-  .editor-content {
-    font-size: 16px;
+  > :last-child {
+    margin-bottom: 0;
+  }
+}
 
-    @media screen and (max-width: 768px) {
-      font-size: 14px;
-    }
+// Кнопка расчёта и ссылка на полные правила — под карточками
+.insurance-rules__footer {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 16px 24px;
+  margin-top: 24px;
+
+  @media screen and (max-width: 560px) {
+    flex-direction: column;
+    align-items: stretch;
   }
 }
 
 .insurance-rules__link {
-  margin: 16px 0 0;
   font-size: 16px;
+  line-height: 140%;
+  color: $red;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  transition: $trans-text;
 
-  a {
-    color: $red;
-    text-decoration: underline;
-    text-underline-offset: 3px;
+  &:hover {
+    color: $red-hover;
   }
+}
+
+// ─── Модалка заявки (консультация / расчёт) ────────────────────────────────
+
+.insurance-calc__form {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  margin-top: 24px;
+}
+
+.insurance-calc__row {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px;
+
+  @media screen and (max-width: 560px) {
+    grid-template-columns: 1fr;
+  }
+}
+
+.insurance-calc__submit {
+  width: 100%;
 }
 
 // ─── Документы ─────────────────────────────────────────────────────────────
@@ -1142,7 +1264,7 @@ body.single-insurance {
 .insurance-related__grid {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 16px;
+  gap: 8px;
 
   @media screen and (max-width: 1024px) {
     grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -1150,7 +1272,6 @@ body.single-insurance {
 
   @media screen and (max-width: 640px) {
     grid-template-columns: minmax(0, 1fr);
-    gap: 12px;
   }
 }
 

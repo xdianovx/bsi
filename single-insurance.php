@@ -2,8 +2,8 @@
 /**
  * Страница страхового продукта — мини-лендинг.
  *
- * Порядок секций: шапка с ключевыми параметрами → преимущества →
- * что покрывает / не покрывает → цены и условия (аккордеон) →
+ * Порядок секций: шапка с ключевыми параметрами → почему через нас →
+ * риски → условия (покрывает / не покрывает) → цены (открытые карточки) →
  * документы → вопросы → форма консультации.
  *
  * @package bsi
@@ -34,6 +34,14 @@ get_header();
 		}
 
 		$hero_note = (string) get_field('insurance_hero_note', $insurance_id);
+		$hero_bg_id = (int) get_field('insurance_hero_bg', $insurance_id);
+		$hero_bg = $hero_bg_id ? wp_get_attachment_image($hero_bg_id, 'full', false, [
+			'class' => 'insurance-hero__bg',
+			'alt' => '',
+			'loading' => 'eager',
+			'fetchpriority' => 'high',
+			'sizes' => '(max-width: 1340px) 100vw, 1310px',
+		]) : '';
 		$has_info = function_exists('have_rows') && have_rows('insurance_info', $insurance_id);
 
 		/**
@@ -73,57 +81,67 @@ get_header();
 		$has_docs_section = function_exists('have_rows') && have_rows('insurance_docs', $insurance_id);
 
 		$anchors = array_filter([
-			$has_benefits_section ? ['id' => 'insurance-benefits', 'label' => 'Преимущества'] : null,
-			($has_coverage_section || $has_exclusions_section) ? ['id' => 'insurance-coverage', 'label' => 'Что покрывает'] : null,
-			$has_rules_section ? ['id' => 'insurance-rules', 'label' => 'Цены и условия'] : null,
+			$has_benefits_section ? ['id' => 'insurance-benefits', 'label' => 'Риски'] : null,
+			($has_coverage_section || $has_exclusions_section) ? ['id' => 'insurance-coverage', 'label' => 'Условия'] : null,
+			$has_rules_section ? ['id' => 'insurance-rules', 'label' => 'Цены'] : null,
 			$has_docs_section ? ['id' => 'insurance-docs', 'label' => 'Документы'] : null,
 		]);
 		?>
 
-		<section class="insurance-hero">
+		<section class="insurance-hero<?php echo $hero_bg ? ' insurance-hero--bg' : ''; ?>">
 			<div class="container">
 				<div class="insurance-hero__inner">
 
-					<div class="insurance-hero__intro">
-						<?php if (has_post_thumbnail($insurance_id)): ?>
-							<div class="insurance-hero__media">
-								<?php echo get_the_post_thumbnail($insurance_id, 'medium', [
-									'alt' => esc_attr(get_the_title($insurance_id)),
-									'loading' => 'eager',
-								]); ?>
-							</div>
-						<?php endif; ?>
+					<?php
+					/**
+					 * С фоном (поле «Фон шапки») интро, страховщик и кнопки лежат на картинке
+					 * и выровнены влево; плитки параметров идут под ней. Без фона — по центру.
+					 */
+					?>
+					<div class="insurance-hero__main">
+						<?php echo $hero_bg; // Разметка из wp_get_attachment_image() ?>
 
-						<?php if (!empty($insurance_types)): ?>
-							<div class="insurance-hero__badges">
-								<?php foreach ($insurance_types as $type): ?>
-									<span class="insurance-badge"><?php echo esc_html($type->name); ?></span>
-								<?php endforeach; ?>
-							</div>
-						<?php endif; ?>
+						<div class="insurance-hero__intro">
+							<?php if (!$hero_bg && has_post_thumbnail($insurance_id)): ?>
+								<div class="insurance-hero__media">
+									<?php echo get_the_post_thumbnail($insurance_id, 'medium', [
+										'alt' => esc_attr(get_the_title($insurance_id)),
+										'loading' => 'eager',
+									]); ?>
+								</div>
+							<?php endif; ?>
 
-						<h1 class="h1 insurance-hero__title"><?php the_title(); ?></h1>
+							<?php if (!empty($insurance_types)): ?>
+								<div class="insurance-hero__badges">
+									<?php foreach ($insurance_types as $type): ?>
+										<span class="insurance-badge"><?php echo esc_html($type->name); ?></span>
+									<?php endforeach; ?>
+								</div>
+							<?php endif; ?>
 
-						<?php if (has_excerpt()): ?>
-							<p class="insurance-hero__excerpt"><?php echo esc_html(wp_strip_all_tags(get_the_excerpt())); ?></p>
-						<?php endif; ?>
-					</div>
+							<h1 class="h1 insurance-hero__title"><?php the_title(); ?></h1>
 
-					<div class="insurance-hero__trust">
-						<p class="insurance-hero__provider">
-							<span class="insurance-hero__provider-icon">
-								<?php get_template_part('template-parts/ui/icon', null, ['name' => 'shield-check', 'size' => 20]); ?>
-							</span>
-							Страховщик — СПАО «Ингосстрах», сервисный центр работает круглосуточно
-						</p>
-					</div>
+							<?php if (has_excerpt()): ?>
+								<p class="insurance-hero__excerpt"><?php echo esc_html(wp_strip_all_tags(get_the_excerpt())); ?></p>
+							<?php endif; ?>
+						</div>
 
-					<div class="insurance-hero__actions">
-						<a href="#insurance-consultation" class="btn btn-accent">Получить консультацию</a>
+						<div class="insurance-hero__trust">
+							<p class="insurance-hero__provider">
+								<span class="insurance-hero__provider-icon">
+									<?php get_template_part('template-parts/ui/icon', null, ['name' => 'shield-check', 'size' => 20]); ?>
+								</span>
+								Страховщик — СПАО «Ингосстрах», сервисный центр работает круглосуточно
+							</p>
+						</div>
 
-						<?php if ($has_coverage_section): ?>
-							<a href="#insurance-coverage" class="btn btn-white">Что покрывает полис</a>
-						<?php endif; ?>
+						<div class="insurance-hero__actions">
+							<button type="button" class="btn btn-accent" data-insurance-request="consult">Получить консультацию</button>
+
+							<?php if ($has_coverage_section): ?>
+								<a href="#insurance-coverage" class="btn btn-white">Подробнее об условиях</a>
+							<?php endif; ?>
+						</div>
 					</div>
 
 					<?php if ($lead_fact || !empty($facts)): ?>
@@ -181,7 +199,7 @@ get_header();
 		<?php if (function_exists('have_rows') && have_rows('insurance_benefits', $insurance_id)): ?>
 			<section class="insurance-benefits" id="insurance-benefits">
 				<div class="container">
-					<h2 class="h2">Что входит в полис</h2>
+					<h2 class="h2">Риски, входящие в полис</h2>
 
 					<div class="insurance-benefits__grid">
 						<?php while (have_rows('insurance_benefits', $insurance_id)):
@@ -226,14 +244,14 @@ get_header();
 
 						<?php if ($has_coverage): ?>
 							<div class="insurance-coverage__col">
-								<h2 class="h2">Что покрывает полис</h2>
+								<h2 class="h2">Подробнее об условиях</h2>
 								<ul class="insurance-list insurance-list--yes">
 									<?php while (have_rows('insurance_coverage', $insurance_id)):
 										the_row();
-										$title = (string) get_sub_field('title');
+										$title = trim((string) get_sub_field('title'));
 										$limit = trim((string) get_sub_field('limit'));
 
-										if (!$title) {
+										if (wp_strip_all_tags($title) === '') {
 											continue;
 										}
 										?>
@@ -241,7 +259,8 @@ get_header();
 											<span class="insurance-list__marker">
 												<?php get_template_part('template-parts/ui/icon', null, ['name' => 'circle-check', 'size' => 20]); ?>
 											</span>
-											<span class="insurance-list__text"><?php echo esc_html($title); ?></span>
+											<?php // Пункт — wysiwyg: старые однострочные значения тоже приходят обёрнутыми в <p> ?>
+											<div class="insurance-list__text"><?php echo wp_kses_post($title); ?></div>
 
 											<?php if ($limit !== ''): ?>
 												<span class="insurance-list__limit"><?php echo esc_html($limit); ?></span>
@@ -284,9 +303,9 @@ get_header();
 
 		<?php
 		/**
-		 * Цены и условия — аккордеон.
-		 * Последним блоком добавляется содержимое редактора (полный текст правил),
-		 * чтобы длинные юридические тексты не разрывали страницу.
+		 * Цены и условия — открытые карточки без аккордеона: пункт обычно один,
+		 * прятать его за кнопкой незачем. Последней идёт карточка с содержимым
+		 * редактора (полный текст правил). Таблицы в тексте оформляет .ui-table.
 		 */
 		$rules_rows = function_exists('have_rows') && have_rows('insurance_rules', $insurance_id);
 		$editor_content = trim((string) get_the_content());
@@ -297,12 +316,10 @@ get_header();
 		if ($rules_rows || $editor_content): ?>
 			<section class="insurance-rules" id="insurance-rules">
 				<div class="container">
-					<h2 class="h2">Цены и условия</h2>
+					<h2 class="h2">Страховая сумма и цена страховки</h2>
 
-					<div class="accordion insurance-rules__list">
+					<div class="insurance-rules__list">
 						<?php
-						$rule_index = 0;
-
 						if ($rules_rows):
 							while (have_rows('insurance_rules', $insurance_id)):
 								the_row();
@@ -312,57 +329,39 @@ get_header();
 								if (!$title && !$content) {
 									continue;
 								}
-
-								$rule_index++;
-								$panel_id = 'insurance-rule-' . $rule_index;
 								?>
-								<div class="accordion__item insurance-rules__item">
-									<button class="accordion__btn insurance-rules__btn" type="button" aria-expanded="false"
-										aria-controls="<?php echo esc_attr($panel_id); ?>">
-										<span class="insurance-rules__question"><?php echo esc_html($title); ?></span>
-										<span class="accordion__icon insurance-rules__icon" aria-hidden="true">
-											<img src="<?php echo esc_url(get_template_directory_uri() . '/img/icons/chevron-d.svg'); ?>" alt="">
-										</span>
-									</button>
+								<div class="insurance-rules__item">
+									<?php if ($title): ?>
+										<h3 class="insurance-rules__title"><?php echo esc_html($title); ?></h3>
+									<?php endif; ?>
 
-									<div class="accordion__panel insurance-rules__panel" id="<?php echo esc_attr($panel_id); ?>" hidden
-										aria-hidden="true">
-										<div class="editor-content">
+									<?php if ($content): ?>
+										<div class="editor-content ui-table insurance-rules__content">
 											<?php echo wp_kses_post($content); ?>
 										</div>
-									</div>
+									<?php endif; ?>
 								</div>
 							<?php endwhile;
 						endif; ?>
 
-						<?php if ($editor_content):
-							$rule_index++;
-							$panel_id = 'insurance-rule-' . $rule_index;
-							?>
-							<div class="accordion__item insurance-rules__item">
-								<button class="accordion__btn insurance-rules__btn" type="button" aria-expanded="false"
-									aria-controls="<?php echo esc_attr($panel_id); ?>">
-									<span class="insurance-rules__question"><?php echo esc_html($content_title); ?></span>
-									<span class="accordion__icon insurance-rules__icon" aria-hidden="true">
-										<img src="<?php echo esc_url(get_template_directory_uri() . '/img/icons/chevron-d.svg'); ?>" alt="">
-									</span>
-								</button>
+						<?php if ($editor_content): ?>
+							<div class="insurance-rules__item">
+								<h3 class="insurance-rules__title"><?php echo esc_html($content_title); ?></h3>
 
-								<div class="accordion__panel insurance-rules__panel" id="<?php echo esc_attr($panel_id); ?>" hidden
-									aria-hidden="true">
-									<div class="editor-content">
-										<?php the_content(); ?>
-									</div>
+								<div class="editor-content ui-table insurance-rules__content">
+									<?php the_content(); ?>
 								</div>
 							</div>
 						<?php endif; ?>
 					</div>
 
-					<?php if ($rules_url): ?>
-						<p class="insurance-rules__link">
-							<a href="<?php echo esc_url($rules_url); ?>">Полные правила страхования</a>
-						</p>
-					<?php endif; ?>
+					<div class="insurance-rules__footer">
+						<button type="button" class="btn btn-accent insurance-rules__calc-btn" data-insurance-request="calc">Запросить расчёт</button>
+
+						<?php if ($rules_url): ?>
+							<a class="insurance-rules__link" href="<?php echo esc_url($rules_url); ?>">Полные правила страхования</a>
+						<?php endif; ?>
+					</div>
 				</div>
 			</section>
 		<?php endif; ?>
@@ -417,6 +416,10 @@ get_header();
 		]); ?>
 
 		<?php get_template_part('template-parts/insurance/consultation-form', null, [
+			'insurance_title' => get_the_title($insurance_id),
+		]); ?>
+
+		<?php get_template_part('template-parts/insurance/request-modal', null, [
 			'insurance_title' => get_the_title($insurance_id),
 		]); ?>
 

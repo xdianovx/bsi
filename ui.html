@@ -255,6 +255,7 @@
         <li><a href="#sort">Сортировка каталога</a></li>
         <li><a href="#filters">Панель фильтров</a></li>
         <li><a href="#currency-toggle">Переключатель валюты</a></li>
+        <li><a href="#ui-table">Таблица в тексте</a></li>
         <li><a href="#gallery">Галерея-мозаика</a></li>
         <li><a href="#slider">Слайдер-стрелки</a></li>
         <li><a href="#breadcrumbs">Хлебные крошки</a></li>
@@ -1001,6 +1002,30 @@ $trans-text: all 0.3s ease-in-out;
   &lt;span class="ui-checkbox__text"&gt;Показать в валюте&lt;/span&gt;
 &lt;/label&gt;</pre
         >
+      </section>
+
+      <!-- ============ TABLE ============ -->
+      <section class="uikit-section" id="ui-table">
+        <h2>Таблица в тексте (ui-table)</h2>
+        <p class="uikit-section__hint">
+          Источник: <code>scss/ui/table.scss</code>. Класс ставится на обёртку контента редактора рядом с <code>.editor-content</code> —
+          таблицы приходят из WordPress без своих классов. Шапка и разделители — заливкой <code>$bg-gray</code>, без рамок. На мобильном
+          таблица скроллится по горизонтали. Пример — «Цены и условия» на странице страхового продукта.
+        </p>
+        <div style="background: #fff; padding: 24px; border-radius: 16px">
+          <div class="editor-content ui-table">
+            <table>
+              <thead>
+                <tr><th>Срок поездки</th><th>Покрытие 30 000 €</th><th>Покрытие 50 000 €</th></tr>
+              </thead>
+              <tbody>
+                <tr><td>до 7 дней</td><td>650 ₽</td><td>890 ₽</td></tr>
+                <tr><td>до 15 дней</td><td>1 200 ₽</td><td>1 640 ₽</td></tr>
+                <tr><td>до 30 дней</td><td>2 100 ₽</td><td>2 870 ₽</td></tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
       </section>
 
       <!-- ============ GALLERY ============ -->

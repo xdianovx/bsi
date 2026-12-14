@@ -37,6 +37,12 @@
 .modal__close {
   background: transparent;
   border: 0;
+
+  // MicroModal закрывает, только если data-micromodal-close у цели клика или её родителя.
+  // Клик по <path> иконки до кнопки не доходил — иконка клики не ловит.
+  svg {
+    pointer-events: none;
+  }
 }
 
 .modal__header .modal__close:before {
