@@ -10,9 +10,9 @@ function samo_ajax()
 
   $send = function ($resp) {
     if (is_array($resp) && isset($resp['ok']) && !$resp['ok']) {
+      // url не отдаём: в нём oauth_token SamoTour
       wp_send_json_error([
         'message' => $resp['error'] ?? 'SAMO error',
-        'url' => $resp['url'] ?? '',
         'body' => $resp['body'] ?? '',
       ], 500);
     }

@@ -62,17 +62,27 @@ class CacheService
   {
     $cached = self::get($key, $group);
 
-    if ($cached !== false) {
+    // Ответ-ошибка (SamoClient: ['ok' => false, ...]) из старого кэша не отдаём:
+    // раньше ошибка «Само недоступен» залипала на тур на все 3 часа.
+    if ($cached !== false && !self::isErrorResponse($cached)) {
       return $cached;
     }
 
     $value = $callback();
 
-    if ($value !== null && $value !== false) {
+    if ($value !== null && $value !== false && !self::isErrorResponse($value)) {
       self::set($key, $value, $expiration, $group);
     }
 
     return $value;
+  }
+
+  /**
+   * Ответ с ошибкой в формате SamoClient — его не кэшируем.
+   */
+  private static function isErrorResponse($value): bool
+  {
+    return is_array($value) && array_key_exists('ok', $value) && $value['ok'] === false;
   }
 
   /**

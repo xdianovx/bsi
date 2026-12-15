@@ -62,7 +62,8 @@ class SamoClient
 
     // SamoTour висит до таймаута, если IP не в whitelist (локалка) или сам лежит.
     // Каждый такой запрос держал PHP-процесс 25 с, на странице их несколько —
-    // MAMP вставал целиком. После сбоя 2 минуты отвечаем ошибкой сразу.
+    // MAMP вставал целиком. После 3 сбоев подряд за 2 минуты отвечаем ошибкой сразу.
+    // Один медленный запрос на проде не должен гасить цены по всему сайту.
     if (get_transient('bsi_samo_down')) {
       return [
         'ok' => false,
@@ -80,7 +81,14 @@ class SamoClient
     ]);
 
     if (is_wp_error($res) || wp_remote_retrieve_response_code($res) >= 500) {
-      set_transient('bsi_samo_down', 1, 2 * MINUTE_IN_SECONDS);
+      $fails = (int) get_transient('bsi_samo_fail_count') + 1;
+      set_transient('bsi_samo_fail_count', $fails, 2 * MINUTE_IN_SECONDS);
+      if ($fails >= 3) {
+        set_transient('bsi_samo_down', 1, 2 * MINUTE_IN_SECONDS);
+        delete_transient('bsi_samo_fail_count');
+      }
+    } else {
+      delete_transient('bsi_samo_fail_count');
     }
 
     if (is_wp_error($res)) {
