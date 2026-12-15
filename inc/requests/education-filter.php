@@ -270,22 +270,15 @@ function bsi_ajax_education_filter(): void
     if ($all_posts_query->have_posts()) {
       $all_posts = $all_posts_query->posts;
 
-      // Сортируем все посты по цене
-      usort($all_posts, function ($a, $b) use ($sort) {
-        $num_a = 0;
-        $num_b = 0;
-
-        if (function_exists('get_field')) {
-          $num_a = (int) bsi_education_get_program_price_numeric_rub_from_post($a->ID);
-          $num_b = (int) bsi_education_get_program_price_numeric_rub_from_post($b->ID);
-        }
-
-        if ($sort === 'price_asc') {
-          return $num_a <=> $num_b;
-        } else {
-          return $num_b <=> $num_a;
-        }
-      });
+      // По возрастанию: сначала «Первые в каталоге», потом остальные; по убыванию — просто по цене
+      if ($sort === 'price_asc') {
+        $all_posts = bsi_education_sort_price_asc($all_posts);
+      } else {
+        usort($all_posts, function ($a, $b) {
+          return bsi_education_get_program_price_numeric_rub_from_post($b->ID)
+            <=> bsi_education_get_program_price_numeric_rub_from_post($a->ID);
+        });
+      }
 
       // Применяем пагинацию к отсортированным постам
       $total_filtered = count($all_posts);

@@ -702,6 +702,132 @@ function bsi_education_get_program_price_numeric_rub_from_post(int $education_id
 }
 
 /**
+ * ID страницы каталога образования (шаблон page-education.php).
+ */
+function bsi_education_catalog_page_id(): int {
+  static $page_id = null;
+  if ($page_id !== null) {
+    return $page_id;
+  }
+
+  $pages = get_posts([
+    'post_type' => 'page',
+    'post_status' => 'publish',
+    'numberposts' => 1,
+    'fields' => 'ids',
+    'meta_key' => '_wp_page_template',
+    'meta_value' => 'page-education.php',
+    'suppress_filters' => true,
+  ]);
+
+  return $page_id = !empty($pages) ? (int) $pages[0] : 0;
+}
+
+/**
+ * Школы из поля «Первые в каталоге» на странице каталога образования
+ * (ACF `education_catalog_priority`, редактор страницы page-education.php).
+ *
+ * @return int[]
+ */
+function bsi_education_priority_ids(): array {
+  static $ids = null;
+  if ($ids !== null) {
+    return $ids;
+  }
+
+  $page_id = bsi_education_catalog_page_id();
+  $value = $page_id ? get_post_meta($page_id, 'education_catalog_priority', true) : [];
+
+  return $ids = array_map('intval', (array) $value);
+}
+
+/**
+ * В сортировке «По цене (возрастание)» школы из списка идут первыми, внутри группы — тоже по цене.
+ */
+function bsi_education_is_priority(int $education_id): bool {
+  return in_array($education_id, bsi_education_priority_ids(), true);
+}
+
+/**
+ * Разовая миграция: в поле «Первые в каталоге» попадают школы, которые раньше
+ * поднимались правилом в коде (курорт Лондон, Малайзия, Южная Корея, Китай).
+ * Дальше списком управляют в редакторе страницы каталога.
+ */
+add_action('admin_init', 'bsi_education_migrate_priority');
+function bsi_education_migrate_priority(): void {
+  if (get_option('bsi_education_priority_page_migrated')) {
+    return;
+  }
+
+  $page_id = bsi_education_catalog_page_id();
+  if (!$page_id) {
+    return;
+  }
+
+  $resort_slugs = ['london'];
+  $country_slugs = ['malajziya', 'yuzhnaya-koreya', 'kitaj'];
+
+  $ids = get_posts([
+    'post_type' => 'education',
+    'post_status' => 'publish',
+    'numberposts' => -1,
+    'fields' => 'ids',
+    'orderby' => 'title',
+    'order' => 'ASC',
+    'suppress_filters' => true,
+  ]);
+
+  $priority = [];
+  foreach ($ids as $id) {
+    $match = false;
+
+    $resort = get_post_meta($id, 'education_resort', true);
+    foreach ((array) $resort as $term_id) {
+      $term = get_term((int) $term_id, 'resort');
+      if ($term instanceof WP_Term && in_array($term->slug, $resort_slugs, true)) {
+        $match = true;
+        break;
+      }
+    }
+
+    if (!$match) {
+      $country_id = (int) get_post_meta($id, 'education_country', true);
+      $match = $country_id > 0 && in_array(get_post_field('post_name', $country_id), $country_slugs, true);
+    }
+
+    if ($match) {
+      $priority[] = (string) $id;
+    }
+  }
+
+  if (!get_post_meta($page_id, 'education_catalog_priority', true)) {
+    update_post_meta($page_id, 'education_catalog_priority', $priority);
+    update_post_meta($page_id, '_education_catalog_priority', 'field_education_catalog_priority');
+  }
+
+  update_option('bsi_education_priority_page_migrated', 1, false);
+}
+
+/**
+ * Сортировка школ «по цене (возрастание)»: сначала «Первые в каталоге», потом остальные.
+ *
+ * @param WP_Post[] $posts
+ * @return WP_Post[]
+ */
+function bsi_education_sort_price_asc(array $posts): array {
+  usort($posts, function ($a, $b) {
+    $prio = (int) bsi_education_is_priority($b->ID) <=> (int) bsi_education_is_priority($a->ID);
+    if ($prio !== 0) {
+      return $prio;
+    }
+    return bsi_education_get_program_price_numeric_rub_from_post($a->ID)
+      <=> bsi_education_get_program_price_numeric_rub_from_post($b->ID);
+  });
+
+  return $posts;
+}
+
+/**
  * Публичный URL страницы политики обработки персональных данных.
  */
 function bsi_get_privacy_policy_url(): string

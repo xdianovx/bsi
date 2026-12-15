@@ -126,49 +126,8 @@ $all_edu_for_sort = new WP_Query([
 if ($all_edu_for_sort->have_posts()) {
   $all_sorted_posts = $all_edu_for_sort->posts;
 
-  usort($all_sorted_posts, function ($a, $b) {
-    if (!function_exists('get_field') || !function_exists('bsi_education_get_program_price_numeric_rub')) {
-      return 0;
-    }
-
-    // Получаем минимальную цену из программ для обеих школ
-    $num_a = 0;
-    $education_programs_a = get_field('education_programs', $a->ID);
-    $education_programs_a = is_array($education_programs_a) ? $education_programs_a : [];
-
-    if (!empty($education_programs_a)) {
-      $prices_a = [];
-      foreach ($education_programs_a as $program) {
-        $price_numeric = bsi_education_get_program_price_numeric_rub($program);
-        if ($price_numeric > 0) {
-          $prices_a[] = $price_numeric;
-        }
-      }
-      if (!empty($prices_a)) {
-        $num_a = min($prices_a);
-      }
-    }
-
-    // То же для B
-    $num_b = 0;
-    $education_programs_b = get_field('education_programs', $b->ID);
-    $education_programs_b = is_array($education_programs_b) ? $education_programs_b : [];
-
-    if (!empty($education_programs_b)) {
-      $prices_b = [];
-      foreach ($education_programs_b as $program) {
-        $price_numeric = bsi_education_get_program_price_numeric_rub($program);
-        if ($price_numeric > 0) {
-          $prices_b[] = $price_numeric;
-        }
-      }
-      if (!empty($prices_b)) {
-        $num_b = min($prices_b);
-      }
-    }
-
-    return $num_a <=> $num_b;
-  });
+  // Сначала «Первые в каталоге», потом остальные; внутри групп — по цене
+  $all_sorted_posts = bsi_education_sort_price_asc($all_sorted_posts);
 
   $total_initial = count($all_sorted_posts);
   $max_pages_initial = (int) ceil($total_initial / $per_page_initial);
@@ -280,8 +239,6 @@ if ($all_edu_for_sort->have_posts()) {
         </div>
       </div>
     <?php endif; ?>
-
-    <h2 class="h2">Школы и программы</h2>
 
     <form class="education-filter ui-filters js-education-filter"
           data-education-form>
