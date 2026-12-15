@@ -673,32 +673,9 @@ function bsi_education_display_price_rub(int $education_id): int {
  * @return int Цена в рублях или 0 если цена не найдена
  */
 function bsi_education_get_program_price_numeric_rub_from_post(int $education_id): int {
-  if (!function_exists('get_field')) {
-    return 0;
-  }
-
-  $price_val = get_field('education_price', $education_id);
-  if (!empty($price_val)) {
-    $num = (int) preg_replace('/[^\d]/', '', (string) $price_val);
-    if ($num > 0) {
-      return $num;
-    }
-  }
-
-  $programs = get_field('education_programs', $education_id);
-  if (!is_array($programs) || empty($programs)) {
-    return 0;
-  }
-
-  $min_price = 0;
-  foreach ($programs as $program) {
-    $price = bsi_education_get_program_price_numeric_rub($program);
-    if ($price > 0 && ($min_price === 0 || $price < $min_price)) {
-      $min_price = $price;
-    }
-  }
-
-  return $min_price;
+  // Та же цена, что на карточке: legacy education_price хранит цену за курс
+  // и мусор вида «23 664,63» → 2366463, поэтому сначала программы.
+  return bsi_education_display_price_rub($education_id);
 }
 
 /**
