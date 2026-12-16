@@ -75,6 +75,21 @@ if (!function_exists('bsi_ui_icons')) {
 			'pencil-off' => 'Карандаш перечёркнут',
 			'image-off' => 'Изображение перечёркнуто',
 			'bell-plus' => 'Колокольчик с плюсом',
+			'flame' => 'Огонь / пожар',
+			'house-crack-ground' => 'Землетрясение',
+			'house-cog' => 'Дом с шестерёнкой',
+			'building-complex' => 'Здания',
+			'school' => 'Школа',
+			'key' => 'Ключ',
+			'hammer' => 'Молоток',
+			'armchair' => 'Кресло',
+			'toothbrush-sparkles' => 'Зубная щётка',
+			'candy-off' => 'Без сладкого',
+			'shopping-basket' => 'Корзина покупок',
+			'calendar-off' => 'Календарь перечёркнут',
+			'folder-x' => 'Папка с крестиком',
+			'globe-lock' => 'Глобус с замком',
+			'earth-lock' => 'Земля с замком',
 		];
 	}
 }
