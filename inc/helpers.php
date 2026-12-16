@@ -1060,3 +1060,36 @@ function bsi_visa_type_link(string $country_slug, WP_Term $term, string $placeme
 
 	return ['url' => $url, 'external' => true];
 }
+
+/**
+ * Телефоны для шапки и мобильного меню: номер + подпись с графиком.
+ * График должен совпадать со страницей «Контакты».
+ *
+ * @return array<int, array{phone: string, href: string, label: string}>
+ */
+function bsi_get_header_phones(): array
+{
+	$main = function_exists('get_field') ? (string) get_field('telefon', 'option') : '';
+	$regions = function_exists('get_field') ? (string) get_field('telefon_po_rf', 'option') : '';
+
+	$items = [
+		[$main, 'Пн–Пт 10:00–19:00'],
+		['8 (495) 785-55-36', 'Сб–Вс 11:00–17:00'],
+		[$regions, 'Бесплатно из регионов'],
+	];
+
+	$phones = [];
+	foreach ($items as [$phone, $label]) {
+		$digits = preg_replace('/\D+/', '', $phone);
+		if ($digits === '') {
+			continue;
+		}
+		$phones[] = [
+			'phone' => trim($phone),
+			'href' => 'tel:' . preg_replace('/^[78](?=\d{10}$)/', '+7', $digits),
+			'label' => $label,
+		];
+	}
+
+	return $phones;
+}

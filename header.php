@@ -70,18 +70,13 @@
 
           <div class="header__contacts">
 
-            <a href="tel:<?php the_field('telefon', 'option'); ?>"
-               class="phone-link numfont">
-              <?php the_field('telefon', 'option'); ?>
-              <span>Поддержка 24/7</span>
-            </a>
-
-            <a href="tel:<?php the_field('telefon_po_rf', 'option'); ?>"
-               class="phone-link numfont">
-
-              <?php the_field('telefon_po_rf', 'option'); ?>
-              <span>Бесплатно из регионов</span>
-            </a>
+            <?php foreach (bsi_get_header_phones() as $header_phone): ?>
+              <a href="<?= esc_attr($header_phone['href']) ?>"
+                 class="phone-link numfont">
+                <?= esc_html($header_phone['phone']) ?>
+                <span><?= esc_html($header_phone['label']) ?></span>
+              </a>
+            <?php endforeach; ?>
 
             <?= get_template_part('template-parts/ui/socials') ?>
           </div>
@@ -204,24 +199,17 @@
         </div>
 
         <div class="mobile-nav-contacts">
-          <div class="mobile-nav-contacts__item">
-            <img src="<?= get_template_directory_uri() ?>/img/icons/phone-call.svg"
-                 alt="">
-            <a href="tel:<?php the_field('telefon', 'option'); ?>"
-               class="mobile-nav-contacts__phone">
-              <?php the_field('telefon', 'option'); ?>
-              <span>Поддержка 24/7</span>
-            </a>
-          </div>
-          <div class="mobile-nav-contacts__item">
-            <img src="<?= get_template_directory_uri() ?>/img/icons/phone-call.svg"
-                 alt="">
-            <a href="tel:<?php the_field('telefon_po_rf', 'option'); ?>"
-               class="mobile-nav-contacts__phone">
-              <?php the_field('telefon_po_rf', 'option'); ?>
-              <span>Бесплатно из регионов</span>
-            </a>
-          </div>
+          <?php foreach (bsi_get_header_phones() as $header_phone): ?>
+            <div class="mobile-nav-contacts__item">
+              <img src="<?= get_template_directory_uri() ?>/img/icons/phone-call.svg"
+                   alt="">
+              <a href="<?= esc_attr($header_phone['href']) ?>"
+                 class="mobile-nav-contacts__phone">
+                <?= esc_html($header_phone['phone']) ?>
+                <span><?= esc_html($header_phone['label']) ?></span>
+              </a>
+            </div>
+          <?php endforeach; ?>
 
           <div class="mobile-nav-socials">
             <?= get_template_part('template-parts/ui/socials') ?>
