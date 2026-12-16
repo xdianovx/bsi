@@ -47,16 +47,13 @@
 							</span>
 							<div class="footer-contact__links">
 
-								<a href="tel:+74957855535"
-									 class="footer-contact__link">
-									8 (495) 785-55-35
-									<span>Поддержка 24/7</span>
-								</a>
-								<a href="tel:+78002005535"
-									 class="footer-contact__link">
-									8 (800) 200-55-35
-									<span>Бесплатно из регионов</span>
-								</a>
+								<?php foreach (bsi_get_header_phones() as $footer_phone): ?>
+									<a href="<?= esc_attr($footer_phone['href']) ?>"
+										 class="footer-contact__link">
+										<?= esc_html($footer_phone['phone']) ?>
+										<span><?= esc_html($footer_phone['label']) ?></span>
+									</a>
+								<?php endforeach; ?>
 							</div>
 						</div>
 

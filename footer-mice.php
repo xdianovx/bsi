@@ -47,16 +47,13 @@
 							</span>
 							<div class="footer-contact__links">
 
-								<a href="tel:<?php the_field('telefon', 'option'); ?>"
-									 class="footer-contact__link">
-									<?php the_field('telefon', 'option'); ?>
-									<span>Поддержка 24/7</span>
-								</a>
-								<a href="tel:<?php the_field('telefon_po_rf', 'option'); ?>"
-									 class="footer-contact__link">
-									<?php the_field('telefon_po_rf', 'option'); ?>
-									<span>Бесплатно из регионов</span>
-								</a>
+								<?php foreach (bsi_get_header_phones() as $footer_phone): ?>
+									<a href="<?= esc_attr($footer_phone['href']) ?>"
+										 class="footer-contact__link">
+										<?= esc_html($footer_phone['phone']) ?>
+										<span><?= esc_html($footer_phone['label']) ?></span>
+									</a>
+								<?php endforeach; ?>
 							</div>
 						</div>
 

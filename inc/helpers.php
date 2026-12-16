@@ -1062,7 +1062,7 @@ function bsi_visa_type_link(string $country_slug, WP_Term $term, string $placeme
 }
 
 /**
- * Телефоны для шапки и мобильного меню: номер + подпись с графиком.
+ * Телефоны для шапки, мобильного меню и подвала: номер + подпись с графиком.
  * График должен совпадать со страницей «Контакты».
  *
  * @return array<int, array{phone: string, href: string, label: string}>
