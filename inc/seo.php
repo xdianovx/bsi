@@ -1910,6 +1910,24 @@ add_filter('wpseo_title', function ($title) {
     return $post_title . ' | ' . get_bloginfo('name');
 }, 25);
 
+// ── Задвоенный разделитель ──────────────────────────────────
+// В шаблоне Yoast приписка стоит через тире: «%%title%% — страхование
+// %%sep%% %%sitename%%». Редактор стирает слово в карточке записи, тире
+// остаётся, и выходит «Страхование багажа — — BSI Group».
+// Разделитель Yoast может прийти HTML-сущностью (&#8212;).
+
+function bsi_seo_collapse_separators($title): string
+{
+    $title = (string) $title;
+    $sep = '(?:[—–|-]|&#821[12];|&[mn]dash;)';
+
+    return preg_replace('/\s+' . $sep . '(?:\s+' . $sep . ')*\s+(' . $sep . ')\s+/u', ' $1 ', $title) ?? $title;
+}
+
+add_filter('wpseo_title', 'bsi_seo_collapse_separators', 99);
+add_filter('wpseo_opengraph_title', 'bsi_seo_collapse_separators', 99);
+add_filter('wpseo_twitter_title', 'bsi_seo_collapse_separators', 99);
+
 // ── Заголовки ключевых лендингов ────────────────────────────
 // Yoast собирает title из названия страницы: «Событийные туры — BSI»,
 // 21 символ, из которых 5 — имя сайта. В выдаче помещается 60-70, и
