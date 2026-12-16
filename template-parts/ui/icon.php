@@ -90,6 +90,11 @@ if (!function_exists('bsi_ui_icons')) {
 			'folder-x' => 'Папка с крестиком',
 			'globe-lock' => 'Глобус с замком',
 			'earth-lock' => 'Земля с замком',
+			'football' => 'Футбольный мяч',
+			'football-helmet' => 'Спортивный шлем',
+			'boxing-glove' => 'Боксёрская перчатка',
+			'person-cycling' => 'Велосипедист',
+			'scooter' => 'Самокат',
 		];
 	}
 }
