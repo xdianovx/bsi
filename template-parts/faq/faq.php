@@ -3,12 +3,14 @@
  * FAQ Accordion Section
  *
  * Передавать через get_template_part( 'template-parts/faq/faq', null, $args ):
+ *   - id       (string)  — якорь секции (необязательно)
  *   - eyebrow  (string)  — надпись-эйбро над заголовком (необязательно)
  *   - title    (string)  — заголовок секции
  *   - items    (array)   — массив вопросов: [ ['question' => '', 'answer' => ''], ... ]
  *   - on_white (bool)    — секция на белом фоне: пункты серые, а не белые
  */
 
+$section_id = isset($args['id']) ? (string) $args['id'] : '';
 $eyebrow = isset($args['eyebrow']) ? (string) $args['eyebrow'] : '';
 $title   = isset($args['title'])   ? (string) $args['title']   : '';
 $items   = isset($args['items']) && is_array($args['items']) ? $args['items'] : [];
@@ -19,7 +21,7 @@ if (empty($items)) {
 }
 ?>
 
-<section class="faq-section">
+<section class="faq-section"<?= $section_id !== '' ? ' id="' . esc_attr($section_id) . '"' : '' ?>>
     <div class="container">
         <div class="faq__inner">
 

@@ -76,6 +76,10 @@ get_header();
 			|| trim((string) get_the_content()) !== '';
 		$has_docs_section = function_exists('have_rows') && have_rows('insurance_docs', $insurance_id);
 
+		// Вопросы общие для раздела и лежат на странице «Страхование»
+		$faq_page_id = bsi_insurance_page_id();
+		$has_faq_section = $faq_page_id && function_exists('get_field') && !empty(get_field('insurance_faq', $faq_page_id));
+
 		$anchors = array_filter([
 			$has_benefits_section ? ['id' => 'insurance-benefits', 'label' => 'Риски'] : null,
 			($has_coverage_section || $has_exclusions_section) ? ['id' => 'insurance-coverage', 'label' => 'Условия'] : null,
@@ -126,8 +130,8 @@ get_header();
 						<div class="insurance-hero__actions">
 							<button type="button" class="btn btn-accent" data-insurance-request="consult">Получить консультацию</button>
 
-							<?php if ($has_coverage_section): ?>
-								<a href="#insurance-coverage" class="btn btn-white">Подробнее об условиях</a>
+							<?php if ($has_faq_section): ?>
+								<a href="#insurance-faq" class="btn btn-white">Частые вопросы</a>
 							<?php endif; ?>
 						</div>
 					</div>

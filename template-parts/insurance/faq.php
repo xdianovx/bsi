@@ -82,6 +82,7 @@ if (empty($faq_items)) {
 }
 
 get_template_part('template-parts/faq/faq', null, [
+	'id' => 'insurance-faq',
 	'title' => 'Частые вопросы',
 	'items' => $faq_items,
 	// Каталог раздела пока на белом фоне, продукт — на сером
