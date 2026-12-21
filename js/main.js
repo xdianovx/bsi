@@ -79,6 +79,15 @@ function initYmReachGoals() {
   }
 
   document.addEventListener("click", (e) => {
+    const link = e.target.closest(".js-education-link");
+    if (!link || typeof ym !== "function") return;
+
+    ym(108341897, "reachGoal", "education_header_click", {
+      placement: link.dataset.placement,
+    });
+  });
+
+  document.addEventListener("click", (e) => {
     const link = e.target.closest("a.social-item");
     if (!link || typeof ym !== "function") return;
 

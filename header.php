@@ -105,6 +105,10 @@
 
 
           <div class="header-old-btns">
+            <?php get_template_part('template-parts/ui/education-link', null, ['placement' => 'header']); ?>
+
+            <?php // Личный кабинет временно скрыт (2026-12-21). Вернуть: заменить false на true. ?>
+            <?php if (false): ?>
             <a href="https://online.bsigroup.ru/cl_refer"
                target="_blank"
                class="button-login header__button-login">
@@ -129,6 +133,7 @@
               </svg>
               <span>Личный кабинет</span>
             </a>
+            <?php endif; ?>
 
             <div class="burger">
               <span></span>
@@ -164,6 +169,8 @@
           ?>
 
         </div>
+
+        <?php get_template_part('template-parts/ui/education-link', null, ['placement' => 'mobile-menu']); ?>
 
         <div class="mobile-nav__currencies">
           <div class="currency-item">

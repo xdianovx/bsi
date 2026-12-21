@@ -95,11 +95,11 @@
   color: $red;
   display: flex;
   flex-direction: column;
-  gap: 2px;
+  gap: 4px;
   font-size: 14px;
   line-height: 100%;
   transition: $trans-text;
-  font-weight: 700;
+  font-weight: 500;
 
   span {
     color: $text-gray;

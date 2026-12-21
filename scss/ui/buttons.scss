@@ -98,6 +98,109 @@
   }
 }
 
+// Промо-ссылка на образование: белая пилюля с тремя цветными кругами (учёба, мир, книга).
+// Круги раз в 5 секунд по очереди чуть приподнимаются, при наведении раскрываются веером:
+// в шапке ссылка прижата вправо, поэтому растёт влево, а текст стоит на месте. Макет — Figma, «Компоненты» 2332:511.
+.promo-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 4px 16px 4px 4px;
+  border-radius: $radius-pill;
+  background: $bg-color;
+  color: $text-black;
+  font-size: 16px;
+  font-weight: 400;
+  line-height: 120%;
+  white-space: nowrap;
+  transition: $trans-text;
+
+  &:hover {
+    color: $text-black;
+  }
+}
+
+.promo-link__icons {
+  display: flex;
+  flex-shrink: 0;
+}
+
+.promo-link__icon {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 28px;
+  height: 28px;
+  border-radius: $radius-full;
+  box-shadow: 0 0 0 2px $bg-color; // белое кольцо отделяет круги друг от друга
+  color: $text-white;
+  transition: margin 0.3s ease-in-out;
+  animation: promo-link-wave 5s ease-in-out infinite;
+
+  svg {
+    display: block;
+    width: 18px;
+    height: 18px;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    animation: none;
+  }
+}
+
+.promo-link__icon--study {
+  z-index: 3;
+  background: $promo-orange;
+}
+
+.promo-link__icon--world {
+  z-index: 2;
+  margin-left: -8px;
+  background: $promo-blue;
+  animation-delay: 0.15s;
+}
+
+.promo-link__icon--book {
+  z-index: 1;
+  margin-left: -8px;
+  background: $green;
+  animation-delay: 0.3s;
+}
+
+@media (hover: hover) {
+  .promo-link:hover .promo-link__icon--world,
+  .promo-link:hover .promo-link__icon--book {
+    margin-left: 4px;
+  }
+}
+
+// Короткий подъём, затем пауза около 4 секунд — чтобы не отвлекало
+@keyframes promo-link-wave {
+  0%,
+  14%,
+  100% {
+    transform: translateY(0);
+  }
+
+  7% {
+    transform: translateY(-3px);
+  }
+}
+
+// Ниже 1200px шапка сворачивается, ссылка переезжает в мобильное меню
+.promo-link--header {
+  @media screen and (max-width: 1200px) {
+    display: none;
+  }
+}
+
+// Меню белое, поэтому плашка в нём серая
+.promo-link--mobile-menu {
+  align-self: flex-start;
+  background: $bg-gray;
+}
+
 .print-btn {
   width: 48px;
   height: 48px;
