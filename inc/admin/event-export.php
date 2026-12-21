@@ -349,6 +349,8 @@ function bsi_event_export_event(int $post_id, array &$media, array &$terms, arra
     'computed' => [
       'status' => function_exists('bsi_event_status') ? bsi_event_status($post_id) : null,
       'last_date' => function_exists('bsi_event_last_date') ? bsi_event_last_date($post_id) : null,
+      // Цена карточки каталога: bsievents сверяет с ней свою после импорта.
+      'card_price' => function_exists('bsi_event_card_price') ? bsi_event_card_price($post_id) : null,
     ],
   ];
 }
@@ -393,26 +395,30 @@ function bsi_event_export_payload(): array
   ];
 }
 
-function bsi_event_export_send(): void
+/**
+ * Собирает ZIP во временный файл. Вызывающий обязан удалить файл.
+ *
+ * @return string|WP_Error
+ */
+function bsi_event_export_build_zip()
 {
-  if (!current_user_can(BSI_EVENT_EXPORT_CAP)) {
-    wp_die('Недостаточно прав.');
-  }
-  check_admin_referer('bsi_event_export');
   if (!class_exists('ZipArchive')) {
-    wp_die('Для экспорта нужен PHP ZipArchive.');
+    return new WP_Error('bsi_export', 'Для экспорта нужен PHP ZipArchive.');
   }
 
   $payload = bsi_event_export_payload();
   $json = wp_json_encode($payload, JSON_PRETTY_PRINT | JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
   if ($json === false) {
-    wp_die('Не удалось сформировать JSON экспорта.');
+    return new WP_Error('bsi_export', 'Не удалось сформировать JSON экспорта.');
   }
 
+  if (!function_exists('wp_tempnam')) {
+    require_once ABSPATH . 'wp-admin/includes/file.php';
+  }
   $path = wp_tempnam('bsi-event-tours.zip');
   $zip = new ZipArchive();
   if ($zip->open($path, ZipArchive::CREATE | ZipArchive::OVERWRITE) !== true) {
-    wp_die('Не удалось создать ZIP-архив.');
+    return new WP_Error('bsi_export', 'Не удалось создать ZIP-архив.');
   }
   $zip->addFromString('events.json', $json);
   $uploads = wp_get_upload_dir();
@@ -424,15 +430,44 @@ function bsi_event_export_send(): void
     if ($local === null || !$zip->addFile($local, $item['package_path'])) {
       $zip->close();
       unlink($path);
-      wp_die('Не удалось добавить медиафайл в архив: ' . esc_html($item['key']));
+      return new WP_Error('bsi_export', 'Не удалось добавить медиафайл в архив: ' . $item['key']);
     }
+    // Картинки уже сжаты: без повторного сжатия архив собирается быстрее.
+    $zip->setCompressionName($item['package_path'], ZipArchive::CM_STORE);
   }
   if (!$zip->close()) {
     unlink($path);
-    wp_die('Не удалось завершить ZIP-архив.');
+    return new WP_Error('bsi_export', 'Не удалось завершить ZIP-архив.');
   }
 
-  $filename = 'bsi-event-tours-' . wp_date('Ymd-His') . '.zip';
+  return $path;
+}
+
+function bsi_event_export_output(string $path): void
+{
+  while (ob_get_level() > 0) {
+    ob_end_clean();
+  }
+  nocache_headers();
+  header('Content-Type: application/zip');
+  header('Content-Disposition: attachment; filename="bsi-event-tours-' . wp_date('Ymd-His') . '.zip"');
+  header('Content-Length: ' . (string) filesize($path));
+  readfile($path);
+  unlink($path);
+  exit;
+}
+
+function bsi_event_export_send(): void
+{
+  if (!current_user_can(BSI_EVENT_EXPORT_CAP)) {
+    wp_die('Недостаточно прав.');
+  }
+  check_admin_referer('bsi_event_export');
+  $path = bsi_event_export_build_zip();
+  if (is_wp_error($path)) {
+    wp_die(esc_html($path->get_error_message()));
+  }
+
   $download_token = preg_replace('/\D/', '', (string) ($_POST['download_token'] ?? ''));
   if ($download_token !== '') {
     setcookie('bsi_event_export_done', $download_token, [
@@ -443,16 +478,31 @@ function bsi_event_export_send(): void
       'samesite' => 'Lax',
     ]);
   }
-  nocache_headers();
-  header('Content-Type: application/zip');
-  header('Content-Disposition: attachment; filename="' . $filename . '"');
-  header('Content-Length: ' . (string) filesize($path));
-  readfile($path);
-  unlink($path);
-  exit;
+  bsi_event_export_output($path);
 }
 
 add_action('admin_post_bsi_event_export', 'bsi_event_export_send');
+
+/**
+ * Выгрузка для bsievents: POST /wp-json/bsi/v1/event-export с заголовком X-BSI-Export-Token.
+ * Токен — константа BSI_EVENT_EXPORT_TOKEN в wp-config.php; без неё доступ закрыт.
+ */
+add_action('rest_api_init', static function (): void {
+  register_rest_route('bsi/v1', '/event-export', [
+    'methods' => 'POST',
+    'permission_callback' => static function (WP_REST_Request $request): bool {
+      $expected = defined('BSI_EVENT_EXPORT_TOKEN') ? (string) BSI_EVENT_EXPORT_TOKEN : '';
+      return strlen($expected) >= 32 && hash_equals($expected, (string) $request->get_header('X-BSI-Export-Token'));
+    },
+    'callback' => static function () {
+      $path = bsi_event_export_build_zip();
+      if (is_wp_error($path)) {
+        return new WP_Error('bsi_export', $path->get_error_message(), ['status' => 500]);
+      }
+      bsi_event_export_output($path);
+    },
+  ]);
+});
 
 add_action('admin_menu', static function (): void {
   add_submenu_page(
