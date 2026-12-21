@@ -43,11 +43,16 @@ get_header();
           ];
         endwhile;
 
-        // Сортируем по городу (по алфавиту)
-        usort($agencies, function ($a, $b) {
-          $city_a = mb_strtolower($a['city'] ?? '');
-          $city_b = mb_strtolower($b['city'] ?? '');
-          return strcmp($city_a, $city_b);
+        // Ключ сортировки: без регистра, кавычек и пробелов по краям, «ё» наравне с «е»
+        $sort_key = function ($value) {
+          $value = str_replace('ё', 'е', mb_strtolower((string) $value));
+          return preg_replace('/^[^\p{L}\p{N}]+|[^\p{L}\p{N}]+$/u', '', $value);
+        };
+
+        // Сортируем по городу, внутри города — по названию агентства
+        usort($agencies, function ($a, $b) use ($sort_key) {
+          return strcmp($sort_key($a['city']), $sort_key($b['city']))
+            ?: strcmp($sort_key($a['agency_name']), $sort_key($b['agency_name']));
         });
         ?>
         <div class="gde-kupit-agencies__wrap">
