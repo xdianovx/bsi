@@ -82,8 +82,10 @@ function initYmReachGoals() {
     const link = e.target.closest(".js-education-link");
     if (!link || typeof ym !== "function") return;
 
+    // Названия видны в отчёте Метрики «Параметры визитов»
+    const place = link.dataset.placement === "mobile-menu" ? "Мобильное меню" : "Шапка";
     ym(108341897, "reachGoal", "education_header_click", {
-      placement: link.dataset.placement,
+      "Кнопка «Образование за рубежом»": place,
     });
   });
 
