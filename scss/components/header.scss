@@ -126,6 +126,11 @@
   gap: 40px;
   margin-top: 8px;
 
+  // Меню, промо-ссылка и личный кабинет впритык умещаются в одну строку
+  @media screen and (max-width: 1280px) {
+    gap: 24px;
+  }
+
   @media screen and (max-width: 768px) {
     margin-top: 0;
   }
