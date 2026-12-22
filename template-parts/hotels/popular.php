@@ -2,20 +2,20 @@
 
 // Расписание в PHP после выборки (без schedule JOIN в meta_query см. pre_get_posts).
 $popular_hotel_candidates = get_posts([
-  'post_type'              => 'hotel',
-  'post_status'            => 'publish',
-  'posts_per_page'         => -1,
-  'fields'                 => 'ids',
-  'orderby'                => 'date',
-  'order'                  => 'DESC',
-  'no_found_rows'          => true,
-  'bsi_skip_schedule'      => true,
+  'post_type' => 'hotel',
+  'post_status' => 'publish',
+  'posts_per_page' => -1,
+  'fields' => 'ids',
+  'orderby' => 'date',
+  'order' => 'DESC',
+  'no_found_rows' => true,
+  'bsi_skip_schedule' => true,
   'update_post_meta_cache' => false,
   'update_post_term_cache' => false,
-  'meta_query'             => [
+  'meta_query' => [
     [
-      'key'     => 'is_popular',
-      'value'   => '1',
+      'key' => 'is_popular',
+      'value' => '1',
       'compare' => '=',
     ],
   ],
@@ -83,14 +83,16 @@ if (!empty($country_ids)) {
     usort($promo_countries, function ($a, $b) use ($collator, $get_priority) {
       $pa = $get_priority($a->post_title);
       $pb = $get_priority($b->post_title);
-      if ($pa !== $pb) return $pa - $pb;
+      if ($pa !== $pb)
+        return $pa - $pb;
       return $collator->compare($a->post_title, $b->post_title);
     });
   } else {
     usort($promo_countries, function ($a, $b) use ($get_priority) {
       $pa = $get_priority($a->post_title);
       $pb = $get_priority($b->post_title);
-      if ($pa !== $pb) return $pa - $pb;
+      if ($pa !== $pb)
+        return $pa - $pb;
       return mb_strcasecmp($a->post_title, $b->post_title);
     });
   }
@@ -101,14 +103,14 @@ $display_hotel_ids = $popular_hotel_ids;
 $hotel_posts = [];
 if ($display_hotel_ids !== []) {
   $hotel_posts = get_posts([
-    'post_type'              => 'hotel',
-    'posts_per_page'         => count($display_hotel_ids),
-    'post_status'            => 'publish',
-    'orderby'                => 'post__in',
-    'post__in'               => $display_hotel_ids,
-    'ignore_sticky_posts'    => true,
-    'no_found_rows'          => true,
-    'bsi_skip_schedule'      => true,
+    'post_type' => 'hotel',
+    'posts_per_page' => count($display_hotel_ids),
+    'post_status' => 'publish',
+    'orderby' => 'post__in',
+    'post__in' => $display_hotel_ids,
+    'ignore_sticky_posts' => true,
+    'no_found_rows' => true,
+    'bsi_skip_schedule' => true,
     'update_post_meta_cache' => false,
     'update_post_term_cache' => false,
   ]);
@@ -216,20 +218,29 @@ foreach ($hotel_posts as $hotel_post) {
     <div class="container">
       <div class="title-wrap news-slider__title-wrap">
         <div class="news-slider__title-wrap-left">
-          <h2 class="h2 news-slider__title">Избранные отели</h2>
+          <h2 class="h2 news-slider__title">Рекомендуемые отели</h2>
           <div class="slider-arrow-wrap slider-arrow-wrap--on-gray news-slider__arrows-wrap">
-            <div class="slider-arrow slider-arrow-prev popular-hotels-arrow-prev" tabindex="-1" role="button"
-              aria-label="Previous slide" aria-controls="swiper-wrapper-6afd786aee0e5cee" aria-disabled="true">
+            <div class="slider-arrow slider-arrow-prev popular-hotels-arrow-prev"
+                 tabindex="-1"
+                 role="button"
+                 aria-label="Previous slide"
+                 aria-controls="swiper-wrapper-6afd786aee0e5cee"
+                 aria-disabled="true">
             </div>
-            <div class="slider-arrow slider-arrow-next popular-hotels-arrow-next" tabindex="0" role="button"
-              aria-label="Next slide" aria-controls="swiper-wrapper-6afd786aee0e5cee" aria-disabled="false">
+            <div class="slider-arrow slider-arrow-next popular-hotels-arrow-next"
+                 tabindex="0"
+                 role="button"
+                 aria-label="Next slide"
+                 aria-controls="swiper-wrapper-6afd786aee0e5cee"
+                 aria-disabled="false">
             </div>
           </div>
         </div>
       </div>
 
       <div class="promo-filter promo-filter--on-gray popular-hotels-filter">
-        <button class="promo-filter__btn --all active js-promo-filter-btn" data-country="">
+        <button class="promo-filter__btn --all active js-promo-filter-btn"
+                data-country="">
           Все
         </button>
 
@@ -251,12 +262,14 @@ foreach ($hotel_posts as $hotel_post) {
           }
           ?>
 
-          <button class="promo-filter__btn js-promo-filter-btn" data-country="<?php echo esc_attr($country_id); ?>"
-            data-country-slug="<?php echo esc_attr($country_slug); ?>">
+          <button class="promo-filter__btn js-promo-filter-btn"
+                  data-country="<?php echo esc_attr($country_id); ?>"
+                  data-country-slug="<?php echo esc_attr($country_slug); ?>">
             <?php if ($flag_url): ?>
               <span class="promo-filter__flag-wrap">
-                <img src="<?php echo esc_url($flag_url); ?>" alt="<?php echo esc_attr($country_title); ?>"
-                  class="promo-filter__flag">
+                <img src="<?php echo esc_url($flag_url); ?>"
+                     alt="<?php echo esc_attr($country_title); ?>"
+                     class="promo-filter__flag">
               </span>
             <?php endif; ?>
 
@@ -269,8 +282,9 @@ foreach ($hotel_posts as $hotel_post) {
         <div class="swiper popular-hotels-slider">
           <div class="swiper-wrapper">
             <?php foreach ($items as $item): ?>
-              <div class="swiper-slide" data-country="<?php echo esc_attr($item['country_id']); ?>"
-                data-country-slug="<?php echo esc_attr($item['country_slug']); ?>">
+              <div class="swiper-slide"
+                   data-country="<?php echo esc_attr($item['country_id']); ?>"
+                   data-country-slug="<?php echo esc_attr($item['country_slug']); ?>">
                 <?php
                 set_query_var('hotel', $item);
                 get_template_part('template-parts/hotels/card');
