@@ -75,18 +75,8 @@ if (!empty($card_dates)) {
 // «Экскурсий» — источника нет, поле скрыто (задел на будущее).
 $excursions = 0;
 
-// Описание: event_about → excerpt (обрезка 3 строки через CSS).
-$excerpt_raw = '';
-if (function_exists('get_field')) {
-  $about = get_field('event_about', $post_id);
-  if (is_string($about) && trim($about) !== '') {
-    $excerpt_raw = wp_strip_all_tags($about);
-  }
-}
-if ($excerpt_raw === '') {
-  $excerpt_raw = wp_strip_all_tags(get_the_excerpt($post_id));
-}
-$excerpt_raw = preg_replace('/\s+/u', ' ', trim((string) $excerpt_raw));
+// Описание: «Подзаголовок», а не основной текст «О событии» (обрезка строк через CSS).
+$excerpt_raw = bsi_event_card_description($post_id);
 
 // «Включено в тур» — иконки таксономии tour_include (как .tour-card__anemeties).
 // Временно скрыты (2026-10-08): без подписей не читаются. Вернуть — get_the_terms($post_id, 'tour_include').

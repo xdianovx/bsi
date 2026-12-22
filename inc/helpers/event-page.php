@@ -436,6 +436,29 @@ function bsi_event_page_json(array $page): array
 }
 
 /**
+ * Описание события для карточки: «Подзаголовок» → старый excerpt → «О событии».
+ * Основной текст — только запасной вариант, если короткого описания нет.
+ */
+function bsi_event_card_description(int $post_id): string
+{
+  $sources = [
+    get_post_meta($post_id, 'event_hero_subtitle', true),
+    get_post_field('post_excerpt', $post_id),
+    get_post_meta($post_id, 'event_about', true),
+    get_the_excerpt($post_id),
+  ];
+
+  foreach ($sources as $text) {
+    $text = is_string($text) ? trim((string) preg_replace('/\s+/u', ' ', wp_strip_all_tags($text))) : '';
+    if ($text !== '') {
+      return $text;
+    }
+  }
+
+  return '';
+}
+
+/**
  * Короткое название для сайдбара — без дат в конце: «Концерт Stray Kids в Сингапуре 6 и 7 марта 2027» → «Концерт Stray Kids в Сингапуре».
  */
 function bsi_event_short_title(string $title): string

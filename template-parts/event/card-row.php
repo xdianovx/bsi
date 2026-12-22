@@ -67,17 +67,8 @@ if (!empty($resorts) && !is_wp_error($resorts)) {
 }
 $location_line = implode(', ', $location_parts);
 
-$excerpt_raw = '';
-if (function_exists('get_field')) {
-  $about = get_field('event_about', $post_id);
-  if (is_string($about) && trim($about) !== '') {
-    $excerpt_raw = wp_strip_all_tags($about);
-  }
-}
-if ($excerpt_raw === '') {
-  $excerpt_raw = wp_strip_all_tags(get_the_excerpt($post_id));
-}
-$excerpt_raw = preg_replace('/\s+/u', ' ', trim($excerpt_raw));
+// Описание: «Подзаголовок», а не основной текст «О событии» (обрезка строк через CSS).
+$excerpt_raw = bsi_event_card_description($post_id);
 ?>
 
 <article class="catalog-card catalog-card--event">
