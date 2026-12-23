@@ -913,6 +913,8 @@ function bsi_seo_country_is_top_level(WP_Post $country): bool
  * без проверки в sitemap попали бы 59 пустых каталогов. «Депозиты в
  * отелях» отдают 404 без записи, но проверяем и здесь — чтобы страны
  * без депозитов не попадали в sitemap ссылками на 404.
+ * «Туры» и «Отели» тоже отдают 200 всегда: пустые закрываем от индекса
+ * и убираем из sitemap (фильтр wpseo_robots_array ниже).
  */
 function bsi_seo_country_section_exists(int $country_id, string $qv): bool
 {
@@ -920,6 +922,14 @@ function bsi_seo_country_section_exists(int $country_id, string $qv): bool
     if ($qv === 'country_transfers') {
         return function_exists('bsi_country_transfers_mode')
             && bsi_country_transfers_mode($country_id) === 'page';
+    }
+
+    if ($qv === 'country_tours') {
+        return bsi_seo_country_has_tours($country_id);
+    }
+
+    if ($qv === 'country_hotels') {
+        return bsi_seo_country_has_hotels($country_id);
     }
 
     $linked = [
@@ -956,6 +966,59 @@ function bsi_seo_country_section_exists(int $country_id, string $qv): bool
         'meta_query'       => [
             [
                 'key'     => $meta_key,
+                'value'   => $country_id,
+                'compare' => '=',
+            ],
+        ],
+    ]);
+
+    return !empty($found);
+}
+
+/**
+ * Есть ли у страны туры, которые сейчас показывает каталог.
+ * Те же ID и срок показа, что в country-tours.php.
+ */
+function bsi_seo_country_has_tours(int $country_id): bool
+{
+    if (!function_exists('bsi_get_country_tour_candidate_ids_cached')) {
+        return true;
+    }
+
+    $ids = bsi_get_country_tour_candidate_ids_cached($country_id);
+    if (function_exists('bsi_schedule_filter_post__in_ids')) {
+        $ids = bsi_schedule_filter_post__in_ids($ids);
+    }
+
+    return !empty($ids);
+}
+
+/**
+ * Есть ли у страны каталог отелей: из хаба или из записей WordPress.
+ * Источник выбирается так же, как в country-hotels.php.
+ */
+function bsi_seo_country_has_hotels(int $country_id): bool
+{
+    if (function_exists('bsi_hotels_api') && bsi_hotels_api() !== null) {
+        // Хаб недоступен и списка стран нет — не знаем, пуст ли каталог.
+        // Раздел не закрываем, чтобы сбой хаба не выкинул его из индекса.
+        if (bsi_hotels_api_published_countries() === null
+            || bsi_hotels_api_enabled_for_country($country_id)
+        ) {
+            return true;
+        }
+    }
+
+    $found = get_posts([
+        'post_type'        => 'hotel',
+        'post_status'      => 'publish',
+        'posts_per_page'   => 1,
+        'fields'           => 'ids',
+        'no_found_rows'    => true,
+        'suppress_filters' => false,
+        'meta_query'       => [
+            [
+                'key'     => 'hotel_country',
                 'value'   => $country_id,
                 'compare' => '=',
             ],
@@ -1208,6 +1271,14 @@ add_filter('wpseo_robots_array', function ($robots) {
         || is_post_type_archive(bsi_seo_excluded_post_types())
     ) {
         $noindex = true;
+    } else {
+        // Пустой каталог туров или отелей страны. Наполнят — откроется сам.
+        $vp = bsi_seo_detect_virtual_page();
+        if ($vp && $vp['country']
+            && in_array($vp['qv'], ['country_tours', 'country_hotels'], true)
+        ) {
+            $noindex = !bsi_seo_country_section_exists((int) $vp['country']->ID, $vp['qv']);
+        }
     }
 
     if ($noindex && is_array($robots)) {
