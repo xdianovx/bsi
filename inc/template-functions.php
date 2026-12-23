@@ -151,6 +151,25 @@ add_filter('get_custom_logo', function ($html) {
 });
 
 /**
+ * Новогодний логотип: капля — ёлочная игрушка, слегка покачивается.
+ * Подменяется только адрес картинки в шапке, логотип в медиатеке не меняется.
+ * Чтобы вернуть обычный логотип, достаточно удалить этот фильтр.
+ */
+add_filter('get_custom_logo', function ($html) {
+	if (!is_string($html) || strpos($html, '<img') === false) {
+		return $html;
+	}
+
+	// Версия по дате файла: иначе браузер показывает прежнюю картинку из кеша
+	$file = '/img/new-year/logo-toy.svg';
+	$version = (string) @filemtime(get_template_directory() . $file);
+	$src = esc_url(add_query_arg('v', $version, get_template_directory_uri() . $file));
+	$html = preg_replace('/(<img\b[^>]*?\ssrc=")[^"]*"/', '${1}' . $src . '"', $html, 1);
+
+	return preg_replace('/(<img\b[^>]*?\sclass=")/', '${1}new-year-logo ', $html, 1);
+}, 20);
+
+/**
  * Подставляет alt изображениям из медиатеки, у которых он не заполнен.
  *
  * Пустой alt допустим только для декоративных картинок; у контентных

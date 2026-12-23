@@ -142,6 +142,7 @@
   // из-за чего шапка меняла высоту и лого прыгало. object-fit: contain
   // ниже страхует от искажения, если логотип заменят на другой формат.
   display: block;
+  position: relative;
   aspect-ratio: 300 / 67;
   width: 180px;
 
@@ -150,6 +151,18 @@
     height: 100%;
     object-fit: contain;
   }
+}
+
+// Новогодний логотип. Картинка больше обычного логотипа (157×45 против 153×34
+// в Figma, 2364:2372): крепление игрушки выступает вверх на 7 единиц.
+.custom-logo-link .new-year-logo {
+  position: absolute;
+  top: -26.3%;
+  left: -1.3%;
+  width: 102.6%;
+  max-width: none;
+  height: auto;
+  aspect-ratio: 157 / 45;
 }
 
 .header__div {
