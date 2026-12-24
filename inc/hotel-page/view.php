@@ -33,7 +33,8 @@ function bsi_hotel_view_defaults(): array
     'booking' => [],        // [['label' => '', 'url' => ''], ...] — кнопки брони
     'contacts' => [],       // ['phone' => '', 'address' => '', 'website' => '']
     'photos' => [],         // [['url' => '', 'caption' => ''], ...]
-    'amenities' => [],      // [['name' => '', 'icon' => '', 'group' => '', 'popular' => bool], ...]
+    'amenities' => [],      // теги шапки: [['name' => '', 'icon' => '', 'popular' => bool], ...]
+    'amenity_groups' => [], // секция «Удобства»: [['name' => '', 'icon' => '', 'items' => ['Бассейн', ...]], ...]
     'facts' => [],          // [['label' => '', 'value' => ''], ...]
     'highlights' => [],     // [['icon' => '', 'value' => '', 'label' => ''], ...] — плитки в шапке
     'rooms' => [],          // см. bsi_hotel_view_room()
@@ -112,16 +113,14 @@ function bsi_hotel_view_from_api(array $hotel, WP_Post $country): array
       continue;
     }
 
-    $group = $amenity['group'] ?? '';
-
     $view['amenities'][] = [
       'name' => $name,
-      'icon' => (string) ($amenity['icon'] ?? ''),
-      // Раньше группа приходила строкой, теперь объектом {name, slug, icon}.
-      'group' => is_array($group) ? (string) ($group['name'] ?? '') : (string) $group,
+      'icon' => bsi_hotels_api_amenity_icon($amenity),
       'popular' => !empty($amenity['is_popular']),
     ];
   }
+
+  $view['amenity_groups'] = bsi_hotel_view_api_amenity_groups($hotel);
 
   $view['facts'] = bsi_hotel_view_api_facts($hotel);
   $view['highlights'] = bsi_hotel_view_api_highlights($hotel);
@@ -158,7 +157,8 @@ function bsi_hotel_view_from_api(array $hotel, WP_Post $country): array
 
   $view['rooms'] = bsi_hotel_view_api_rooms($hotel);
   /* Продаётся ли отель с перелётом из Москвы: null — хаб ещё не проверял. */
-  $view['flights_available'] = $hotel['flights_available'] ?? null;
+  $view['no_flights'] = bsi_hotel_view_no_flights($hotel);
+  $view['flight_towns'] = bsi_hotel_view_flight_towns($hotel);
   $view['flight_min_nights'] = (int) ($hotel['flight_min_nights'] ?? 0);
   /* Хаб считает минимум по всему отелю сам; свой расчёт по номерам остаётся
      запасным — у отелей без календаря поля нет. */
@@ -175,6 +175,42 @@ function bsi_hotel_view_from_api(array $hotel, WP_Post $country): array
   ];
 
   return $view;
+}
+
+/**
+ * Города вылета для фильтра: только из ответа хаба, своего списка нет.
+ *
+ * @return array<string, string> slug => название
+ */
+function bsi_hotel_view_flight_towns(array $hotel): array
+{
+  $towns = [];
+  foreach ((array) ($hotel['flight_towns'] ?? []) as $town) {
+    $slug = (string) ($town['slug'] ?? '');
+    $name = (string) ($town['name'] ?? '');
+    if ($slug !== '' && $name !== '') {
+      $towns[$slug] = $name;
+    }
+  }
+
+  return $towns;
+}
+
+/**
+ * Перелёт из Москвы в этот отель точно не продаётся.
+ *
+ * `flight_towns` — города, откуда есть туры в страну отеля. null в любом из
+ * полей значит «ещё не выяснено»: перелёт не гасим, ответит поиск.
+ */
+function bsi_hotel_view_no_flights(array $hotel): bool
+{
+  if (($hotel['flights_available'] ?? null) === false) {
+    return true;
+  }
+
+  $towns = $hotel['flight_towns'] ?? null;
+
+  return is_array($towns) && !in_array('moscow', array_column($towns, 'slug'), true);
 }
 
 /**
@@ -240,7 +276,8 @@ function bsi_hotel_view_nearby_points(int $hotel_id, string $catalog_url): array
 }
 
 /**
- * Факты отеля из хаба: расстояния, линия пляжа, время заезда.
+ * Факты отеля из хаба: расстояния, время заезда. Линия пляжа — только в шапке
+ * (bsi_hotel_view_api_highlights).
  */
 function bsi_hotel_view_api_facts(array $hotel): array
 {
@@ -273,7 +310,7 @@ function bsi_hotel_view_api_facts(array $hotel): array
       'label' => $label,
       'value' => $meters > 0 ? bsi_hotel_view_distance($meters) : 'рядом',
       // Для секции «Расстояния»: тип — заголовок группы, место — строка в ней.
-      'group' => $name !== '' ? trim((string) $type['name']) : '',
+      'group' => trim((string) $type['name']),
       'name' => $name !== '' ? $name : $label,
       'meters' => $meters,
     ];
@@ -301,19 +338,13 @@ function bsi_hotel_view_api_facts(array $hotel): array
     }
   }
 
-  if (!empty($hotel['beach_line'])) {
-    $facts[] = ['kind' => 'distance', 'icon' => '', 'label' => 'Линия пляжа', 'value' => (string) (int) $hotel['beach_line']];
-  }
-
-  /* Хаб отдаёт время с секундами («15:00:00»), гостю нужны часы и минуты. */
-  $clock = static fn(string $time): string => substr($time, 0, 5);
-
-  if (!empty($hotel['check_in_time'])) {
-    $facts[] = ['kind' => 'note', 'icon' => '', 'label' => 'Заезд', 'value' => $clock((string) $hotel['check_in_time'])];
-  }
-
-  if (!empty($hotel['check_out_time'])) {
-    $facts[] = ['kind' => 'note', 'icon' => '', 'label' => 'Выезд', 'value' => $clock((string) $hotel['check_out_time'])];
+  /* Хаб отдаёт время с секундами («15:00:00»), гостю нужны часы и минуты.
+     Времени нет или стоит полночь (не заполнено) — строку не показываем. */
+  foreach (['check_in_time' => 'Заезд', 'check_out_time' => 'Выезд'] as $key => $label) {
+    $time = substr(trim((string) ($hotel[$key] ?? '')), 0, 5);
+    if ($time !== '' && $time !== '00:00') {
+      $facts[] = ['kind' => 'note', 'icon' => '', 'label' => $label, 'value' => $time];
+    }
   }
 
   if (!empty($hotel['adults_only'])) {
@@ -352,6 +383,11 @@ function bsi_hotel_view_api_policies(array $hotel): array
     $text = trim((string) ($policy['text'] ?? ''));
 
     if ($title === '' && $text === '') {
+      continue;
+    }
+
+    // С детьми можно почти везде — пишем, только когда нельзя.
+    if (($type['slug'] ?? '') === 'children' && ($policy['allowed'] ?? null) !== false) {
       continue;
     }
 
@@ -438,8 +474,9 @@ function bsi_hotel_view_api_highlights(array $hotel): array
 
 /**
  * Расстояния по группам для секции «Расстояния»: тип объекта хаба
- * («Достопримечательность», «Пляж») — заголовок, места — строки по удалённости.
- * Пункты без уточнения места («Аэропорт», «Линия пляжа») — первая группа без заголовка.
+ * («Достопримечательность», «Пляж») — заголовок, места — от ближнего к дальнему.
+ * Порядок групп — как пришёл. Факт без группы («До пляжа», «До центра») —
+ * отдельная группа из одного места.
  *
  * @return array<int, array{title: string, icon: string, items: array}>
  */
@@ -448,13 +485,10 @@ function bsi_hotel_view_distance_groups(array $facts): array
   $groups = [];
 
   foreach ($facts as $fact) {
-    $title = (string) ($fact['group'] ?? '');
+    $title = (string) (($fact['group'] ?? '') ?: $fact['label']);
 
     $groups[$title] ??= ['title' => $title, 'icon' => '', 'items' => []];
-    if ($groups[$title]['icon'] === '' && $title !== '') {
-      $groups[$title]['icon'] = (string) ($fact['icon'] ?? '');
-    }
-
+    $groups[$title]['icon'] = $groups[$title]['icon'] ?: (string) ($fact['icon'] ?? '');
     $groups[$title]['items'][] = [
       'name' => (string) ($fact['name'] ?? $fact['label']),
       'value' => (string) $fact['value'],
@@ -462,17 +496,10 @@ function bsi_hotel_view_distance_groups(array $facts): array
     ];
   }
 
-  foreach ($groups as $title => $group) {
-    // В группе мест — от ближнего к дальнему; общую группу не трогаем, там порядок задан.
-    if ($title !== '') {
-      usort($groups[$title]['items'], static fn(array $a, array $b) => $a['meters'] <=> $b['meters']);
-    }
+  foreach ($groups as &$group) {
+    usort($group['items'], static fn(array $a, array $b) => $a['meters'] <=> $b['meters']);
   }
-
-  // Общая группа без заголовка — первой.
-  if (isset($groups[''])) {
-    $groups = ['' => $groups['']] + $groups;
-  }
+  unset($group);
 
   return array_values($groups);
 }
@@ -519,7 +546,7 @@ function bsi_hotel_view_api_rooms(array $hotel): array
         ? (string) ($room['view']['name'] ?? '')
         : (string) ($room['view'] ?? ''),
       'photos' => $photos,
-      'amenities' => bsi_hotel_view_api_room_amenities($room),
+      'amenity_groups' => bsi_hotel_view_api_amenity_groups($room),
       'meals' => bsi_hotel_view_api_room_meals($room),
       'availability' => bsi_hotel_view_api_availability($room),
       'price_from' => bsi_hotel_view_price_value($room['price_from'] ?? null),
@@ -532,27 +559,30 @@ function bsi_hotel_view_api_rooms(array $hotel): array
 }
 
 /**
- * Удобства номера: имя и иконка. Хаб отдаёт их той же формой, что у отеля,
- * но группы номеру не нужны — их всего несколько строк.
+ * Удобства отеля или номера по категориям хаба (`amenity_groups`). Состав,
+ * названия и порядок задают в админке хаба — берём как пришло. Иконка стоит
+ * у категории, у самих удобств её чаще нет.
+ *
+ * @return array<int, array{name: string, icon: string, items: string[]}>
  */
-function bsi_hotel_view_api_room_amenities(array $room): array
+function bsi_hotel_view_api_amenity_groups(array $source): array
 {
-  $amenities = [];
+  $groups = [];
 
-  foreach ((array) ($room['amenities'] ?? []) as $amenity) {
-    $name = (string) ($amenity['name'] ?? '');
-    if ($name === '') {
-      continue;
+  foreach ((array) ($source['amenity_groups'] ?? []) as $group) {
+    $names = array_map(static fn($item): string => trim((string) ($item['name'] ?? '')), (array) ($group['items'] ?? []));
+    $names = array_values(array_filter($names, static fn(string $name): bool => $name !== ''));
+
+    if ($names) {
+      $groups[] = [
+        'name' => trim((string) ($group['name'] ?? '')),
+        'icon' => (string) ($group['icon'] ?? ''),
+        'items' => $names,
+      ];
     }
-
-    $amenities[] = [
-      'name' => $name,
-      'icon' => (string) ($amenity['icon'] ?? ''),
-      'popular' => !empty($amenity['is_popular']),
-    ];
   }
 
-  return $amenities;
+  return $groups;
 }
 
 /**
@@ -854,19 +884,6 @@ function bsi_hotel_view_price(array $price): string
 }
 
 /**
- * Та же цена в валюте контракта — мелко рядом с рублями. Рублей нет — пусто:
- * валюта тогда уже стоит на месте основной цены.
- */
-function bsi_hotel_view_price_original(array $price): string
-{
-  if ((float) ($price['amount_rub'] ?? 0) <= 0 || $price['currency'] === 'RUB') {
-    return '';
-  }
-
-  return bsi_hotels_api_format_price(['amount' => $price['amount'], 'currency' => $price['currency']]);
-}
-
-/**
  * Подпись подтверждения брони.
  *
  * Отмечаем только `instant` — когда оператор подтверждает бронь сразу. `request`
@@ -1045,7 +1062,7 @@ function bsi_hotel_view_nav(array $view): array
     $nav[] = ['id' => 'hotel-files', 'label' => 'Материалы'];
   }
 
-  if ($view['amenities']) {
+  if ($view['amenity_groups']) {
     $nav[] = ['id' => 'hotel-amenities', 'label' => 'Удобства'];
   }
 
@@ -1067,7 +1084,7 @@ function bsi_hotel_view_nav(array $view): array
 }
 
 /**
- * Данные панели подбора: даты из календарей номеров и варианты питания.
+ * Данные панели подбора: даты из календарей номеров.
  *
  * Даты — это дни, на которые хаб уже знает цену. Остальные дни витрина тоже
  * даёт выбрать: там цену считает `/quote`, поэтому «нет в списке» не значит
@@ -1076,26 +1093,20 @@ function bsi_hotel_view_nav(array $view): array
 function bsi_hotel_view_offer_filters(array $rooms): array
 {
   $dates = [];
-  $meals = [];
 
   foreach ($rooms as $room) {
     foreach ($room['availability']['days'] as $day) {
       $dates[$day['date']] = true;
     }
-
-    foreach ($room['meals'] as $meal) {
-      $meals[$meal['code']] = $meal['label'];
-    }
   }
 
   $dates = array_keys($dates);
   sort($dates);
-  asort($meals);
 
   /* Длительности, на которые хаб точно посчитает цену сам: от трёх ночей он
      складывает свои ставки, короче — спрашивает поставщика и может ответить
      отказом. Полный список всё равно предлагаем: отказ виден сразу. */
-  return ['dates' => $dates, 'nights' => [1, 2, 3, 4, 5, 7, 10, 14], 'meals' => $meals];
+  return ['dates' => $dates, 'nights' => [1, 2, 3, 4, 5, 7, 10, 14]];
 }
 
 /**
@@ -1120,6 +1131,9 @@ function bsi_hotel_view_from_post(int $post_id): array
   $view['place'] = bsi_hotel_view_unique_place(bsi_hotel_view_post_place($post_id));
   $view['photos'] = bsi_hotel_view_post_photos($post_id);
   $view['amenities'] = bsi_hotel_view_post_amenities($post_id);
+  if ($view['amenities']) {
+    $view['amenity_groups'] = [['name' => '', 'icon' => '', 'items' => array_column($view['amenities'], 'name')]];
+  }
   $view['facts'] = bsi_hotel_view_post_facts($post_id);
   $view['sections'] = bsi_hotel_view_post_sections($post_id);
   $view['files'] = bsi_hotel_view_post_files($post_id);
@@ -1254,37 +1268,11 @@ function bsi_hotel_view_post_amenities(int $post_id): array
     $amenities[] = [
       'name' => $term->name,
       'icon' => is_array($icon) && !empty($icon['url']) ? $icon['url'] : '',
-      'group' => '',
       'popular' => false,
     ];
   }
 
   return $amenities;
-}
-
-/**
- * Удобства по группам хаба («Пляж и бассейн», «Для детей»…). Без группы — в конец
- * под общим заголовком, чтобы список не рассыпался.
- *
- * @return array<string, array> группа => удобства
- */
-function bsi_hotel_view_amenity_groups(array $amenities): array
-{
-  $groups = [];
-
-  foreach ($amenities as $amenity) {
-    $group = trim((string) ($amenity['group'] ?? ''));
-    $groups[$group][] = $amenity;
-  }
-
-  // Безымянная группа всегда последняя.
-  if (isset($groups[''])) {
-    $rest = $groups[''];
-    unset($groups['']);
-    $groups[''] = $rest;
-  }
-
-  return $groups;
 }
 
 /**
@@ -1523,7 +1511,7 @@ function bsi_hotel_view_post_rooms(int $post_id): array
       'max_total' => (int) ($room['guests'] ?? 0),
       'view' => '',
       'photos' => $photos,
-      'amenities' => [],
+      'amenity_groups' => [],
       'meals' => [],
       'availability' => ['days' => [], 'from' => '', 'to' => '', 'min' => null],
       'price_from' => $price,

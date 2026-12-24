@@ -68,6 +68,41 @@
 .ui-choice--on-gray:not(.is-active) {
   background: $bg-color;
 }
+
+/**
+ * Плашка выбранного фильтра на сером фоне: клик снимает этот выбор.
+ *   <button type="button" class="ui-chip">Завтраки <svg class="ui-chip__icon">…</svg></button>
+ */
+.ui-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 36px;
+  padding: 8px 12px;
+  border: 0;
+  border-radius: $radius-sm;
+  background: $bg-color;
+  font-family: inherit;
+  font-size: 14px;
+  line-height: 120%;
+  text-align: left;
+  color: $text-black;
+  cursor: pointer;
+  transition: $trans-text;
+}
+
+button.ui-chip:hover {
+  background: $gray-light;
+}
+
+span.ui-chip {
+  cursor: default;
+}
+
+.ui-chip__icon {
+  flex-shrink: 0;
+}
+
 /**
  * Выбор варианта — крупная карточка с галочкой (формат поездки и т. п.),
  * когда вариантов 2–3 и рядом нужна цена. Галочка — системный квадрат чекбокса
@@ -239,6 +274,11 @@
   @media (max-width: 768px) {
     height: 44px;
   }
+}
+
+/* Прямо на сером фоне страницы. */
+.ui-segment--on-gray {
+  background: $bg-color;
 }
 
 .ui-segment__item {

@@ -15,26 +15,65 @@ declare(strict_types=1);
  */
 
 /**
- * Гости и перелёт из запроса, в пределах хаба: взрослых 1–6, детей 0–4.
+ * Гости и перелёт из запроса: взрослых 1–6, до трёх детей с возрастом 0–15.
  *
- * @return array{adults: int, children: int, flight: bool}
+ * Дети без возраста или с неверным возрастом — ошибка, а не запрос: хаб смешал
+ * бы тарифы всех возрастов и отдал правдоподобную, но чужую цену.
+ *
+ * @return array{adults: int, ages: int[], flight: bool, town: string}|null null — гости заданы неверно
  */
-function bsi_hotels_api_request_party(): array
+function bsi_hotels_api_request_party(): ?array
 {
+  $ages = [];
+  $raw = sanitize_text_field(wp_unslash((string) ($_POST['child_ages'] ?? '')));
+
+  if ($raw !== '') {
+    foreach (explode(',', $raw) as $age) {
+      if (!preg_match('~^\d{1,2}$~', $age) || (int) $age > 15) {
+        return null;
+      }
+      $ages[] = (int) $age;
+    }
+  }
+
+  $children = absint($_POST['children'] ?? 0);
+  if (count($ages) > 3 || ($children && $children !== count($ages))) {
+    return null;
+  }
+
+  $town = sanitize_text_field(wp_unslash((string) ($_POST['flight_from'] ?? '')));
+  if ($town === '') {
+    $town = 'moscow';
+  }
+  if (!preg_match('~^[a-z][a-z-]{1,39}$~', $town)) {
+    return null;
+  }
+
   return [
     'adults' => min(6, max(1, absint($_POST['adults'] ?? 2))),
-    'children' => min(4, absint($_POST['children'] ?? 0)),
+    'ages' => $ages,
     'flight' => !empty($_POST['flight']),
+    'town' => $town,
   ];
 }
 
-/** Те же гости и перелёт параметрами `/search`. Вылет всегда из Москвы. */
+/** Те же гости, перелёт и город вылета параметрами `/search`. */
 function bsi_hotels_api_party_params(array $party): array
 {
-  return [
-    'adults' => $party['adults'],
-    'children' => $party['children'],
-  ] + ($party['flight'] ? ['flight_from' => 'moscow'] : []);
+  return ['adults' => $party['adults']]
+    + ($party['ages'] ? ['child_ages' => implode(',', $party['ages'])] : [])
+    + ($party['flight'] ? ['flight_from' => $party['town']] : []);
+}
+
+/**
+ * Ответ витрине на сбой хаба. 400 — ошибка сайта, а не хаба: пишем в лог
+ * и повторить не предлагаем.
+ */
+function bsi_hotels_api_send_failure(HotelsApiException $e, string $message = 'Не удалось получить цены'): void
+{
+  $rejected = $e->getCode() === 400;
+  error_log('BSIHOTELS: ' . ($rejected ? 'хаб отверг запрос: ' : 'хаб не ответил: ') . $e->getMessage());
+  wp_send_json_error(['message' => $message, 'retry' => !$rejected], $rejected ? 400 : 502);
 }
 
 /** Строка расчёта или поиска хаба → тариф для витрины. */
@@ -55,15 +94,20 @@ function bsi_hotels_api_offer_row(array $row): array
     'mealLabel' => bsi_hotel_view_meal_label((string) ($row['meal']['code'] ?? '')),
     'placementLabel' => bsi_hotel_view_placement_label((string) ($row['placement'] ?? '')),
     'price' => bsi_hotel_view_price($price),
-    'priceOriginal' => bsi_hotel_view_price_original($price),
     'priceValue' => $price['amount_rub'] ?: $price['amount'],
     /* Подтверждение считается по самой неуверенной ночи заезда: одна ночь
        под запрос — всё проживание под запрос. */
     'confirmation' => $confirmation,
     'confirmationLabel' => bsi_hotel_view_confirmation_label($confirmation),
-    /* С перелётом: рейс, своя ссылка брони и ночи в отеле, если часть в дороге. */
+    /* Рейс (только с перелётом) и ссылка на этот вариант у оператора. */
     'flight' => (string) ($row['flight']['name'] ?? ''),
     'booking' => esc_url_raw((string) ($row['booking_url'] ?? ''), ['https', 'http']),
+    /* false — стоп-продажа: строка стоит в конце с пометкой, выбрать её нельзя. */
+    'available' => !empty($row['available']),
+    /* Даты проживания: с перелётом заселение бывает на день позже вылета. */
+    'stayFrom' => (string) ($row['hotel_stay']['check_in'] ?? ''),
+    'stayTo' => (string) ($row['hotel_stay']['check_out'] ?? ''),
+    'stayNights' => $stay,
     'stayLabel' => $stay > 0 && $stay < $nights ? 'в отеле ' . str_replace(' ', "\u{00A0}", bsi_hotel_view_nights_label($stay)) : '',
   ];
 }
@@ -87,58 +131,24 @@ function bsi_hotels_api_quote_ajax(): void
      Фильтр стоит до bsi_hotels_api(): таймаут читается в конструкторе клиента,
      а клиент живёт один на запрос — поставленный после него фильтр опоздал бы. */
   $party = bsi_hotels_api_request_party();
-  add_filter('bsi_hotels_api_timeout', static fn() => $party['flight'] ? 40 : 20);
+  if (!$party) {
+    wp_send_json_error(['message' => 'Укажите возраст детей', 'retry' => false], 400);
+  }
+  add_filter('bsi_hotels_api_timeout', static fn() => 40);
 
   $client = bsi_hotels_api();
   if (!$client) {
     wp_send_json_error(['message' => 'Хаб отелей не настроен'], 503);
   }
 
-  /* `/quote` считает только двоих взрослых и без перелёта. Всё остальное —
-     через `/search` на одну дату и одну длительность. */
-  if ($party['flight'] || $party['adults'] !== 2 || $party['children'] > 0) {
-    bsi_hotels_api_quote_by_search($client, $hotel_id, $check_in, $nights, $party);
-  }
-
-  try {
-    $quote = $client->quote($hotel_id, $check_in, $nights);
-  } catch (HotelsApiException $e) {
-    // 501 — у поставщика нет тарифов на такую длительность, это не сбой.
-    $code = $e->getCode() === 501 ? 200 : 502;
-
-    wp_send_json_error([
-      'message' => $e->getCode() === 501
-        ? 'На такую длительность тарифов нет'
-        : 'Не удалось получить цены',
-    ], $code);
-  }
-
-  $rooms = [];
-  foreach ((array) ($quote['quotes'] ?? []) as $row) {
-    // Неполный расчёт значит «на часть ночей цены нет» — показывать нечего.
-    if (empty($row['complete']) || empty($row['available'])) {
-      continue;
-    }
-
-    $rooms[] = bsi_hotels_api_offer_row($row);
-  }
-
-  usort($rooms, static fn(array $a, array $b) => $a['priceValue'] <=> $b['priceValue']);
-
-  wp_send_json_success([
-    'quotes' => $rooms,
-    'nights' => (int) ($quote['nights'] ?? $nights),
-    'checkIn' => (string) ($quote['check_in'] ?? $check_in),
-    'booking' => (string) ($quote['booking']['url'] ?? ''),
-    'pricedBy' => (string) ($quote['priced_by'] ?? ''),
-    /* true — хаб ходил к оператору, false — ответил из своего кеша.
-       На экран не идёт, нужно для логов и замеров. */
-    'refreshed' => !empty($quote['refreshed']),
-  ]);
+  bsi_hotels_api_quote_by_search($client, $hotel_id, $check_in, $nights, $party);
 }
 
 /**
- * Расчёт заезда через поиск: другой состав гостей или перелёт.
+ * Расчёт заезда через `/search` на одну дату и одну длительность.
+ *
+ * `/quote` складывает ночные ставки и расходится с ценой оператора на странице
+ * брони. Ссылка брони у каждого варианта своя, готовой строкой: её не дописываем.
  */
 function bsi_hotels_api_quote_by_search(HotelsApiClient $client, int $hotel_id, string $check_in, int $nights, array $party): void
 {
@@ -148,34 +158,18 @@ function bsi_hotels_api_quote_by_search(HotelsApiClient $client, int $hotel_id, 
       'nights_from' => $nights,
     ] + bsi_hotels_api_party_params($party));
   } catch (HotelsApiException $e) {
-    wp_send_json_error(['message' => 'Не удалось получить цены'], 502);
+    bsi_hotels_api_send_failure($e);
   }
 
-  // Стоп-продажу не показываем: забронировать её нельзя.
-  $offers = array_filter($search['offers'], static fn($row): bool => !empty($row['available']));
-  $rooms = array_values(array_map('bsi_hotels_api_offer_row', $offers));
-  usort($rooms, static fn(array $a, array $b) => $a['priceValue'] <=> $b['priceValue']);
-
-  /* Без перелёта своей ссылки у варианта нет: берём ссылку расчёта и меняем
-     в ней состав гостей, иначе оператор откроет цену на двоих. */
-  $booking = '';
-  if (!$party['flight'] && $rooms) {
-    try {
-      $url = (string) ($client->quote($hotel_id, $check_in, $nights)['booking']['url'] ?? '');
-      $booking = $url === '' ? '' : add_query_arg(['ADULT' => $party['adults'], 'CHILD' => $party['children']], $url);
-    } catch (HotelsApiException $e) {
-      $booking = '';
-    }
-  }
+  $rooms = array_map('bsi_hotels_api_offer_row', $search['offers']);
+  usort($rooms, static fn(array $a, array $b) => [!$a['available'], $a['priceValue']] <=> [!$b['available'], $b['priceValue']]);
 
   wp_send_json_success([
     'quotes' => $rooms,
     'nights' => $nights,
     'checkIn' => $check_in,
-    'booking' => $booking,
     'flightsAvailable' => $search['flights_available'],
     'soldFromNights' => $search['sold_from_nights'],
-    'soldOut' => !$rooms && (bool) $search['offers'],
     'refreshed' => $search['refreshed'],
   ]);
 }

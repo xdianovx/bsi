@@ -96,8 +96,6 @@ $excerpt = trim(wp_strip_all_tags((string) $view['excerpt']));
               <li class="hp-tag">
                 <?php if (!empty($amenity['icon'])): ?>
                   <img class="hp-tag__icon" src="<?= esc_url($amenity['icon']); ?>" alt="" loading="lazy">
-                <?php else: ?>
-                  <svg class="hp-tag__icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg>
                 <?php endif; ?>
                 <?= esc_html($amenity['name']); ?>
               </li>
@@ -130,7 +128,11 @@ $excerpt = trim(wp_strip_all_tags((string) $view['excerpt']));
             </div>
           <?php endif; ?>
 
-          <?php if ($view['booking']): ?>
+          <?php /* Есть цены на даты — ведём к выбору номера: в ссылке отеля нет
+                   ни дат, ни гостей, у оператора она открывает пустой поиск. */ ?>
+          <?php if ($view['rooms'] && bsi_hotel_view_offer_filters($view['rooms'])['dates']): ?>
+            <a class="btn btn-accent hp-head__cta" href="#hotel-rooms">Забронировать</a>
+          <?php elseif ($view['booking']): ?>
             <?php /* Одна ссылка (хаб, или в WP заполнено одно поле) — просто
                      «Забронировать». Две (WP: тур с перелётом + отель без
                      перелёта) — текст кнопки из label, иначе кнопки одинаковые. */ ?>

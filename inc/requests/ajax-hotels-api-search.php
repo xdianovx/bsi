@@ -52,7 +52,10 @@ function bsi_hotels_api_search_ajax(): void
      Фильтр стоит до bsi_hotels_api(): таймаут читается в конструкторе клиента,
      а клиент живёт один на запрос — поставленный после него фильтр опоздал бы. */
   $party = bsi_hotels_api_request_party();
-  add_filter('bsi_hotels_api_timeout', static fn() => $party['flight'] ? 40 : 20);
+  if (!$party) {
+    wp_send_json_error(['message' => 'Укажите возраст детей', 'retry' => false], 400);
+  }
+  add_filter('bsi_hotels_api_timeout', static fn() => 40);
 
   $client = bsi_hotels_api();
   if (!$client) {
@@ -67,30 +70,15 @@ function bsi_hotels_api_search_ajax(): void
       'nights_to' => $nights,
     ] + bsi_hotels_api_party_params($party));
   } catch (HotelsApiException $e) {
-    wp_send_json_error([
-      'message' => $e->getCode() === 404
-        ? 'Отеля нет у поставщика'
-        : 'Не удалось получить цены',
-    ], 502);
+    bsi_hotels_api_send_failure($e, $e->getCode() === 404 ? 'Отеля нет у поставщика' : 'Не удалось получить цены');
   }
 
-  /* Календарю нужна одна строка на день: сумма за весь заезд и признак
-     мгновенного подтверждения. Дней без предложений в ответе хаба нет —
-     их календарь и гасит. */
-  $days = [];
-  foreach ($search['calendar'] as $day) {
-    $check_in = (string) ($day['check_in'] ?? '');
-    $price = bsi_hotel_view_price_value($day['price_from'] ?? null);
-
-    if ($check_in === '' || !$price) {
-      continue;
-    }
-
-    $days[$check_in] = [
-      'price' => bsi_hotel_view_price($price),
-      'instant' => bsi_hotel_view_price_value($day['instant_price_from'] ?? null) !== null,
-    ];
-  }
+  /* Браузеру нужны только дни, на которые есть места: весь ответ хаба
+     за месяц весит сотни килобайт. */
+  $days = array_values(array_filter(array_map(
+    static fn(array $day): string => (string) ($day['check_in'] ?? ''),
+    $search['calendar']
+  )));
 
   wp_send_json_success([
     'days' => $days,

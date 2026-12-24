@@ -38,13 +38,13 @@ if (!empty($hotel['adults_only'])) {
    отель без удобств, поэтому строка появляется, только когда они пришли. */
 $amenities = is_array($hotel['amenities'] ?? null) ? $hotel['amenities'] : [];
 usort($amenities, static fn($a, $b) => (int) !empty($b['is_popular']) <=> (int) !empty($a['is_popular']));
-$more = max(0, count($amenities) - 8);
+$more = max(0, count($amenities) - 4);
 $amenities = array_map(
   static fn(array $a) => [
     'name' => (string) ($a['name'] ?? ''),
-    'icon' => (string) ($a['icon'] ?? ''),
+    'icon' => bsi_hotels_api_amenity_icon($a),
   ],
-  array_slice($amenities, 0, 8)
+  array_slice($amenities, 0, 4)
 );
 $amenities = array_values(array_filter($amenities, static fn($a) => $a['name'] !== ''));
 
@@ -118,15 +118,14 @@ $prices_updating = ($hotel['prices_status'] ?? '') === 'updating';
           <li class="api-row__fact"><?= esc_html($fact); ?></li>
         <?php endforeach; ?>
 
-        <?php /* Удобства — одними иконками: подписи занимали две строки, а
-                 название нужно редко и приходит подсказкой при наведении. */ ?>
+        <?php /* Своей иконки у большинства удобств нет, стоит иконка категории —
+                 без названия её не понять. */ ?>
         <?php foreach ($amenities as $amenity): ?>
-          <li class="api-row__amenity" title="<?= esc_attr($amenity['name']); ?>">
-            <?php if ($amenity['icon']): ?>
-              <img src="<?= esc_url($amenity['icon']); ?>" alt="<?= esc_attr($amenity['name']); ?>" loading="lazy" decoding="async">
-            <?php else: ?>
-              <?= esc_html($amenity['name']); ?>
+          <li class="api-row__amenity">
+            <?php if ($amenity['icon'] !== ''): ?>
+              <img src="<?= esc_url($amenity['icon']); ?>" alt="" loading="lazy" decoding="async">
             <?php endif; ?>
+            <?= esc_html($amenity['name']); ?>
           </li>
         <?php endforeach; ?>
 

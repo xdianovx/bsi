@@ -33,18 +33,11 @@ const showErrors = (form, errors) => {
 
 const text = (root, selector) => root?.querySelector(selector)?.textContent.trim() || "";
 
-/** Номер, питание, даты и цена по кнопке номера. Питание и цену берём, только если тариф один. */
+/** Номер, питание, даты и цена по кнопке номера. Питание и цена — выбранного тарифа. */
 const readRoom = (button) => {
   const room = button.closest(".hp-room");
-  const offers = room ? [...room.querySelectorAll(".hp-offer")] : [];
-  const offer = offers.length === 1 ? offers[0] : null;
-
-  const dateSelect = document.querySelector(".js-hotel-date");
-  const date = dateSelect ? dateSelect.options[dateSelect.selectedIndex]?.textContent.trim() : "";
-  /* Подпись у цены — либо «за ночь» (номера из админки), либо «7 ночей» (тарифы хаба). */
-  const per = text(offer, ".hp-offer__price span");
-  const perNight = per.startsWith("за ");
-  const price = text(offer, ".hp-offer__price b");
+  const offer = room?.querySelector(".hp-offer.is-active");
+  const price = text(offer, ".hp-offer__price");
 
   /* «Размещение в номере» — заглушка тарифа без питания, в заявке она ничего не говорит. */
   const meal = text(offer, ".hp-offer__meal");
@@ -52,8 +45,15 @@ const readRoom = (button) => {
   return {
     room: text(room, ".hp-room__title"),
     meal: meal === "Размещение в номере" ? "" : meal,
-    dates: [date, perNight ? "" : per].filter(Boolean).join(", "),
-    price: price && perNight ? `${price} ${per}` : price,
+    // Из фильтра: «15 – 22 февраля, 7 ночей, 2 взрослых, с перелётом».
+    dates: [
+      text(document, ".js-hotel-dates-value"),
+      text(document, ".js-hotel-nights"),
+      text(document, ".js-hotel-guests-label"),
+      text(document, ".js-hotel-flight.is-active").toLowerCase(),
+      document.querySelector(".js-hotel-town-field:not([hidden])") ? `вылет: ${text(document, ".js-hotel-town-label")}` : "",
+    ].filter(Boolean).join(", "),
+    price: price ? [price, text(room, ".js-room-when")].filter(Boolean).join(". ") : "",
   };
 };
 

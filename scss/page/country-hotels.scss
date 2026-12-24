@@ -863,6 +863,35 @@ body.is-hotels-map-open {
   }
 }
 
+/* Категория удобств: заголовок сверху, галочки под ним. */
+.hotels-filters__more--category {
+  summary {
+    order: 0;
+    gap: 8px;
+    min-height: 24px;
+    color: $text-black;
+    font-size: 16px;
+    line-height: 120%;
+
+    &::after {
+      flex-shrink: 0;
+      margin-left: auto;
+      margin-right: 4px;
+    }
+  }
+
+  &[open]>summary {
+    padding: 0 0 12px;
+  }
+
+  .hotels-filters__icon {
+    flex-shrink: 0;
+    width: 20px;
+    height: 20px;
+    margin: 0;
+  }
+}
+
 .hotels-filters__group-body {
   display: flex;
   flex-direction: column;
@@ -1227,26 +1256,19 @@ body.is-hotels-map-open {
   color: $text-gray;
 }
 
-/* Удобства без плашки: иконка ведёт строку, подпись рядом. Плашка у каждого
-   удобства превращала строку в пёстрый забор. */
-/* Удобство — одна иконка; что это, подсказывает title при наведении. */
+/* Удобство: иконка и название, без плашки. */
 .api-row__amenity {
   display: inline-flex;
+  gap: 4px;
   align-items: center;
-  font-size: 13px;
+  font-size: 14px;
   color: $text-gray;
-  cursor: help;
 
   img {
-    width: 18px;
-    height: 18px;
+    width: 16px;
+    height: 16px;
     object-fit: contain;
     opacity: 0.6;
-    transition: $trans-text;
-  }
-
-  &:hover img {
-    opacity: 1;
   }
 }
 

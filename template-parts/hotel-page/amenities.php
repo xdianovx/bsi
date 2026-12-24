@@ -1,61 +1,69 @@
 <?php
 
 /**
- * Удобства отеля по группам хаба. В каждой группе видно первые $limit позиций,
- * остальные раскрывает и сворачивает кнопка группы (js/modules/hotel-offers.js,
- * initHotelGroups). В заголовке группы — сколько в ней всего.
+ * Удобства отеля: белые плитки по категориям хаба прямо на сером фоне. В плитке
+ * иконка, название и удобства одной строкой через запятую. Видно первые $limit,
+ * остальные раскрывает кнопка (js/modules/hotel-offers.js, initHotelGroups).
+ * Категория одна — без заголовка плитки.
  *
  * @var array $args ['view' => view-модель]
  */
 
-$view = $args['view'] ?? [];
-$amenities = $view['amenities'] ?? [];
+$groups = $args['view']['amenity_groups'] ?? [];
 
-if (!$amenities) {
+if (!$groups) {
   return;
 }
 
-$limit = 5;
-$groups = bsi_hotel_view_amenity_groups($amenities);
 $single = count($groups) === 1;
+$limit = 8;
+
+// Четыре плитки в ряду. Ряд неполный — самая большая категория занимает два места.
+$sizes = array_map(static fn(array $group): int => count($group['items']), $groups);
+$wide = !$single && count($groups) % 4 !== 0 ? array_search(max($sizes), $sizes, true) : null;
+
+// Внутри строки — со строчной: «Wi-Fi, парковка, лифт». «Wi-Fi» и «СПА» не трогаем.
+$lower = static fn(string $name): string => preg_match('/^[А-ЯЁ][а-яё]/u', $name)
+  ? mb_strtolower(mb_substr($name, 0, 1)) . mb_substr($name, 1)
+  : $name;
 ?>
 
 <section class="hp-section hp-amenities" id="hotel-amenities">
-  <div class="container hp-container">
-    <div class="hp-card hp-section__card">
-    <h2 class="hp-section__title">Удобства</h2>
+  <div class="container hp-container hp-tiles">
+    <h2 class="hp-section__title hp-tiles__title">Удобства</h2>
 
-    <div class="hp-amenities__groups<?= $single ? ' hp-amenities__groups--single' : ''; ?>">
-      <?php foreach ($groups as $group => $items):
-        $items = array_values($items);
-        // Ради одного пункта кнопку не показываем — выводим его сразу.
-        $rest = count($items) > $limit + 1 ? count($items) - $limit : 0; ?>
-        <div class="hp-amenities__group js-hotel-group">
-          <?php if ($group !== ''): ?>
-            <h3 class="hp-amenities__group-title"><?= esc_html($group); ?> (<?= count($items); ?>)</h3>
+    <div class="hp-tiles__list">
+      <?php foreach ($groups as $key => $group):
+        // Ради одного удобства кнопку не показываем — выводим его сразу.
+        $count = count($group['items']);
+        $rest = $count > $limit + 1 ? $count - $limit : 0; ?>
+        <div class="hp-tile<?= $key === $wide ? ' hp-tile--wide' : ''; ?> js-hotel-group">
+          <?php if (!$single && $group['name'] !== ''): ?>
+            <h3 class="hp-tile__title">
+              <?php if ($group['icon'] !== ''): ?>
+                <img class="hp-tile__icon" src="<?= esc_url($group['icon']); ?>" alt="" width="20" height="20" loading="lazy">
+              <?php endif; ?>
+              <?= esc_html($group['name']); ?>
+            </h3>
           <?php endif; ?>
 
-          <ul class="hp-amenities__list<?= $single ? ' hp-amenities__list--columns' : ''; ?> js-hotel-group-list">
-            <?php foreach ($items as $i => $amenity):
-              $hidden = $rest && $i >= $limit; ?>
-              <li class="hp-amenities__item<?= $hidden ? ' is-hidden' : ''; ?>">
-                <?php if (!empty($amenity['icon'])): ?>
-                  <img class="hp-amenities__icon" src="<?= esc_url($amenity['icon']); ?>" alt="" loading="lazy">
-                <?php else: ?>
-                  <svg class="hp-amenities__icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg>
-                <?php endif; ?>
-                <?= esc_html($amenity['name']); ?>
-              </li>
-            <?php endforeach; ?>
-          </ul>
+          <?php /* Без пробелов между пунктами: запятую ставит CSS, пробел встал бы перед ней. */ ?>
+          <ul class="hp-amenities__list js-hotel-group-list"><?php
+            foreach ($group['items'] as $i => $name) {
+              printf(
+                '<li class="hp-amenities__item%s">%s</li>',
+                $rest && $i >= $limit ? ' is-hidden' : '',
+                esc_html($i ? $lower($name) : $name)
+              );
+            }
+          ?></ul>
 
           <?php if ($rest): ?>
             <button class="btn-expand hp-group-toggle js-hotel-group-toggle" type="button"
-                    data-more="Показать все (<?= $rest; ?>)" data-less="Свернуть">Показать все (<?= $rest; ?>)</button>
+                    data-more="Ещё <?= $rest; ?>" data-less="Свернуть">Ещё <?= $rest; ?></button>
           <?php endif; ?>
         </div>
       <?php endforeach; ?>
     </div>
-  </div>
   </div>
 </section>

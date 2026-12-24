@@ -29,12 +29,11 @@ class HotelsApiClient
   private const CACHE_LIST = 0;
   private const CACHE_HOTEL = 0;
 
-  /**
-   * Справочники (страны, города, удобства, виды объектов) кешируем: они
-   * меняются редко, а /v1/amenities хаб считает 3-4 секунды на каждый запрос.
-   * Без кеша это 2 секунды таймаута на каждой странице каталога.
-   */
+  /** Справочник видов объектов меняется редко. */
   private const CACHE_DICT = 6 * HOUR_IN_SECONDS;
+
+  /** Удобства и их категории правят в админке хаба: правка видна на сайте за 10 минут. */
+  private const CACHE_AMENITIES = 10 * MINUTE_IN_SECONDS;
 
   /**
    * Страны и города — тоже справочник, но их состав меняют менеджеры:
@@ -205,11 +204,11 @@ class HotelsApiClient
     return is_array($data['items'] ?? null) ? $data['items'] : [];
   }
 
-  /** Справочник удобств: слаг, иконка, группа, область применения. */
-  public function amenities(): array
+  /** Удобства отеля по категориям: название и иконка категории, внутри слаги для фильтра. */
+  public function amenityGroups(): array
   {
-    $data = $this->get('/v1/amenities', [], self::CACHE_DICT, self::TIMEOUT_DICT);
-    return is_array($data['items'] ?? null) ? $data['items'] : [];
+    $data = $this->get('/v1/amenities', ['scope' => 'hotel'], self::CACHE_AMENITIES, self::TIMEOUT_DICT);
+    return is_array($data['groups'] ?? null) ? $data['groups'] : [];
   }
 
   /** Справочник видов объектов: апарт-отель, вилла, курортный отель. */

@@ -108,7 +108,7 @@ function bsi_hotels_api_catalog_filters(?array $source = null): array
 
   return [
     'stars' => array_values($stars),
-    'amenities' => array_values($amenities),
+    'amenities' => $amenities ? bsi_hotels_api_known_amenities(array_values($amenities), bsi_hotels_api_amenity_groups()) : [],
     'type' => array_values($types),
     'beach_line' => isset(bsi_hotels_api_beach_options()[$beach]) ? $beach : 0,
     'flags' => $flags,
@@ -199,11 +199,19 @@ function bsi_hotels_api_filters_active(array $filters): bool
   return (bool) bsi_hotels_api_filters_to_query(array_merge($filters, ['sort' => 'name-asc']));
 }
 
+/** Иконка удобства: своя, иначе — категории; нет обеих — пусто. */
+function bsi_hotels_api_amenity_icon(array $amenity): string
+{
+  $group = $amenity['group'] ?? null;
+
+  return (string) (($amenity['icon'] ?? '') ?: (is_array($group) ? ($group['icon'] ?? '') : ''));
+}
+
 /**
- * Удобства хаба для панели фильтров: только те, что относятся к отелю,
- * разложенные по группам.
+ * Категории удобств для панели фильтров. Удобства без отелей и без слага
+ * пропускаем: по ним ничего не найти.
  *
- * @return array<string, array> группа => удобства
+ * @return array<int, array{name: string, slug: string, icon: string, items: array}>
  */
 function bsi_hotels_api_amenity_groups(): array
 {
@@ -212,36 +220,60 @@ function bsi_hotels_api_amenity_groups(): array
     return $groups;
   }
 
-  $groups = [];
   $client = bsi_hotels_api();
 
-  if (!$client) {
-    return $groups;
-  }
-
   try {
-    foreach ($client->amenities() as $amenity) {
-      // scope room — удобства номера, отель по ним не фильтруется.
-      if (($amenity['scope'] ?? 'hotel') !== 'hotel' || empty($amenity['slug'])) {
-        continue;
-      }
-
-      $group = (string) ($amenity['group'] ?? '');
-      $group = $group !== '' ? $group : 'Прочее';
-
-      $groups[$group][] = [
-        'slug' => (string) $amenity['slug'],
-        'name' => (string) ($amenity['name'] ?? $amenity['slug']),
-        'icon' => (string) ($amenity['icon'] ?? ''),
-        'popular' => !empty($amenity['is_popular']),
-        'hotels' => (int) ($amenity['hotels'] ?? 0),
-      ];
-    }
+    return $groups = $client ? bsi_hotels_api_normalize_amenity_groups($client->amenityGroups()) : [];
   } catch (HotelsApiException $e) {
     return $groups = [];
   }
+}
+
+function bsi_hotels_api_normalize_amenity_groups(array $raw): array
+{
+  $groups = [];
+
+  foreach ($raw as $group) {
+    $items = [];
+
+    foreach ((array) ($group['items'] ?? []) as $amenity) {
+      if (empty($amenity['slug']) || empty($amenity['hotels'])) {
+        continue;
+      }
+
+      $items[] = [
+        'slug' => (string) $amenity['slug'],
+        'name' => (string) ($amenity['name'] ?? $amenity['slug']),
+        'hotels' => (int) $amenity['hotels'],
+      ];
+    }
+
+    if ($items) {
+      $groups[] = [
+        'name' => (string) ($group['name'] ?? ''),
+        'slug' => (string) ($group['slug'] ?? ''),
+        'icon' => (string) ($group['icon'] ?? ''),
+        'items' => $items,
+      ];
+    }
+  }
 
   return $groups;
+}
+
+/**
+ * Слаги из адреса, которые ещё есть в справочнике. Старый слаг в ссылке дал бы
+ * пустой список. Справочник не пришёл — оставляем как есть.
+ */
+function bsi_hotels_api_known_amenities(array $slugs, array $groups): array
+{
+  if (!$slugs || !$groups) {
+    return $slugs;
+  }
+
+  $known = array_column(array_merge(...array_column($groups, 'items')), 'slug');
+
+  return array_values(array_intersect($slugs, $known));
 }
 
 /**

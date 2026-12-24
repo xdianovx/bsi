@@ -678,10 +678,11 @@ $hp-nav-offset: 56px;
   flex-wrap: wrap;
   align-items: baseline;
   gap: 4px 12px;
-  padding: 8px 16px 0;
+  /* С общим gap 8px до фильтра выходит 16px. */
+  padding: 8px 16px;
 
   @media (max-width: 768px) {
-    padding: 8px 12px 0;
+    padding: 8px 12px;
   }
 }
 
@@ -728,23 +729,11 @@ $hp-nav-offset: 56px;
   gap: 8px;
 }
 
-/* Лежит на сером — белая кнопка (.btn-white). */
-.hp-rooms__more {
-  align-self: center;
-
-  &[hidden] {
-    display: none;
-  }
-
-  @media (max-width: 768px) {
-    align-self: stretch;
-  }
-}
-
 /* Пока хаб считает заезд, список приглушён — видно, что цифры сейчас сменятся.
    Общий спиннер `.is-loading` тут не нужен: он встал бы по центру всего списка,
    то есть за экраном. */
-.hp-rooms__list.is-loading {
+.hp-rooms__list.is-loading,
+.hp-rooms__list.is-stale {
   opacity: 0.55;
   pointer-events: none;
   transition: opacity 0.2s ease-in-out;
@@ -755,158 +744,185 @@ $hp-nav-offset: 56px;
   content: none;
 }
 
-/* Нет вариантов или хаб не ответил. */
+/* Нет вариантов или хаб не ответил: текст слева, кнопки справа. */
 .hp-rooms__message {
   display: flex;
-  flex-direction: column;
-  gap: 12px;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 12px;
+  padding: 4px 16px;
+
+  &[hidden] {
+    display: none;
+  }
+
+  @media (max-width: 768px) {
+    padding: 4px 12px;
+  }
+}
+
+.hp-rooms__message-title {
+  font-size: 16px;
+  line-height: 120%;
+}
+
+.hp-rooms__message-text {
+  color: $text-gray;
+  font-size: 14px;
+  line-height: 120%;
 
   &[hidden] {
     display: none;
   }
 }
 
-.hp-rooms__message-title {
-  font-size: 16px;
-  font-weight: 600;
-  line-height: 120%;
-}
-
-.hp-rooms__message-text {
-  margin: 0;
-  color: $text-gray;
-  font-size: 14px;
-  line-height: 140%;
-}
-
-/* ── Фильтр номеров ── */
-
-.hp-search {
+.hp-rooms__message-actions {
   display: flex;
-  flex-direction: column;
-  gap: 12px;
-}
-
-/* Пять полей в один ряд: даты, ночи, гости, питание, перелёт. */
-.hp-search__row {
-  display: flex;
-  align-items: flex-end;
-  gap: 12px;
-
-  @media (max-width: 1100px) {
-    display: grid;
-    grid-template-columns: repeat(6, minmax(0, 1fr));
-  }
-
-  @media (max-width: 768px) {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 8px;
-  }
-}
-
-.hp-search__field {
-  display: flex;
-  flex-direction: column;
+  flex-wrap: wrap;
   gap: 8px;
-  min-width: 0;
-}
 
-/* display: flex сильнее браузерного [hidden], поэтому прячем правилом. */
-.hp-search__field[hidden] {
-  display: none;
-}
-
-.hp-search__field--date {
-  flex: 248 1 0;
-}
-
-.hp-search__field--nights {
-  flex: 0 0 152px;
-}
-
-.hp-search__field--guests {
-  flex: 216 1 0;
-}
-
-.hp-search__field--meal {
-  flex: 256 1 0;
-}
-
-.hp-search__field--flight {
-  flex: 328 1 0;
-}
-
-.hp-search__field--date,
-.hp-search__field--nights,
-.hp-search__field--guests {
-  @media (max-width: 1100px) {
-    grid-column: span 2;
-  }
-
-  @media (max-width: 768px) {
-    grid-column: span 1;
-  }
-}
-
-.hp-search__field--meal,
-.hp-search__field--flight {
-  @media (max-width: 1100px) {
-    grid-column: span 3;
-  }
-}
-
-.hp-search__field--meal {
-  @media (max-width: 768px) {
-    grid-column: span 1;
-  }
-}
-
-.hp-search__field--flight {
-  @media (max-width: 768px) {
-    grid-column: 1 / -1;
-  }
-}
-
-.hp-search__label {
-  font-size: 14px;
-  font-weight: 600;
-  line-height: 120%;
-
-  /* На мобилке подписи внутри полей не нужны: «Заезд» стоит в самом поле. */
-  @media (max-width: 768px) {
+  &[hidden] {
     display: none;
   }
 }
 
-.hp-search__control {
-  position: relative;
-  display: block;
+/* ── Фильтр номеров ── */
+
+/* Лежит прямо на сером фоне: ряд белых полей, под ним плашки выбранного. */
+.hp-search {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
 }
 
-.hp-search__date {
+.hp-search__bar {
+  position: relative;
+  display: flex;
+  gap: 8px;
+
+  @media (max-width: 1100px) {
+    flex-wrap: wrap;
+  }
+}
+
+.hp-search__field {
+  position: relative;
+  flex: 0 0 auto;
+  min-width: 0;
+
+  &[hidden] {
+    display: none;
+  }
+}
+
+/* Уже 1100px — два на два: перелёт и город, ниже даты и гости.
+   На телефоне: перелёт, даты, последним рядом город и гости. */
+.hp-search__flight {
+  flex: 0 0 256px;
+
+  @media (max-width: 1100px) {
+    flex: 1 1 calc(50% - 4px);
+  }
+
+  @media (max-width: 768px) {
+    flex-basis: 100%;
+    height: 48px;
+  }
+}
+
+.hp-search__field--town {
+  width: 224px;
+
+  @media (max-width: 1100px) {
+    flex: 1 1 calc(50% - 4px);
+  }
+
+  @media (max-width: 768px) {
+    order: 1;
+  }
+}
+
+.hp-search__field--date {
+  flex: 1 1 0;
+
+  @media (max-width: 1100px) {
+    flex-basis: calc(50% - 4px);
+  }
+
+  @media (max-width: 768px) {
+    flex-basis: 100%;
+  }
+}
+
+.hp-search__field--guests {
+  width: 288px;
+
+  @media (max-width: 1100px) {
+    flex: 1 1 calc(50% - 4px);
+  }
+
+  /* Панель гостей раскрывается во весь ряд. */
+  @media (max-width: 768px) {
+    position: static;
+    order: 1;
+  }
+}
+
+.hp-search__toggle {
+  display: flex;
+  align-items: center;
+  gap: 8px;
   width: 100%;
   height: 48px;
-  padding: 0 44px 0 16px;
+  padding: 0 16px;
   border: 0;
   border-radius: $radius-sm;
-  background: $bg-gray;
+  background: $bg-color;
   font-family: inherit;
-  font-size: 16px;
   text-align: left;
   color: $text-black;
   cursor: pointer;
-  appearance: none;
 
   @media (max-width: 768px) {
-    height: 44px;
-    padding: 0 36px 0 12px;
-    text-overflow: ellipsis;
+    padding: 0 12px;
+  }
+
+  @media (max-width: 380px) {
+    gap: 4px;
+    padding: 0 10px;
+  }
+}
+
+.hp-search__lead {
+  flex-shrink: 0;
+}
+
+.hp-search__chevron {
+  flex-shrink: 0;
+  margin-left: auto;
+
+  /* В узком поле значение важнее стрелки. */
+  @media (max-width: 1024px) {
+    display: none;
+  }
+}
+
+.hp-search__chosen {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+
+  &[hidden] {
+    display: none;
   }
 }
 
 .hp-search__value {
   display: block;
   overflow: hidden;
+  font-size: 16px;
+  line-height: 120%;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
@@ -914,19 +930,10 @@ $hp-nav-offset: 56px;
 .hp-search__icon {
   position: absolute;
   top: 50%;
-  right: 16px;
+  right: 8px;
   color: $text-black;
   transform: translateY(-50%);
   pointer-events: none;
-  transition: $trans-text;
-
-  @media (max-width: 768px) {
-    right: 10px;
-  }
-}
-
-.hp-search__control:hover .hp-search__icon {
-  color: $red;
 }
 
 /* Панель выпадающего поля — плавающий слой, тень как у календаря. */
@@ -948,14 +955,35 @@ $hp-nav-offset: 56px;
   display: flex;
 }
 
-.hp-search__panel--guests {
-  gap: 16px;
-  width: 320px;
-  padding: 16px;
+/* Городов бывает больше десяти. */
+.hp-search__panel--town {
+  min-width: 240px;
+  max-height: 320px;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
 
-  /* Поле — половина ряда, панель — во весь ряд. */
-  @media (max-width: 768px) {
-    width: calc(200% + 8px);
+.hp-search__panel--town .hp-search__option {
+  flex-shrink: 0;
+}
+
+/* Сетка окна: подписи слева, контролы справа одной ширины — 168px. */
+.hp-search__panel--guests {
+  gap: 8px;
+  padding: 16px 16px 8px;
+}
+
+.hp-search__stepper {
+  width: 168px;
+}
+
+.hp-search__stepper .ui-stepper__btn {
+  width: 44px;
+  height: 44px;
+
+  &:disabled {
+    color: $gray-light;
+    cursor: default;
   }
 }
 
@@ -963,13 +991,121 @@ $hp-nav-offset: 56px;
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 16px;
+  gap: 8px;
   font-size: 16px;
   line-height: 120%;
 }
 
+.hp-search__ages {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+
+  &[hidden] {
+    display: none;
+  }
+}
+
+.hp-search__child {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.hp-search__age {
+  position: relative;
+  flex: 0 0 120px;
+}
+
+.hp-search__age-value {
+  width: 100%;
+  height: 44px;
+  padding: 0 32px 0 12px;
+  border: 0;
+  border-radius: $radius-sm;
+  background: $bg-gray;
+  font-family: inherit;
+  font-size: 16px;
+  text-align: left;
+  white-space: nowrap;
+  color: $text-black;
+  cursor: pointer;
+
+  /* Возраст ещё не выбран: без него цену не спросить. */
+  &.is-empty {
+    color: $red;
+  }
+}
+
+/* Список возраста — плавающий слой, как у «Питания». */
+.hp-search__age-list {
+  position: absolute;
+  top: calc(100% + 4px);
+  left: 0;
+  z-index: 1;
+  display: none;
+  flex-direction: column;
+  width: 100%;
+  max-height: 240px;
+  padding: 4px;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  border-radius: $radius-sm;
+  background: $bg-color;
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.08);
+}
+
+.hp-search__age.is-open .hp-search__age-list {
+  display: flex;
+}
+
+.hp-search__age .hp-search__option {
+  flex-shrink: 0;
+}
+
+.hp-search__child-remove {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: $text-gray;
+  cursor: pointer;
+  transition: $trans-text;
+
+  &:hover {
+    color: $text-black;
+  }
+}
+
+.hp-search__child-add {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  height: 44px;
+  padding: 0;
+  border: 0;
+  background: none;
+  font-family: inherit;
+  font-size: 16px;
+  color: $text-black;
+  cursor: pointer;
+  transition: $trans-text;
+
+  &:hover {
+    color: $text-gray;
+  }
+
+  &[hidden] {
+    display: none;
+  }
+}
+
 .hp-search__guest-value {
-  width: 32px;
+  flex: 1 1 0;
   text-align: center;
 }
 
@@ -997,10 +1133,16 @@ $hp-nav-offset: 56px;
 }
 
 .hp-search__hint {
+  width: 100%;
   margin: 0;
+  padding: 0 16px;
   color: $text-gray;
   font-size: 14px;
   line-height: 140%;
+
+  &.is-error {
+    color: $red;
+  }
 
   &[hidden] {
     display: none;
@@ -1011,64 +1153,24 @@ $hp-nav-offset: 56px;
   background: $bg-gray;
 }
 
-.hp-search__field--nights .hp-search__stepper {
-  display: flex;
-  justify-content: space-between;
-
-  @media (max-width: 768px) {
-    height: 44px;
-  }
-}
-
-.hp-search__field--nights .ui-stepper__btn {
-  @media (max-width: 768px) {
-    width: 40px;
-    height: 44px;
-  }
-}
-
 .hp-search__stepper .ui-stepper__btn:disabled {
   color: $gray-light;
   cursor: default;
 }
 
-.hp-search__nights {
-  width: 32px;
-  padding: 0;
+.hp-search__clear {
+  padding: 8px;
   border: 0;
   background: none;
   font-family: inherit;
-  font-size: 16px;
-  text-align: center;
-  color: $text-black;
-
-  @media (max-width: 768px) {
-    display: none;
-  }
-}
-
-/* На мобилке вместо цифры — «3 ночи»: подписи «Ночей» над полем там нет. */
-.hp-search__nights-label {
-  display: none;
-
-  @media (max-width: 768px) {
-    display: block;
-    min-width: 56px;
-    font-size: 14px;
-    line-height: 110%;
-    text-align: center;
-    white-space: nowrap;
-  }
-}
-
-.hp-search__foot {
-  display: flex;
-  align-items: center;
-  gap: 16px;
   font-size: 14px;
+  line-height: 120%;
+  color: $red;
+  cursor: pointer;
+  transition: $trans-text;
 
-  &:has(.hp-search__reset[hidden]) {
-    display: none;
+  &:hover {
+    color: $red-hover;
   }
 }
 
@@ -1087,117 +1189,187 @@ $hp-nav-offset: 56px;
   }
 }
 
-/* Календарь дат (диапазон заезд – выезд), без цен. Класс .hp-cal вешает
-   hotel-offers.js на calendarContainer, чтобы правила не протекали на
-   календари других страниц. Это плавающий слой — единственный с тенью. */
+/* Календарь дат: плавающий слой под полем, два месяца рядом, на мобилке один. */
 .hp-cal {
-  width: 392px;
+  position: absolute;
+  top: calc(100% + 8px);
+  left: 0;
+  z-index: 30;
+  width: 744px;
+  max-width: calc(100vw - 32px);
   padding: 16px;
-  border: 0;
   border-radius: $radius-lg;
   background: $bg-color;
   box-shadow: 0 8px 24px rgba(0, 0, 0, 0.08);
 
-  &::before,
-  &::after {
+  &[hidden] {
     display: none;
   }
 
-  @media (max-width: 560px) {
-    width: calc(100vw - 16px);
+  @media (max-width: 768px) {
+    width: 100%;
     padding: 12px;
   }
 }
 
-.hp-cal .flatpickr-months,
-.hp-cal .flatpickr-innerContainer,
-.hp-cal .flatpickr-rContainer,
-.hp-cal .flatpickr-days,
-.hp-cal .dayContainer {
-  width: 100%;
-  min-width: 0;
-  max-width: none;
+.hp-cal__months {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 24px;
+  /* Высота шести недель: окно не прыгает при листании. */
+  min-height: 368px;
+
+  @media (max-width: 768px) {
+    grid-template-columns: minmax(0, 1fr);
+  }
 }
 
-/* Стрелки месяца считаются от строки заголовка, а не от края панели. */
-.hp-cal .flatpickr-months {
-  position: relative;
-}
-
-.hp-cal .dayContainer {
-  gap: 4px;
-  justify-content: flex-start;
-}
-
-.hp-cal .flatpickr-day {
+.hp-cal__month {
   display: flex;
-  flex: 0 0 calc((100% - 24px) / 7);
+  flex-direction: column;
+  gap: 8px;
+}
+
+.hp-cal__month:last-child {
+  @media (max-width: 768px) {
+    display: none;
+  }
+}
+
+.hp-cal__title {
+  font-size: 16px;
+  font-weight: 600;
+  line-height: 40px;
+  text-align: center;
+
+  &::first-letter {
+    text-transform: uppercase;
+  }
+}
+
+.hp-cal__nav {
+  position: absolute;
+  top: 16px;
+  z-index: 1;
+  display: flex;
   align-items: center;
   justify-content: center;
-  max-width: none;
-  height: 44px;
-  margin: 0;
+  width: 40px;
+  height: 40px;
+  padding: 0;
   border: 0;
   border-radius: $radius-sm;
   background: $bg-gray;
-  font-size: 14px;
-  line-height: 110%;
   color: $text-black;
-  user-select: none;
+  cursor: pointer;
+  transition: $trans-text;
+
+  &:hover:not(:disabled) {
+    color: $red;
+  }
+
+  &:disabled {
+    color: $gray-light;
+    cursor: default;
+  }
+
+  @media (max-width: 768px) {
+    top: 12px;
+  }
 }
 
-.hp-cal .flatpickr-day.prevMonthDay,
-.hp-cal .flatpickr-day.nextMonthDay {
+.hp-cal__nav--prev {
+  left: 16px;
+
+  @media (max-width: 768px) {
+    left: 12px;
+  }
+}
+
+.hp-cal__nav--next {
+  right: 16px;
+
+  @media (max-width: 768px) {
+    right: 12px;
+  }
+}
+
+.hp-cal__grid {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  row-gap: 4px;
+}
+
+.hp-cal__weekday {
+  color: $text-gray;
+  font-size: 14px;
+  line-height: 24px;
+  text-align: center;
+}
+
+.hp-cal__day {
+  height: 44px;
+  padding: 0;
+  border: 0;
+  border-radius: $radius-sm;
   background: none;
+  font-family: inherit;
+  font-size: 16px;
+  line-height: 110%;
+  color: $text-black;
+  cursor: pointer;
+  user-select: none;
+
+  &:hover:not(:disabled):not(.is-edge) {
+    background: $gray-light;
+  }
+
+  &:disabled {
+    color: $gray-light;
+    cursor: default;
+  }
+
+  /* Мест на это число ночей нет. Выбрать можно: на другой срок они бывают. */
+  &.is-soldout:not(.is-edge) {
+    color: $gray-light;
+    text-decoration: line-through;
+  }
+
+  &.is-range {
+    border-radius: 0;
+    background: $bg-gray;
+  }
+
+  &.is-edge {
+    background: $black;
+    color: $text-white;
+  }
+}
+
+.hp-cal__foot {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px 16px;
+  margin-top: 12px;
+  font-size: 14px;
+  line-height: 140%;
+}
+
+.hp-cal__text {
   color: $text-gray;
 }
 
-.hp-cal .flatpickr-day.flatpickr-disabled {
-  background: none;
-  color: $gray-light;
-}
-
-/* День, про который хаб ответил «предложений нет»: бледная цифра без
-   заливки и без отклика на наведение. Селектор с календарём: у flatpickr
-   своё правило для `.flatpickr-disabled`, и оно идёт в сборке позже. */
-.hp-cal .flatpickr-day.is-off {
-  background: none;
-  color: $gray-light;
-  cursor: not-allowed;
-}
-
-/* Заезд выбран: в эти дни можно выехать, даже если заезд закрыт. */
-.hp-cal .flatpickr-day.is-out:not(.selected):not(.inRange):not(.endRange) {
-  background: $bg-gray;
-  color: $text-black;
-}
-
-.hp-cal .flatpickr-day:hover:not(.flatpickr-disabled):not(.selected):not(.endRange) {
-  background: $gray-light;
-}
-
-.hp-cal .flatpickr-day.selected,
-.hp-cal .flatpickr-day.startRange,
-.hp-cal .flatpickr-day.endRange {
-  border-radius: $radius-sm;
-  background: $black;
-  box-shadow: none;
-  color: $text-white;
-}
-
-/* Ночи между заездом и выездом. У flatpickr тут своя тень-перемычка — убираем. */
-.hp-cal .flatpickr-day.inRange:not(.selected) {
-  border-radius: $radius-sm;
-  background: $gray-light;
-  box-shadow: none;
-  color: $text-black;
+.hp-cal__error {
+  color: $red;
 }
 
 /* ── Карточка номера: фото | описание и даты | тарифы ── */
 
 .hp-room {
   display: grid;
-  grid-template-columns: 300px minmax(0, 1fr) 300px;
+  grid-template-columns: 300px minmax(0, 1fr) 340px;
   gap: 16px;
 
   &.is-hidden {
@@ -1235,11 +1407,15 @@ $hp-nav-offset: 56px;
   border-radius: $radius-sm;
   background: $bg-gray;
 
+  /* Крупнее рамки на 6% с каждой стороны: у части фото из хаба белые поля
+     впечатаны в сам файл, так они уходят за край. */
   img {
     position: absolute;
-    inset: 0;
-    width: 100%;
-    height: 100%;
+    top: -6%;
+    left: -6%;
+    width: 112%;
+    max-width: none;
+    height: 112%;
     object-fit: cover;
     transition: transform 0.4s ease-in-out;
   }
@@ -1773,6 +1949,13 @@ $hp-nav-offset: 56px;
   list-style: none;
 }
 
+.hp-drawer__amenities-title {
+  margin: 0;
+  color: $text-gray;
+  font-size: 14px;
+  line-height: 140%;
+}
+
 /* Правая колонка: срок заезда, тарифы, кнопка внизу. */
 .hp-room__aside {
   display: flex;
@@ -1817,7 +2000,7 @@ $hp-nav-offset: 56px;
   cursor: pointer;
   transition: $trans-text;
 
-  &:hover:not(.is-active) {
+  &:hover:not(.is-active):not(:disabled) {
     color: $red;
   }
 
@@ -1865,24 +2048,11 @@ $hp-nav-offset: 56px;
   white-space: nowrap;
 }
 
-/* Рубли крупно, под ними та же цена в валюте договора. */
-.hp-offer__prices {
-  display: flex;
-  flex-direction: column;
-  align-items: flex-end;
-  gap: 2px;
-}
-
-.hp-offer__original,
-.hp-room__original {
+.hp-offer__original {
   color: $text-gray;
   font-size: 14px;
   line-height: 120%;
   white-space: nowrap;
-}
-
-.hp-room__original:not(:empty)::before {
-  content: "· ";
 }
 
 /* Место цены, пока хаб считает. */
@@ -1891,14 +2061,6 @@ $hp-nav-offset: 56px;
   height: 20px;
   border-radius: $radius-xs;
   background: $bg-gray;
-}
-
-.hp-room__sums {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: baseline;
-  gap: 0 6px;
-  min-height: 26px;
 }
 
 /* Итог выбранного тарифа над кнопкой. */
@@ -1911,6 +2073,7 @@ $hp-nav-offset: 56px;
 }
 
 .hp-room__sum {
+  min-height: 26px;
   font-size: 24px;
   font-weight: 700;
   line-height: 110%;
@@ -1924,9 +2087,30 @@ $hp-nav-offset: 56px;
 
 .hp-room__cta {
   width: 100%;
+
+  &[hidden] {
+    display: none;
+  }
 }
 
-/* Нет мест на выбранные даты — номер не показываем (класс ставит JS по ответу хаба). */
+/* Пока считаем, место кнопки держим: иначе карточка прыгает. */
+.hp-rooms__list.is-loading .hp-room__cta[hidden] {
+  display: flex;
+  visibility: hidden;
+}
+
+/* Все варианты номера на стопе: карточка в конце списка, бронировать нечего. */
+.hp-room.is-stopped .hp-room__total,
+.hp-room.is-stopped .hp-room__cta {
+  display: none;
+}
+
+.hp-offer:disabled {
+  color: $text-gray;
+  cursor: default;
+}
+
+/* Нет вариантов на выбранные даты — номер не показываем (класс ставит JS по ответу хаба). */
 .hp-room.is-soldout {
   display: none;
 }
@@ -1961,74 +2145,107 @@ $hp-nav-offset: 56px;
   color: $green;
 }
 
-// Колонки, а не сетка: раскрытая группа не растягивает ряд соседей.
-.hp-amenities__groups {
-  column-count: 3;
-  column-gap: 24px;
-
-  @media (max-width: 768px) {
-    column-count: 1;
-  }
-}
-
-.hp-amenities__group {
+/* Белые плитки групп прямо на сером, без общей подложки: удобства, расстояния. */
+.hp-tiles {
   display: flex;
   flex-direction: column;
-  margin-bottom: 16px;
-  break-inside: avoid;
+  gap: 8px;
+}
 
-  &:last-child {
-    margin-bottom: 0;
+.hp-tiles__title {
+  padding: 8px 16px;
+
+  @media (max-width: 768px) {
+    padding: 8px 12px;
   }
 }
 
-.hp-amenities__group-title {
-  margin: 0 0 4px;
-  color: $text-gray;
-  font-size: 14px;
-  font-weight: 400;
-  line-height: 140%;
+/* Плитки растут, поэтому неполный ряд заполняется без дыр. */
+.hp-tiles__list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.hp-tile {
+  display: flex;
+  flex: 1 1 calc(25% - 6px);
+  flex-direction: column;
+  gap: 8px;
+  min-width: 0;
+  padding: 16px;
+  border-radius: $radius-md;
+  background: $bg-color;
+
+  @media (max-width: 1024px) {
+    flex-basis: calc(50% - 4px);
+  }
+
+  @media (max-width: 768px) {
+    flex-basis: 100%;
+    padding: 12px;
+  }
+}
+
+.hp-tile--wide {
+  flex-basis: calc(50% - 4px);
+
+  @media (max-width: 1024px) {
+    flex-basis: 100%;
+  }
+}
+
+/* Три в ряд — когда плиток 5, 6 или 9: четыре оставили бы одну на весь ряд. */
+.hp-tile--third {
+  flex-basis: calc(33.33% - 6px);
+
+  @media (max-width: 1024px) {
+    flex-basis: calc(50% - 4px);
+  }
+
+  @media (max-width: 768px) {
+    flex-basis: 100%;
+  }
+}
+
+.hp-tile__title {
+  display: flex;
+  gap: 8px;
+  align-items: flex-start;
+  margin: 0;
+  font-size: 16px;
+  font-weight: 500;
+  line-height: 120%;
+  color: $text-black;
 }
 
 .hp-amenities__list {
-  display: flex;
-  flex-direction: column;
-  gap: 4px;
   margin: 0;
   padding: 0;
+  font-size: 16px;
+  line-height: 140%;
+  color: $text-gray;
   list-style: none;
 }
 
-.hp-amenities__groups--single {
-  column-count: 1;
-}
-
-.hp-amenities__list--columns {
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
-  gap: 8px 32px;
-}
-
 .hp-amenities__item {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  font-size: 16px;
-  line-height: 140%;
-  color: $text-black;
+  display: inline;
 
   &.is-hidden {
     display: none;
   }
+
+  & + &::before {
+    content: ", ";
+  }
 }
 
-/* Иконка удобства — SVG из хаба; без неё — серая галочка. */
-.hp-amenities__icon {
+/* Иконка категории — SVG из хаба. */
+.hp-tile__icon {
   flex-shrink: 0;
-  width: 18px;
-  height: 18px;
+  width: 20px;
+  height: 20px;
   object-fit: contain;
-  color: $gray;
 }
 
 /* «Показать все (N)» / «Свернуть» под группой удобств или расстояний. */
@@ -2118,42 +2335,13 @@ $hp-nav-offset: 56px;
   font-size: 16px;
 }
 
-// Расстояния: колонки по типу объекта (template-parts/hotel-page/facts.php).
-// Колонки, а не сетка: раскрытая длинная группа не растягивает ряд,
-// следующие группы встают под короткими без дыр.
-.hp-distances {
-  column-count: 3;
-  column-gap: 32px;
-
-  @media (max-width: 1024px) {
-    column-count: 2;
-  }
-
-  @media (max-width: 768px) {
-    column-count: 1;
-  }
+.hp-distances__single {
+  color: $text-gray;
+  font-size: 16px;
+  line-height: 140%;
 }
 
-.hp-distances__group {
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-  min-width: 0;
-  margin-bottom: 24px;
-  break-inside: avoid;
-
-  &:last-child {
-    margin-bottom: 0;
-  }
-}
-
-/* Пункты без уточнения места («Аэропорт 24 км», «Линия пляжа 2») —
-   одной строкой над колонками: своя колонка для них слишком пустая. */
-.hp-distances__group--common {
-  column-span: all;
-}
-
-.hp-distances__group--common .hp-distances__list {
+.hp-distances__list {
   flex-direction: row;
   flex-wrap: wrap;
   gap: 8px 32px;
@@ -2207,12 +2395,12 @@ $hp-nav-offset: 56px;
 
 .hp-distances__name {
   min-width: 0;
-  color: $text-black;
+  color: $text-gray;
 }
 
 .hp-distances__value {
   flex-shrink: 0;
-  color: $text-gray;
+  color: $text-black;
   white-space: nowrap;
 }
 

@@ -5,8 +5,8 @@
  * Форма настоящая: без JS она отправляется обычным GET и отбор делает сервер.
  * С JS отправка перехватывается и меняются только список с картой.
  *
- * Групп немного нарочно: у хаба удобства разложены по четырнадцати категориям,
- * и каждая отдельной шторкой превращает панель в частокол заголовков.
+ * Удобства — по категориям хаба, каждая раскрывается. Категория с выбранным
+ * удобством открыта сразу.
  *
  * @var array  $args['filters']     разобранные фильтры текущего запроса
  * @var string $args['action']      адрес каталога с учётом курорта
@@ -28,23 +28,7 @@ $beach_options = bsi_hotels_api_beach_options();
 $flag_options = bsi_hotels_api_flag_options();
 $active = bsi_hotels_api_filters_active($filters);
 
-// Удобства одним списком: сначала выбранные и популярные, остальные под «ещё».
-$amenities = [];
-foreach (bsi_hotels_api_amenity_groups() as $group) {
-  foreach ($group as $amenity) {
-    $amenities[] = $amenity;
-  }
-}
-
-usort($amenities, static function (array $a, array $b) use ($filters) {
-  $weight = static fn(array $x) => (in_array($x['slug'], $filters['amenities'], true) ? 2 : 0)
-    + ($x['popular'] ? 1 : 0);
-
-  return [$weight($b), $b['hotels']] <=> [$weight($a), $a['hotels']];
-});
-
-$amenities_head = array_slice($amenities, 0, 6);
-$amenities_tail = array_slice($amenities, 6);
+$amenity_groups = bsi_hotels_api_amenity_groups();
 
 usort($resorts, static fn($a, $b) => (int) ($b['hotels'] ?? 0) <=> (int) ($a['hotels'] ?? 0));
 $resorts_head = array_slice($resorts, 0, 6);
@@ -70,11 +54,8 @@ $render_amenity = static function (array $amenity) use ($filters) { ?>
       <?php checked(in_array($amenity['slug'], $filters['amenities'], true)); ?>>
     <span class="ui-checkbox__mark"></span>
     <span class="ui-checkbox__text">
-      <?php if ($amenity['icon']): ?>
-        <img class="hotels-filters__icon" src="<?= esc_url($amenity['icon']); ?>" alt="" loading="lazy">
-      <?php endif; ?>
       <?= esc_html($amenity['name']); ?>
-      <?php if ($amenity['hotels']): ?><i class="hotels-filters__count"><?= (int) $amenity['hotels']; ?></i><?php endif; ?>
+      <i class="hotels-filters__count"><?= (int) $amenity['hotels']; ?></i>
     </span>
   </label>
 <?php };
@@ -155,23 +136,23 @@ $render_amenity = static function (array $amenity) use ($filters) { ?>
       </div>
     </div>
 
-    <?php if ($amenities): ?>
+    <?php if ($amenity_groups): ?>
       <div class="hotels-filters__group">
         <p class="hotels-filters__group-title">Удобства</p>
         <div class="hotels-filters__group-body">
-          <?php array_map($render_amenity, $amenities_head); ?>
-
-          <?php if ($amenities_tail): ?>
-            <details class="hotels-filters__more" data-key="amenities" <?= array_intersect(array_column($amenities_tail, 'slug'), $filters['amenities']) ? 'open' : ''; ?>>
+          <?php foreach ($amenity_groups as $group): ?>
+            <details class="hotels-filters__more hotels-filters__more--category" data-key="<?= esc_attr('amenities-' . $group['slug']); ?>" <?= array_intersect(array_column($group['items'], 'slug'), $filters['amenities']) ? 'open' : ''; ?>>
               <summary>
-                <span class="hotels-filters__more-open">Ещё удобства (<?= count($amenities_tail); ?>)</span>
-                <span class="hotels-filters__more-close">Свернуть</span>
+                <?php if ($group['icon'] !== ''): ?>
+                  <img class="hotels-filters__icon" src="<?= esc_url($group['icon']); ?>" alt="" loading="lazy">
+                <?php endif; ?>
+                <?= esc_html($group['name']); ?>
               </summary>
               <div class="hotels-filters__group-body">
-                <?php array_map($render_amenity, $amenities_tail); ?>
+                <?php array_map($render_amenity, $group['items']); ?>
               </div>
             </details>
-          <?php endif; ?>
+          <?php endforeach; ?>
         </div>
       </div>
     <?php endif; ?>
