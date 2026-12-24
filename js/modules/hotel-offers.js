@@ -290,14 +290,29 @@ export const initHotelOffers = () => {
       raisedFrom = 0;
     }
   };
-  /** Строка под фильтром: только когда нет возраста или перелёта. */
+  /** Строка под фильтром: только когда не указан возраст детей. */
   const setHint = (text = "", error = false) => {
     if (!hint) return;
     hint.classList.toggle("is-error", error);
-    hint.textContent = text || (canFly() ? "" : NO_FLIGHTS);
-    hint.hidden = !hint.textContent;
+    hint.textContent = text;
+    hint.hidden = !text;
   };
-  const NO_FLIGHTS = "С перелётом этот отель не продаётся";
+
+  /* Нажали ссылку на секцию, пока грузятся цены: список номеров потом меняет
+     высоту, и прокрутка промахивается. Запоминаем секцию и возвращаемся к ней,
+     если человек сам не начал листать. */
+  let anchor = null;
+  document.addEventListener("click", (event) => {
+    const link = event.target.closest('a[href^="#hotel-"]');
+    if (link) anchor = list.classList.contains("is-loading") ? document.querySelector(link.hash) : null;
+  });
+  ["wheel", "touchmove", "keydown"].forEach((type) =>
+    window.addEventListener(type, () => { anchor = null; }, { passive: true })
+  );
+  const returnToAnchor = () => requestAnimationFrame(() => {
+    anchor?.scrollIntoView();
+    anchor = null;
+  });
 
   /* Каждый расчёт получает номер: пока ходим к хабу, пользователь успевает
      выбрать другую дату, и старый ответ рисовать нельзя. */
@@ -592,6 +607,7 @@ export const initHotelOffers = () => {
     if (ticket !== request) return;
 
     list.classList.remove("is-loading");
+    returnToAnchor();
 
     if (!payload?.success) {
       showUnpriced();
@@ -620,17 +636,13 @@ export const initHotelOffers = () => {
       return;
     }
 
-    // Отель с перелётом не продаётся вовсе: гасим вариант и предлагаем без него.
+    // Отель с перелётом не продаётся вовсе: убираем переключатель и молча считаем без него.
     if (state.flight && payload.data.flightsAvailable === false) {
       flightButtons.forEach((button) => {
         button.disabled = Boolean(button.dataset.flight);
       });
-      quotes = [];
-      renderQuotes();
-      setHint();
-      syncBuybar(list, state);
-      if (note) note.textContent = "";
-      showMessage(NO_FLIGHTS, "", [{ label: "Показать без перелёта", run: () => change({ flight: false }) }]);
+      form.querySelector(".hp-search__flight")?.remove();
+      change({ flight: false });
       return;
     }
 

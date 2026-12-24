@@ -294,17 +294,37 @@
 }
 
 /* Описание в шапке — тизер в 2 строки; полный текст в «Об отеле». */
+.hp-head__about {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 4px;
+
+  @media (max-width: 768px) {
+    display: none;
+  }
+}
+
+/* Первые три строки описания, абзацы — с новой строки. */
 .hp-head__excerpt {
   display: -webkit-box;
   margin: 0;
   overflow: hidden;
   font-size: 16px;
   line-height: 140%;
-  -webkit-line-clamp: 2;
+  white-space: pre-line;
+  -webkit-line-clamp: 3;
   -webkit-box-orient: vertical;
+}
 
-  @media (max-width: 768px) {
-    display: none;
+.hp-head__about-link {
+  color: $red;
+  font-size: 14px;
+  line-height: 140%;
+  transition: $trans-text;
+
+  &:hover {
+    color: $red-hover;
   }
 }
 
@@ -679,11 +699,7 @@ $hp-nav-offset: 56px;
   align-items: baseline;
   gap: 4px 12px;
   /* С общим gap 8px до фильтра выходит 16px. */
-  padding: 8px 16px;
-
-  @media (max-width: 768px) {
-    padding: 8px 12px;
-  }
+  padding: 8px 0;
 }
 
 .hp-rooms__title {
@@ -709,7 +725,7 @@ $hp-nav-offset: 56px;
 /* «Нашли N вариантов» — на сером под фильтром, по линии текста карточек. */
 .hp-rooms__found {
   margin: 0;
-  padding: 4px 16px 0;
+  padding: 4px 0 0;
   color: $text-gray;
   font-size: 14px;
   line-height: 140%;
@@ -719,7 +735,7 @@ $hp-nav-offset: 56px;
   }
 
   @media (max-width: 768px) {
-    padding: 0 12px;
+    padding: 0;
   }
 }
 
@@ -750,14 +766,14 @@ $hp-nav-offset: 56px;
   flex-wrap: wrap;
   align-items: center;
   gap: 8px 12px;
-  padding: 4px 16px;
+  padding: 4px 0;
 
   &[hidden] {
     display: none;
   }
 
   @media (max-width: 768px) {
-    padding: 4px 12px;
+    padding: 4px 0;
   }
 }
 
@@ -1135,7 +1151,6 @@ $hp-nav-offset: 56px;
 .hp-search__hint {
   width: 100%;
   margin: 0;
-  padding: 0 16px;
   color: $text-gray;
   font-size: 14px;
   line-height: 140%;
@@ -2153,11 +2168,7 @@ $hp-nav-offset: 56px;
 }
 
 .hp-tiles__title {
-  padding: 8px 16px;
-
-  @media (max-width: 768px) {
-    padding: 8px 12px;
-  }
+  padding: 8px 0;
 }
 
 /* Плитки растут, поэтому неполный ряд заполняется без дыр. */
@@ -2298,41 +2309,70 @@ $hp-nav-offset: 56px;
   font-size: 14px;
 }
 
-.hp-facts__list {
+/* «Об отеле»: слева текст, справа серая колонка со сведениями. */
+.hp-about {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(160px, 1fr));
-  gap: 4px;
+  grid-template-columns: minmax(0, 1fr) 360px;
+  align-items: start;
+  gap: 24px;
+
+  @media (max-width: 1024px) {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 16px;
+  }
+
+  @media (max-width: 768px) {
+    gap: 12px;
+  }
+}
+
+/* Описания нет: сведения под заголовком, не шире 560px, чтобы строка читалась. */
+.hp-about--facts {
+  grid-template-columns: minmax(0, 560px);
+  gap: 12px;
+}
+
+.hp-facts__list {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
   margin: 0;
-  padding: 0;
+  padding: 16px;
+  border-radius: $radius-sm;
+  background: $bg-gray;
   list-style: none;
 
   @media (max-width: 768px) {
-    grid-template-columns: 1fr 1fr;
+    padding: 12px;
   }
 }
 
 .hp-facts__item {
   display: flex;
-  flex-direction: column;
-  gap: 4px;
-  padding: 8px 12px;
-  border-radius: $radius-sm;
-  background: $bg-gray;
-  line-height: 120%;
+  justify-content: space-between;
+  gap: 12px;
+  font-size: 16px;
+  line-height: 140%;
 }
 
-/* Правило с пояснением занимает две плитки: текст в одну не влезает. */
-.hp-facts__item--wide {
-  grid-column: span 2;
+/* Правило с пояснением: текст под подписью, в одну строку не влезает. */
+.hp-facts__item--long {
+  flex-direction: column;
+  gap: 4px;
 }
 
 .hp-facts__label {
   color: $text-gray;
-  font-size: 14px;
 }
 
 .hp-facts__value {
-  font-size: 16px;
+  color: $text-black;
+  text-align: right;
+  overflow-wrap: anywhere;
+}
+
+.hp-facts__item--long .hp-facts__value {
+  text-align: left;
 }
 
 .hp-distances__single {

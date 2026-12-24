@@ -4030,7 +4030,7 @@ get_template_part('template-parts/hotels/room-card');
                               </p>
                       </div>
         
-                  <p class="hp-head__excerpt">Добро пожаловать в Crowne Plaza Resort Sanya Bay, великолепное приморское место, созданное для вашего комфорта и удовольствия.</p>
+                  <div class="hp-head__about"><p class="hp-head__excerpt">Добро пожаловать в Crowne Plaza Resort Sanya Bay, великолепное приморское место, созданное для вашего комфорта и удовольствия.</p><a class="hp-head__about-link" href="#hotel-about">Полное описание</a></div>
         
                   <ul class="hp-head__tags">
                           <li class="hp-tag">
@@ -4574,48 +4574,45 @@ get_template_part('template-parts/hotels/room-card');
 </section>
         </div>
 
-        <h3>Важно знать (hp-facts)</h3>
-        <p class="uikit-section__hint">Плитки «подпись сверху — значение снизу», шаг сетки от 160px. Правила (животные и т.п.) — такими же плитками; с пояснением — <code>.hp-facts__item--wide</code>.</p>
+        <h3>Об отеле со сведениями (hp-about, hp-facts)</h3>
+        <p class="uikit-section__hint">Слева описание, справа серая колонка 360px «подпись — значение»; до 1024px — под текстом. Правило с пояснением — <code>.hp-facts__item--long</code>. Описания нет — <code>.hp-about--facts</code>.</p>
         <div class="hotel-page">
-<section class="hp-section hp-facts" id="hotel-facts">
-    <div class="container hp-container">
-    <div class="hp-card hp-section__card">
-      <h2 class="hp-section__title">Важно знать</h2>
-
-            <ul class="hp-facts__list">
-                  <li class="hp-facts__item">
+<section class="hp-section">
+  <div class="container hp-container">
+    <div class="hp-card hp-about">
+      <div class="hp-section__card">
+        <h2 class="hp-section__title">Об отеле</h2>
+        <div class="editor-content hp-section__body"><p>Курорт в уединённой бухте с собственным пляжем.</p></div>
+      </div>
+      <ul class="hp-facts__list">
+          <li class="hp-facts__item">
             <span class="hp-facts__label">Заезд</span>
             <span class="hp-facts__value">15:00</span>
           </li>
-                  <li class="hp-facts__item">
+          <li class="hp-facts__item">
             <span class="hp-facts__label">Выезд</span>
             <span class="hp-facts__value">12:00</span>
           </li>
-                  <li class="hp-facts__item">
+          <li class="hp-facts__item">
             <span class="hp-facts__label">Номеров в отеле</span>
             <span class="hp-facts__value">380</span>
           </li>
-                  <li class="hp-facts__item">
+          <li class="hp-facts__item">
             <span class="hp-facts__label">Этажей</span>
             <span class="hp-facts__value">10</span>
           </li>
-                  <li class="hp-facts__item">
+          <li class="hp-facts__item">
             <span class="hp-facts__label">Год постройки</span>
             <span class="hp-facts__value">2016</span>
           </li>
-                  <li class="hp-facts__item">
-            <span class="hp-facts__label">Год реновации</span>
-            <span class="hp-facts__value">2022</span>
+          <li class="hp-facts__item hp-facts__item--long">
+            <span class="hp-facts__label">Животные</span>
+            <span class="hp-facts__value">Можно. Собаки до 10 кг, по запросу</span>
           </li>
-        
-                                          <li class="hp-facts__item">
-              <span class="hp-facts__label">Животные</span>
-              <span class="hp-facts__value">Нельзя</span>
-            </li>
-                        </ul>
+      </ul>
     </div>
   </div>
-  </section>
+</section>
         </div>
 
         <h3>Отзывы об отеле (hp-reviews + hp-review)</h3>

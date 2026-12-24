@@ -143,7 +143,7 @@ $bed_icon = '<svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke=
         <?php /* Что выбрано: плашка с крестиком отменяет один выбор. Рисует JS. */ ?>
         <div class="hp-search__chosen js-hotel-chosen" hidden></div>
 
-        <p class="hp-search__hint js-hotel-hint"<?= $no_flights ? '' : ' hidden'; ?>>С перелётом этот отель не продаётся</p>
+        <p class="hp-search__hint js-hotel-hint" hidden></p>
       </form>
 
       <p class="hp-rooms__found js-hotel-search-note"></p>

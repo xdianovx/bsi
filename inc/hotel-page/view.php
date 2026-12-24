@@ -127,9 +127,6 @@ function bsi_hotel_view_from_api(array $hotel, WP_Post $country): array
   $view['policies'] = bsi_hotel_view_api_policies($hotel);
 
   if (!empty($hotel['description'])) {
-    /* Тизер для шапки — первый абзац описания; полный текст в «Об отеле». */
-    $view['excerpt'] = trim((string) strtok((string) $hotel['description'], "\n"));
-
     $view['sections'][] = [
       'id' => 'hotel-about',
       'title' => 'Об отеле',
@@ -1044,6 +1041,69 @@ function bsi_hotel_view_nights_label(int $nights): string
 }
 
 /**
+ * Начало описания для шапки: тот же текст, что в «Об отеле», абзацы — с новой
+ * строки. До трёх строк обрезает CSS. Описания нет — краткое из админки.
+ *
+ * @return array{text: string, more: bool} more — в секции есть что дочитать
+ */
+function bsi_hotel_view_teaser(array $view): array
+{
+  $about = array_column($view['sections'] ?? [], 'html', 'id')['hotel-about'] ?? '';
+  $text = (string) preg_replace('~<br\s*/?>|</(?:p|h[1-6]|li|div)>~i', "\n", (string) $about);
+  $text = html_entity_decode(wp_strip_all_tags($text), ENT_QUOTES | ENT_HTML5, 'UTF-8');
+  $text = trim((string) preg_replace('~\s*\n\s*~u', "\n", $text));
+
+  if ($text === '') {
+    return ['text' => trim(wp_strip_all_tags((string) ($view['excerpt'] ?? ''))), 'more' => false];
+  }
+
+  return [
+    'text' => mb_strlen($text) > 500 ? rtrim(mb_substr($text, 0, 500)) . '…' : $text,
+    'more' => mb_strlen($text) > 200 || substr_count($text, "\n") > 2,
+  ];
+}
+
+/**
+ * Сведения для секции «Об отеле»: заезд, выезд, здание и правила заселения.
+ *
+ * @return array<int, array{label: string, value: string, long: bool}>
+ */
+function bsi_hotel_view_about_facts(array $view): array
+{
+  $rows = [];
+
+  foreach (bsi_hotel_view_facts_of($view['facts'] ?? [], 'note') as $fact) {
+    $rows[] = ['label' => (string) $fact['label'], 'value' => (string) $fact['value'], 'long' => false];
+  }
+
+  foreach ($view['policies'] ?? [] as $policy) {
+    $allowed = $policy['allowed'] === null ? '' : ($policy['allowed'] ? 'Можно' : 'Нельзя');
+    $rows[] = [
+      'label' => (string) $policy['title'],
+      'value' => implode('. ', array_filter([$allowed, (string) $policy['text']], static fn(string $part): bool => $part !== '')),
+      'long' => $policy['text'] !== '',
+    ];
+  }
+
+  return $rows;
+}
+
+/**
+ * Текстовые секции страницы. Описания нет, а сведения есть — «Об отеле»
+ * всё равно выводим первой, иначе заезд и правила негде показать.
+ */
+function bsi_hotel_view_sections(array $view): array
+{
+  $sections = $view['sections'] ?? [];
+
+  if (!in_array('hotel-about', array_column($sections, 'id'), true) && bsi_hotel_view_about_facts($view)) {
+    array_unshift($sections, ['id' => 'hotel-about', 'title' => 'Об отеле', 'html' => '']);
+  }
+
+  return $sections;
+}
+
+/**
  * Секции для тап-навигации: только те, у которых есть содержимое.
  */
 function bsi_hotel_view_nav(array $view): array
@@ -1054,7 +1114,7 @@ function bsi_hotel_view_nav(array $view): array
     $nav[] = ['id' => 'hotel-rooms', 'label' => 'Номера и цены'];
   }
 
-  foreach ($view['sections'] as $section) {
+  foreach (bsi_hotel_view_sections($view) as $section) {
     $nav[] = ['id' => $section['id'], 'label' => $section['title']];
   }
 
@@ -1068,10 +1128,6 @@ function bsi_hotel_view_nav(array $view): array
 
   if (bsi_hotel_view_facts_of($view['facts'], 'distance')) {
     $nav[] = ['id' => 'hotel-distances', 'label' => 'Расстояния'];
-  }
-
-  if (bsi_hotel_view_facts_of($view['facts'], 'note') || $view['policies']) {
-    $nav[] = ['id' => 'hotel-facts', 'label' => 'Важно знать'];
   }
 
   if ($view['map'] || trim((string) $view['location_note']) !== '') {

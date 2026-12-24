@@ -23,7 +23,7 @@ $stars = (int) $view['stars'];
 $tags_limit = 6;
 $amenities = bsi_hotel_view_popular_amenities($view['amenities'], $tags_limit);
 $amenities_rest = count($view['amenities']) - count($amenities);
-$excerpt = trim(wp_strip_all_tags((string) $view['excerpt']));
+$teaser = bsi_hotel_view_teaser($view);
 ?>
 
 <section class="hp-head">
@@ -86,8 +86,13 @@ $excerpt = trim(wp_strip_all_tags((string) $view['excerpt']));
           </div>
         <?php endif; ?>
 
-        <?php if ($excerpt !== ''): ?>
-          <p class="hp-head__excerpt"><?= esc_html($excerpt); ?></p>
+        <?php if ($teaser['text'] !== ''): ?>
+          <div class="hp-head__about">
+            <p class="hp-head__excerpt"><?= esc_html($teaser['text']); ?></p>
+            <?php if ($teaser['more']): ?>
+              <a class="hp-head__about-link" href="#hotel-about">Полное описание</a>
+            <?php endif; ?>
+          </div>
         <?php endif; ?>
 
         <?php if ($amenities): ?>
