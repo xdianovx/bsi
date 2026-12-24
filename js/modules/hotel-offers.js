@@ -273,8 +273,8 @@ export const initHotelOffers = () => {
   const canFly = () => flightButtons.some((button) => button.dataset.flight && !button.disabled);
   const expired = readUrl(state, canFly(), townButtons.map((button) => button.dataset.town));
 
-  /* Самый короткий тур с перелётом. Короче выбрать нельзя: поднимаем ночи и
-     говорим почему, а без перелёта возвращаем, что было. */
+  /* Самый короткий тур с перелётом. Короче выбрать нельзя: поднимаем ночи
+     молча (число видно в плашке), а без перелёта возвращаем, что было. */
   // Минимум хаб знает только по Москве, для других городов ответит сам поиск.
   const flightMin = Number(form.dataset.flightMin) || 0;
   const minNights = () => (state.flight && state.town === HOME_TOWN ? flightMin : 0);
@@ -283,15 +283,14 @@ export const initHotelOffers = () => {
     if (state.nights < minNights()) {
       raisedFrom = state.nights;
       state.nights = flightMin;
-      return `Было ${nightsLabel(raisedFrom)}, поставили ${flightMin}: короче туры с перелётом в этот отель не продаются`;
+      return;
     }
     if (!state.flight && raisedFrom) {
       if (state.nights === flightMin) state.nights = raisedFrom;
       raisedFrom = 0;
     }
-    return "";
   };
-  /** Строка под фильтром: только когда есть что сообщить — ночи подняты, нет возраста, нет перелёта. */
+  /** Строка под фильтром: только когда нет возраста или перелёта. */
   const setHint = (text = "", error = false) => {
     if (!hint) return;
     hint.classList.toggle("is-error", error);
@@ -655,7 +654,8 @@ export const initHotelOffers = () => {
   /** Любая смена выбора: адрес, календарь, расчёт. */
   const change = (patch) => {
     Object.assign(state, patch);
-    setHint(fitNights());
+    fitNights();
+    setHint();
     writeUrl(state);
     calendar?.sync();
     apply();
@@ -749,7 +749,8 @@ export const initHotelOffers = () => {
     renderAges();
   });
 
-  setHint(fitNights());
+  fitNights();
+  setHint();
   const calendar = initCalendar(form, state, {
     change,
     hotel,
