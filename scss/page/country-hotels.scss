@@ -83,7 +83,7 @@
   transition: $trans-text;
 
   &:hover {
-    color: $red;
+    color: $text-black;
   }
 
   &.is-active {
@@ -234,7 +234,7 @@
     transition: $trans-text;
 
     &:hover {
-      color: $red;
+      color: $text-black;
     }
   }
 }
@@ -543,7 +543,7 @@
   transition: $trans-text;
 
   &:hover {
-    color: $red;
+    color: $text-black;
   }
 
   /* На телефоне сброс живёт в самой панели фильтров — там он под рукой. */
@@ -827,7 +827,7 @@ body.is-hotels-map-open {
     }
 
     &:hover {
-      color: $red;
+      color: $text-black;
     }
   }
 
@@ -1020,7 +1020,7 @@ body.is-hotels-map-open {
   }
 
   &:hover {
-    color: $red;
+    color: $text-black;
   }
 
   &.is-active {
@@ -1051,7 +1051,7 @@ body.is-hotels-map-open {
   transition: $trans-text;
 
   &:hover {
-    color: $red;
+    color: $text-black;
   }
 
   @media (max-width: 900px) {
@@ -1377,7 +1377,7 @@ body.is-hotels-map-open {
     }
 
     &:hover {
-      color: $red;
+      color: $text-black;
     }
   }
 }

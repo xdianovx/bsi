@@ -254,7 +254,7 @@
     transition: $trans-text;
 
     &:hover {
-      color: $red;
+      color: $text-black;
     }
   }
 }
@@ -1280,7 +1280,7 @@ $hp-nav-offset: 56px;
   transition: $trans-text;
 
   &:hover:not(:disabled) {
-    color: $red;
+    color: $text-black;
   }
 
   &:disabled {
@@ -1773,7 +1773,7 @@ $hp-nav-offset: 56px;
   transition: $trans-text;
 
   &:hover {
-    color: $red;
+    color: $text-black;
   }
 
   @media (max-width: 768px) {
@@ -1936,7 +1936,7 @@ $hp-nav-offset: 56px;
   transition: $trans-text;
 
   &:hover:not(.is-active) {
-    color: $red;
+    color: $text-black;
   }
 
   &.is-active {
@@ -2016,7 +2016,7 @@ $hp-nav-offset: 56px;
   transition: $trans-text;
 
   &:hover:not(.is-active):not(:disabled) {
-    color: $red;
+    color: $text-black;
   }
 
   &.is-active {
@@ -2299,7 +2299,7 @@ $hp-nav-offset: 56px;
     transition: $trans-text;
 
     &:hover {
-      color: $red;
+      color: $text-black;
     }
   }
 }
@@ -2561,7 +2561,7 @@ a.hp-ta-widget__count {
   transition: $trans-text;
 
   &:hover {
-    color: $red;
+    color: $text-black;
   }
 }
 

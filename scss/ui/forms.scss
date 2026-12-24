@@ -142,12 +142,6 @@ input.error {
   transition: $trans-text;
 }
 
-@media (hover: hover) {
-  .ui-stepper__btn:hover {
-    color: $red;
-  }
-}
-
 /* Поле прямо на сером фоне страницы (не внутри белой карточки): заливка белая,
    плавающая подпись — цветом фона страницы. По умолчанию поле рассчитано на белую карточку. */
 .input-item--on-gray input,
