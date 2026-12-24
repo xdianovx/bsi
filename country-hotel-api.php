@@ -34,12 +34,19 @@ get_header();
   ?>
 
   <?php /* Возврат в каталог страны — сразу под крошками, до галереи. */ ?>
-  <?php if ($view['back']): ?>
+  <?php $edit_url = bsi_hotels_api_edit_url((int) $view['id']); ?>
+  <?php if ($view['back'] || $edit_url !== ''): ?>
     <div class="container hp-back">
+      <?php if ($view['back']): ?>
       <a class="hp-back__link" href="<?= esc_url($view['back']['url']); ?>">
         <svg width="16" height="16" viewBox="0 0 16 16" fill="none"><path d="M10 3 5 8l5 5" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
         <?= esc_html($view['back']['label']); ?>
       </a>
+      <?php endif; ?>
+      <?php /* Видят только редакторы сайта. */ ?>
+      <?php if ($edit_url !== ''): ?>
+        <a class="btn btn-white sm hp-back__edit" href="<?= esc_url($edit_url); ?>" target="_blank" rel="noopener">Редактировать отель</a>
+      <?php endif; ?>
     </div>
   <?php endif; ?>
 

@@ -85,6 +85,41 @@ function bsi_hotels_api_hotel_page(): void
 }
 
 /**
+ * Адрес отеля в админке хаба — тем, кто правит контент; остальным пусто.
+ * Админка живёт на том же домене, что и API: https://host/api → https://host/admin.
+ * Вход в неё свой, права проверяет сам хаб.
+ */
+function bsi_hotels_api_edit_url(int $hotel_id): string
+{
+  if ($hotel_id <= 0 || !current_user_can('edit_posts')) {
+    return '';
+  }
+
+  return preg_match('~^https?://[^/]+~', bsi_hotels_api_config()['base_url'], $host)
+    ? $host[0] . '/admin#/hotels/' . $hotel_id
+    : '';
+}
+
+/** Та же ссылка в верхней панели WordPress. */
+add_action('admin_bar_menu', 'bsi_hotels_api_admin_bar_edit', 81);
+function bsi_hotels_api_admin_bar_edit(WP_Admin_Bar $bar): void
+{
+  global $bsi_hotels_api_hotel;
+
+  $url = bsi_hotels_api_edit_url((int) ($bsi_hotels_api_hotel['hotel']['id'] ?? 0));
+  if ($url === '') {
+    return;
+  }
+
+  $bar->add_node([
+    'id' => 'bsi-hotels-edit',
+    'title' => 'Редактировать в BSIHOTELS',
+    'href' => $url,
+    'meta' => ['target' => '_blank', 'rel' => 'noopener'],
+  ]);
+}
+
+/**
  * Разбирает адрес вида /country/{country}/hotel/{slug}/.
  *
  * @return array{0: WP_Post, 1: string}|null

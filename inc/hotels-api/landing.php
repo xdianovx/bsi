@@ -248,8 +248,8 @@ function bsi_hotels_landing_suggest_ajax(): void
 }
 
 /**
- * Цена «от» в рублях по курсу ЦБ с наценкой — как на странице отеля.
- * Курса нет — показываем валюту туроператора.
+ * Цена «от» в рублях. Рубли считает хаб по курсу оператора (`amount_rub`),
+ * свой курс не берём. Рублей в ответе нет — показываем валюту договора.
  */
 function bsi_hotels_landing_price($price): string
 {
@@ -257,11 +257,9 @@ function bsi_hotels_landing_price($price): string
     return '';
   }
 
-  $rub = function_exists('bsi_education_convert_price_to_rub')
-    ? bsi_education_convert_price_to_rub((float) $price['amount'], (string) ($price['currency'] ?? ''))
-    : null;
+  $rub = (float) ($price['amount_rub'] ?? 0);
 
-  return $rub ? number_format($rub, 0, ',', ' ') . ' ₽' : bsi_hotels_api_format_price($price);
+  return $rub > 0 ? number_format($rub, 0, ',', ' ') . ' ₽' : bsi_hotels_api_format_price($price);
 }
 
 /**
@@ -274,7 +272,10 @@ function bsi_hotels_api_person_price($price): string
     return '';
   }
 
-  return bsi_hotels_landing_price(['amount' => (float) $price['amount'] / 2] + $price);
+  return bsi_hotels_landing_price([
+    'amount' => (float) $price['amount'] / 2,
+    'amount_rub' => (float) ($price['amount_rub'] ?? 0) / 2,
+  ] + $price);
 }
 
 /** «333 м до центра», «1,6 км до центра», «26 км до центра»; расстояния нет — пусто. */

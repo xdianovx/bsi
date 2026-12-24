@@ -2530,8 +2530,14 @@ $hp-nav-offset: 56px;
 /* «‹ Все отели: Китай» под крошками: тихая ссылка, не спорит с заголовком. */
 .hp-back {
   display: flex;
+  align-items: center;
   margin-top: -4px;
   margin-bottom: 8px;
+}
+
+/* Кнопка редактора: справа в строке «назад». */
+.hp-back__edit {
+  margin-left: auto;
 }
 
 .hp-back__link {
