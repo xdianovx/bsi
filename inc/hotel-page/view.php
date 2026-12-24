@@ -157,6 +157,9 @@ function bsi_hotel_view_from_api(array $hotel, WP_Post $country): array
   }
 
   $view['rooms'] = bsi_hotel_view_api_rooms($hotel);
+  /* Продаётся ли отель с перелётом из Москвы: null — хаб ещё не проверял. */
+  $view['flights_available'] = $hotel['flights_available'] ?? null;
+  $view['flight_min_nights'] = (int) ($hotel['flight_min_nights'] ?? 0);
   /* Хаб считает минимум по всему отелю сам; свой расчёт по номерам остаётся
      запасным — у отелей без календаря поля нет. */
   $view['price_from'] = bsi_hotel_view_price_value($hotel['price_from'] ?? null)
@@ -603,7 +606,11 @@ function bsi_hotel_view_api_availability(array $room): array
       continue;
     }
 
-    $money = ['amount' => $price ?: $options[0]['price'], 'currency' => (string) ($entry['currency'] ?? '')];
+    $money = [
+      'amount' => $price ?: $options[0]['price'],
+      'amount_rub' => $price > 0 ? (float) ($entry['price_rub'] ?? 0) : 0.0,
+      'currency' => (string) ($entry['currency'] ?? ''),
+    ];
 
     $instant_amount = (float) ($entry['instant_price'] ?? 0);
 
@@ -616,7 +623,11 @@ function bsi_hotel_view_api_availability(array $room): array
       /* Цена этой даты с мгновенным подтверждением и сколько номеров её дают.
          Пусто — на дату всё продаётся под запрос. */
       'instant_price' => $instant_amount > 0
-        ? ['amount' => $instant_amount, 'currency' => (string) ($entry['currency'] ?? '')]
+        ? [
+          'amount' => $instant_amount,
+          'amount_rub' => (float) ($entry['instant_price_rub'] ?? 0),
+          'currency' => (string) ($entry['currency'] ?? ''),
+        ]
         : null,
       'instant_rooms' => (int) ($entry['instant_rooms'] ?? 0),
       'options' => $options,
@@ -689,7 +700,11 @@ function bsi_hotel_view_price_value($price): ?array
     return null;
   }
 
-  return ['amount' => $amount, 'currency' => (string) ($price['currency'] ?? '')];
+  return [
+    'amount' => $amount,
+    'amount_rub' => (float) ($price['amount_rub'] ?? 0),
+    'currency' => (string) ($price['currency'] ?? ''),
+  ];
 }
 
 
@@ -765,6 +780,26 @@ function bsi_hotel_view_placement_label(string $code): string
     return $labels[$code];
   }
 
+  // Поставщики пишут «двое взрослых» и словом: «DOUBLE+CHD(7-13,99)ABF».
+  $code = (string) preg_replace('/^(?:DOUBLE|DBL)\+(?=\d*CHD)/', '2ADL+', $code);
+  $code = (string) preg_replace('/\+CHD/', '+1CHD', $code);
+
+  // «3 PAX» и составы с возрастом ребёнка: «2+1(6-11.99) NO EX.BED».
+  if (preg_match('/^(\d+)\s*PAX$/', $code, $m)) {
+    return $m[1] . ' ' . bsi_plural_ru((int) $m[1], 'гость', 'гостя', 'гостей');
+  }
+  if (preg_match('/^(\d+)(?:ADL)?\+(\d+)(?:CHD)?\s*\(\s*(\d+)(?:[.,]\d+)?\s*-\s*(\d+)(?:[.,]\d+)?\s*\)\s*(NO EX\.?\s*BED|EX\.?\s*BED|ABF)?$/', $code, $m)) {
+    $bed = $m[5] ?? '';
+
+    return $m[1] . ' ' . bsi_hotel_view_guest_word((int) $m[1], 'ADL')
+      . ' + ' . $m[2] . ' ' . bsi_hotel_view_guest_word((int) $m[2], 'CHD')
+      . ' ' . $m[3] . '–' . $m[4] . ' лет'
+      . (in_array($bed, ['', 'ABF'], true) ? '' : (str_starts_with($bed, 'NO') ? ', без доп. кровати' : ', с доп. кроватью'));
+  }
+  if ($code === 'DBL+EXB') {
+    return 'Двухместное + доп. место';
+  }
+
   // Коды состава вида 2ADL, 1ADL+1CHD, 3ADL+2CHD.
   $parts = [];
   foreach (explode('+', $code) as $chunk) {
@@ -807,14 +842,28 @@ function bsi_hotel_view_guest_word(int $count, string $type): string
 }
 
 /**
- * Цена для вывода. У обоих источников валюта приходит кодом.
+ * Цена для вывода: рубли, если хаб их прислал, иначе валюта контракта.
  */
 function bsi_hotel_view_price(array $price): string
 {
   return bsi_hotels_api_format_price([
     'amount' => $price['amount'],
+    'amount_rub' => $price['amount_rub'] ?? 0,
     'currency' => $price['currency'],
   ]);
+}
+
+/**
+ * Та же цена в валюте контракта — мелко рядом с рублями. Рублей нет — пусто:
+ * валюта тогда уже стоит на месте основной цены.
+ */
+function bsi_hotel_view_price_original(array $price): string
+{
+  if ((float) ($price['amount_rub'] ?? 0) <= 0 || $price['currency'] === 'RUB') {
+    return '';
+  }
+
+  return bsi_hotels_api_format_price(['amount' => $price['amount'], 'currency' => $price['currency']]);
 }
 
 /**

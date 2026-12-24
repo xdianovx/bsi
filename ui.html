@@ -4201,11 +4201,11 @@ get_template_part('template-parts/hotels/room-card');
 <section class="hp-rooms" id="hotel-rooms">
   <div class="container hp-container hp-rooms__inner">
     <div class="hp-rooms__head">
-            <h2 class="hp-rooms__title">Номера и цены <span class="js-rooms-period">на 7 – 10 декабря</span></h2>
+            <h2 class="hp-rooms__title">Выбрать даты</h2>
 
           </div>
 
-          <form class="hp-card hp-search js-hotel-search" data-hotel="3913" data-default-date="2026-12-07" data-default-nights="3" data-prices="{&quot;2026-12-07&quot;:{&quot;price&quot;:&quot;108 $&quot;,&quot;rooms&quot;:0},&quot;2026-12-08&quot;:{&quot;price&quot;:&quot;108 $&quot;,&quot;rooms&quot;:0},&quot;2026-12-09&quot;:{&quot;price&quot;:&quot;108 $&quot;,&quot;rooms&quot;:0},&quot;2026-12-10&quot;:{&quot;price&quot;:&quot;108 $&quot;,&quot;rooms&quot;:0},&quot;2026-12-11&quot;:{&quot;price&quot;:&quot;108 $&quot;,&quot;rooms&quot;:0},&quot;2026-12-12&quot;:{&quot;price&quot;:&quot;108 $&quot;,&quot;rooms&quot;:0},&quot;2026-12-13&quot;:{&quot;price&quot;:&quot;108 $&quot;,&quot;rooms&quot;:0},&quot;2026-12-14&quot;:{&quot;price&quot;:&quot;109 $&quot;,&quot;rooms&quot;:0},&quot;2026-12-15&quot;:{&quot;price&quot;:&quot;110 $&quot;,&quot;rooms&quot;:0},&quot;2026-12-16&quot;:{&quot;price&quot;:&quot;111 $&quot;,&quot;rooms&quot;:0},&quot;2026-12-17&quot;:{&quot;price&quot;:&quot;111 $&quot;,&quot;rooms&quot;:0},&quot;2026-12-18&quot;:{&quot;price&quot;:&quot;111 $&quot;,&quot;rooms&quot;:0},&quot;2026-12-19&quot;:{&quot;price&quot;:&quot;90 $&quot;,&quot;rooms&quot;:0},&quot;2026-12-20&quot;:{&quot;price&quot;:&quot;90 $&quot;,&quot;rooms&quot;:0},&quot;2026-12-25&quot;:{&quot;price&quot;:&quot;90 $&quot;,&quot;rooms&quot;:0},&quot;2026-12-26&quot;:{&quot;price&quot;:&quot;90 $&quot;,&quot;rooms&quot;:0},&quot;2026-12-27&quot;:{&quot;price&quot;:&quot;99 $&quot;,&quot;rooms&quot;:0},&quot;2027-01-04&quot;:{&quot;price&quot;:&quot;101 $&quot;,&quot;rooms&quot;:0},&quot;2027-01-05&quot;:{&quot;price&quot;:&quot;94 $&quot;,&quot;rooms&quot;:0},&quot;2027-01-06&quot;:{&quot;price&quot;:&quot;94 $&quot;,&quot;rooms&quot;:0},&quot;2027-01-07&quot;:{&quot;price&quot;:&quot;94 $&quot;,&quot;rooms&quot;:0},&quot;2027-01-08&quot;:{&quot;price&quot;:&quot;94 $&quot;,&quot;rooms&quot;:0},&quot;2027-01-09&quot;:{&quot;price&quot;:&quot;94 $&quot;,&quot;rooms&quot;:0}}">
+          <form class="hp-card hp-search js-hotel-search" data-hotel="3913" data-default-date="2026-12-07" data-default-nights="3">
         <div class="hp-search__row">
                     <div class="hp-search__field hp-search__field--date js-hotel-range-field">
             <span class="hp-search__label">Заезд</span>
@@ -4277,21 +4277,52 @@ get_template_part('template-parts/hotels/room-card');
             </span>
           </div>
 
-                      <div class="hp-search__field hp-search__field--meal">
+          <div class="hp-search__field hp-search__field--guests js-hotel-select">
+            <span class="hp-search__label">Гости</span>
+            <span class="hp-search__control">
+              <button type="button" class="hp-search__date js-hotel-select-toggle"><span class="hp-search__value js-hotel-guests-label">2 взрослых</span></button>
+              <svg class="hp-search__icon" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg>
+              <div class="hp-search__panel hp-search__panel--guests">
+                <div class="hp-search__guest">
+                  <span>Взрослые</span>
+                  <span class="ui-stepper hp-search__stepper">
+                    <button type="button" class="ui-stepper__btn js-hotel-guest-step" data-guest="adults" data-step="-1">−</button>
+                    <span class="hp-search__guest-value js-hotel-guest-value" data-guest="adults">2</span>
+                    <button type="button" class="ui-stepper__btn js-hotel-guest-step" data-guest="adults" data-step="1">+</button>
+                  </span>
+                </div>
+                <div class="hp-search__guest">
+                  <span>Дети</span>
+                  <span class="ui-stepper hp-search__stepper">
+                    <button type="button" class="ui-stepper__btn js-hotel-guest-step" data-guest="children" data-step="-1">−</button>
+                    <span class="hp-search__guest-value js-hotel-guest-value" data-guest="children">0</span>
+                    <button type="button" class="ui-stepper__btn js-hotel-guest-step" data-guest="children" data-step="1">+</button>
+                  </span>
+                </div>
+              </div>
+            </span>
+          </div>
+
+            <div class="hp-search__field hp-search__field--meal js-hotel-select">
               <span class="hp-search__label">Питание</span>
-              <div class="hp-search__meals">
-                <button type="button" class="ui-choice hp-search__meal is-active js-hotel-meal" data-meal="">
-                  <span class="ui-choice__label">Любое</span>
-                </button>
-                                  <button type="button" class="ui-choice hp-search__meal js-hotel-meal" data-meal="HB">
-                    <span class="ui-choice__label">Завтрак и ужин</span>
-                  </button>
-                                  <button type="button" class="ui-choice hp-search__meal js-hotel-meal" data-meal="BB">
-                    <span class="ui-choice__label">Завтраки</span>
-                  </button>
-                              </div>
+              <span class="hp-search__control">
+                <button type="button" class="hp-search__date js-hotel-select-toggle"><span class="hp-search__value js-hotel-meal-label">Любое питание</span></button>
+                <svg class="hp-search__icon" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg>
+                <div class="hp-search__panel">
+                  <button type="button" class="hp-search__option is-active js-hotel-meal" data-meal="">Любое питание</button>
+                  <button type="button" class="hp-search__option js-hotel-meal" data-meal="HB">Завтрак и ужин</button>
+                  <button type="button" class="hp-search__option js-hotel-meal" data-meal="BB">Завтраки</button>
+                </div>
+              </span>
             </div>
-                  </div>
+          <div class="hp-search__field hp-search__field--flight">
+            <span class="hp-search__label">Перелёт</span>
+            <div class="ui-segment">
+              <button type="button" class="ui-segment__item is-active js-hotel-flight" data-flight="">Без перелёта</button>
+              <button type="button" class="ui-segment__item js-hotel-flight" data-flight="1">С перелётом</button>
+            </div>
+          </div>
+        </div>
 
                 <div class="hp-search__foot">
           <button class="hp-search__reset js-hotel-reset" type="button">Сбросить</button>

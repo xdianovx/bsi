@@ -225,3 +225,49 @@
 .ui-option__price[hidden] {
   display: none;
 }
+
+/* Переключатель из двух положений одной плашкой: серая подложка, выбранное —
+   чёрное. Рассчитан на белую карточку. */
+.ui-segment {
+  display: flex;
+  gap: 4px;
+  height: 48px;
+  padding: 4px;
+  border-radius: $radius-sm;
+  background: $bg-gray;
+
+  @media (max-width: 768px) {
+    height: 44px;
+  }
+}
+
+.ui-segment__item {
+  flex: 1 1 0;
+  min-width: 0;
+  padding: 0 8px;
+  border: 0;
+  border-radius: $radius-xs;
+  background: none;
+  font-family: inherit;
+  font-size: 16px;
+  line-height: 110%;
+  white-space: nowrap;
+  color: $text-black;
+  cursor: pointer;
+  transition: $trans-text;
+
+  &:hover:not(.is-active):not(:disabled) {
+    background: $gray-light;
+  }
+
+  &.is-active {
+    background: $black;
+    color: $text-white;
+    cursor: default;
+  }
+
+  &:disabled {
+    color: $gray-light;
+    cursor: not-allowed;
+  }
+}

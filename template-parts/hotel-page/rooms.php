@@ -41,33 +41,10 @@ $rooms_visible = 4;
 $common = bsi_hotel_view_rooms_common($rooms);
 
 $has_offers = (bool) $filters['dates'];
+/* Только явный отказ хаба: null значит «ещё не проверяли», и перелёт доступен. */
+$no_flights = ($view['flights_available'] ?? null) === false;
 $hotel_booking = (string) ($view['booking_url'] ?? '');
 $hotel_id = (int) ($view['id'] ?? 0);
-
-/* Календарь подписывает каждый день ценой за ночь и числом свободных номеров.
-   Дни, которых здесь нет, не заняты — про них хаб ещё не спрашивал, поэтому
-   витрина оставляет их доступными и считает цену по клику. */
-$calendar = [];
-foreach ($rooms as $room) {
-  foreach ($room['availability']['days'] as $day) {
-    $date = $day['date'];
-    $amount = (float) $day['price']['amount'];
-
-    if (!isset($calendar[$date]) || $amount < $calendar[$date]['amount']) {
-      $calendar[$date] = [
-        'amount' => $amount,
-        'price' => bsi_hotel_view_price($day['price']),
-        'rooms' => $day['rooms'],
-      ];
-    }
-  }
-}
-ksort($calendar);
-
-$calendar_data = [];
-foreach ($calendar as $date => $entry) {
-  $calendar_data[$date] = ['price' => $entry['price'], 'rooms' => $entry['rooms']];
-}
 
 $common_confirmation = bsi_hotel_view_confirmation_label($common['confirmation']);
 
@@ -81,8 +58,7 @@ $bed_icon = '<svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke=
 <section class="hp-rooms" id="hotel-rooms">
   <div class="container hp-container hp-rooms__inner">
     <div class="hp-rooms__head">
-      <?php /* Период из фильтра прямо в заголовке: даты в карточках не нужны. */ ?>
-      <h2 class="hp-rooms__title">Номера и цены<?php if ($default_date !== ''): ?> <span class="js-rooms-period"><?= esc_html(bsi_hotel_view_period_label($default_date, $default_nights)); ?></span><?php endif; ?></h2>
+      <h2 class="hp-rooms__title">Выбрать даты</h2>
 
       <?php if ($common['early_booking']): ?>
         <ul class="hp-rooms__terms">
@@ -98,7 +74,7 @@ $bed_icon = '<svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke=
             data-hotel="<?= esc_attr((string) $hotel_id); ?>"
             data-default-date="<?= esc_attr($default_date); ?>"
             data-default-nights="<?= esc_attr((string) $default_nights); ?>"
-            data-prices="<?= esc_attr(wp_json_encode($calendar_data)); ?>">
+            data-flight-min="<?= (int) ($view['flight_min_nights'] ?? 0); ?>">
         <div class="hp-search__row">
           <?php /* Поле календаря (flatpickr) показывает JS. Без JS — список
                    известных дат, тот же вид поля. */ ?>
@@ -131,22 +107,59 @@ $bed_icon = '<svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke=
             </span>
           </div>
 
-          <?php if ($filters['meals']): ?>
-            <div class="hp-search__field hp-search__field--meal">
-              <span class="hp-search__label">Питание</span>
-              <div class="hp-search__meals">
-                <button type="button" class="ui-choice hp-search__meal is-active js-hotel-meal" data-meal="">
-                  <span class="ui-choice__label">Любое</span>
-                </button>
-                <?php foreach ($filters['meals'] as $code => $label): ?>
-                  <button type="button" class="ui-choice hp-search__meal js-hotel-meal" data-meal="<?= esc_attr($code); ?>">
-                    <span class="ui-choice__label"><?= esc_html($label); ?></span>
-                  </button>
-                <?php endforeach; ?>
+          <div class="hp-search__field hp-search__field--guests js-hotel-select">
+            <span class="hp-search__label">Гости</span>
+            <span class="hp-search__control">
+              <button type="button" class="hp-search__date js-hotel-select-toggle"><span class="hp-search__value js-hotel-guests-label">2 взрослых</span></button>
+              <svg class="hp-search__icon" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg>
+              <div class="hp-search__panel hp-search__panel--guests">
+                <div class="hp-search__guest">
+                  <span>Взрослые</span>
+                  <span class="ui-stepper hp-search__stepper">
+                    <button type="button" class="ui-stepper__btn js-hotel-guest-step" data-guest="adults" data-step="-1">−</button>
+                    <span class="hp-search__guest-value js-hotel-guest-value" data-guest="adults">2</span>
+                    <button type="button" class="ui-stepper__btn js-hotel-guest-step" data-guest="adults" data-step="1">+</button>
+                  </span>
+                </div>
+                <div class="hp-search__guest">
+                  <span>Дети</span>
+                  <span class="ui-stepper hp-search__stepper">
+                    <button type="button" class="ui-stepper__btn js-hotel-guest-step" data-guest="children" data-step="-1">−</button>
+                    <span class="hp-search__guest-value js-hotel-guest-value" data-guest="children">0</span>
+                    <button type="button" class="ui-stepper__btn js-hotel-guest-step" data-guest="children" data-step="1">+</button>
+                  </span>
+                </div>
               </div>
+            </span>
+          </div>
+
+          <?php if ($filters['meals']): ?>
+            <div class="hp-search__field hp-search__field--meal js-hotel-select">
+              <span class="hp-search__label">Питание</span>
+              <span class="hp-search__control">
+                <button type="button" class="hp-search__date js-hotel-select-toggle"><span class="hp-search__value js-hotel-meal-label">Любое питание</span></button>
+                <svg class="hp-search__icon" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg>
+                <div class="hp-search__panel">
+                  <button type="button" class="hp-search__option is-active js-hotel-meal" data-meal="">Любое питание</button>
+                  <?php foreach ($filters['meals'] as $code => $label): ?>
+                    <button type="button" class="hp-search__option js-hotel-meal" data-meal="<?= esc_attr($code); ?>"><?= esc_html($label); ?></button>
+                  <?php endforeach; ?>
+                </div>
+              </span>
             </div>
           <?php endif; ?>
+
+          <?php /* Вылет всегда из Москвы. Отель с перелётом не продаётся — вариант погашен. */ ?>
+          <div class="hp-search__field hp-search__field--flight">
+            <span class="hp-search__label">Перелёт</span>
+            <div class="ui-segment">
+              <button type="button" class="ui-segment__item is-active js-hotel-flight" data-flight="">Без перелёта</button>
+              <button type="button" class="ui-segment__item js-hotel-flight" data-flight="1"<?= $no_flights ? ' disabled' : ''; ?>>С перелётом</button>
+            </div>
+          </div>
         </div>
+
+        <p class="hp-search__hint js-hotel-hint"<?= $no_flights ? '' : ' hidden'; ?>>С перелётом этот отель не продаётся</p>
 
         <?php /* Сброс возвращает ближайший заезд, три ночи и любое питание —
                  то, с чем страница открывается. Без JS его нет. */ ?>
@@ -156,6 +169,13 @@ $bed_icon = '<svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke=
       </form>
 
       <p class="hp-rooms__found js-hotel-search-note"></p>
+
+      <?php /* Нет вариантов или хаб не ответил: текст и кнопки ставит JS. */ ?>
+      <div class="hp-card hp-rooms__message js-hotel-message" hidden>
+        <b class="hp-rooms__message-title js-hotel-message-title"></b>
+        <p class="hp-rooms__message-text js-hotel-message-text" hidden></p>
+        <div class="ui-choices js-hotel-message-actions"></div>
+      </div>
     <?php endif; ?>
 
     <div class="hp-rooms__list js-hotel-rooms">
@@ -346,8 +366,11 @@ $bed_icon = '<svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke=
             ?>
             <?php if ($first_offer): ?>
               <div class="hp-room__total">
-                <b class="hp-room__sum js-room-total"><?= esc_html(bsi_hotel_view_price($first_offer)); ?></b>
-                <span class="hp-room__when js-room-when">за <?= esc_html(bsi_hotel_view_nights_label($default_nights)); ?></span>
+                <span class="hp-room__sums">
+                  <b class="hp-room__sum js-room-total"><?= esc_html(bsi_hotel_view_price($first_offer)); ?></b>
+                  <span class="hp-room__original js-room-original"><?= esc_html(bsi_hotel_view_price_original($first_offer)); ?></span>
+                </span>
+                <span class="hp-room__when js-room-when">за ночь</span>
               </div>
             <?php endif; ?>
 
@@ -375,21 +398,15 @@ $bed_icon = '<svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke=
     <?php endif; ?>
 
     <?php
-    /* Питание и календарь каждого номера: по ним витрина рисует цены сразу,
-       не дожидаясь расчёта заезда, и предлагает ближайшие свободные даты,
-       когда на выбранную мест нет. */
+    /* Питание каждого номера: пока хаб считает заезд, витрина рисует строки
+       тарифов без цен. Цена ночи тут не годится: она выглядела бы как итог. */
     $payload = array_map(static fn(array $room): array => [
       'id' => $room['id'],
       'meals' => array_map(static fn(array $meal): array => [
         'code' => $meal['code'],
         'label' => $meal['label'],
         'placement_label' => $meal['placement_label'],
-        'price' => $meal['price_from'] ? bsi_hotel_view_price($meal['price_from']) : '',
       ], $room['meals']),
-      'days' => array_map(static fn(array $day): array => [
-        'date' => $day['date'],
-        'price' => bsi_hotel_view_price($day['price']),
-      ], $room['availability']['days'] ?? []),
     ], $rooms);
     ?>
     <script type="application/json" class="js-hotel-offers"><?= wp_json_encode($payload); ?></script>

@@ -181,8 +181,8 @@ function bsi_hotels_api_enabled_for_country(int $country_id): bool
 }
 
 /**
- * Цена за ночь из хаба. Валюта — контракта поставщика, без нашего курса
- * и наценки, поэтому показываем её как есть.
+ * Цена из хаба. Рубли (`amount_rub`) считает сам хаб по курсу оператора, свой
+ * курс не берём. Рублей в ответе нет — показываем валюту контракта, а не «0 ₽».
  */
 function bsi_hotels_api_format_price($price): string
 {
@@ -193,6 +193,11 @@ function bsi_hotels_api_format_price($price): string
   $amount = (float) $price['amount'];
   if ($amount <= 0) {
     return '';
+  }
+
+  $rub = (float) ($price['amount_rub'] ?? 0);
+  if ($rub > 0) {
+    return number_format($rub, 0, ',', ' ') . ' ₽';
   }
 
   $symbols = ['USD' => '$', 'EUR' => '€', 'RUB' => '₽'];

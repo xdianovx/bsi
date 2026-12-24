@@ -5,12 +5,49 @@
  * `bsi_hotels_api_quote`, а тот идёт в `/v1/hotels/{id}/quote`. Оттуда же
  * приходит ссылка брони с датами — у отеля она без них.
  *
- * До ответа хаба и без JS страница показывает то, что уже известно: варианты
- * питания с ценой за ночь из календаря номера.
+ * Пока хаб считает, в карточках стоят питания с заглушками вместо цен: старая
+ * сумма под новыми датами врала бы. Без JS остаётся цена за ночь.
+ *
+ * Гости и перелёт (вылет всегда из Москвы) уходят тем же запросом. Выбор лежит
+ * в адресе страницы, поэтому ссылкой на него можно поделиться.
  */
 
 import flatpickr from "flatpickr";
 import { Russian } from "flatpickr/dist/l10n/ru.js";
+
+/* Сколько ночей можно выбрать: степпер и календарь. */
+const NIGHTS_MIN = 1;
+const NIGHTS_MAX = 21;
+/* Пределы хаба на гостей. */
+const GUESTS = { adults: [1, 6], children: [0, 4] };
+/* Месяц с перелётом хаб собирает до 15 секунд, с запасом — 40. */
+const TIMEOUT = 45000;
+
+/** Запрос к обработчику темы. Сбой и таймаут — null. */
+const post = async (params) => {
+  const abort = new AbortController();
+  const timer = window.setTimeout(() => abort.abort(), TIMEOUT);
+  try {
+    const response = await fetch(window.ajax?.url || window.ajaxurl || "/wp-admin/admin-ajax.php", {
+      method: "POST",
+      headers: { "Content-Type": "application/x-www-form-urlencoded" },
+      body: new URLSearchParams(params),
+      signal: abort.signal,
+    });
+    return await response.json();
+  } catch (error) {
+    return null;
+  } finally {
+    window.clearTimeout(timer);
+  }
+};
+
+/** Гости и перелёт для запроса. */
+const partyParams = (state) => ({
+  adults: String(state.adults),
+  children: String(state.children),
+  flight: state.flight ? "1" : "",
+});
 
 /** Дата в «2026-09-08» — в этом виде её знают хаб и календарь номера. */
 const isoDate = (date) => {
@@ -62,15 +99,6 @@ const nightsLabel = (nights) => {
 /** «2026-09-10» → «10 сентября». */
 const dayLabel = (iso) => toDate(iso).toLocaleDateString("ru-RU", { day: "numeric", month: "long" });
 
-/** «на 7 – 10 декабря» / «на 30 декабря – 2 января» — как bsi_hotel_view_period_label(). */
-const periodLabel = (iso, nights) => {
-  const from = toDate(iso);
-  const to = new Date(from);
-  to.setDate(to.getDate() + Math.max(1, nights));
-  const long = (d) => d.toLocaleDateString("ru-RU", { day: "numeric", month: "long" });
-  return `на ${from.getMonth() === to.getMonth() ? from.getDate() : long(from)} – ${long(to)}`;
-};
-
 const plural = (n, one, few, many) => {
   const n10 = n % 10;
   const n100 = n % 100;
@@ -79,29 +107,85 @@ const plural = (n, one, few, many) => {
   return many;
 };
 
+/** «2 взрослых, 1 ребёнок»; на мобилке с детьми — «3 гостя», иначе не влезает. */
+const guestsLabel = ({ adults, children }) => {
+  if (children && window.innerWidth <= 768) {
+    return `${adults + children} ${plural(adults + children, "гость", "гостя", "гостей")}`;
+  }
+  return [
+    `${adults} ${plural(adults, "взрослый", "взрослых", "взрослых")}`,
+    children ? `${children} ${plural(children, "ребёнок", "ребёнка", "детей")}` : "",
+  ]
+    .filter(Boolean)
+    .join(", ");
+};
+
+/** «за 2 взрослых, 7 ночей, с перелётом». */
+const whenLabel = (state) =>
+  `за ${state.adults === 1 ? "1 взрослого" : `${state.adults} взрослых`}${
+    state.children ? ` и ${state.children} ${plural(state.children, "ребёнка", "детей", "детей")}` : ""
+  }, ${nightsLabel(state.nights)}${state.flight ? ", с перелётом" : ""}`;
+
+/** Выбор из адреса: ?checkin=2027-02-15&nights=7&adults=2&children=1&flight=1 */
+const readUrl = (state, canFly) => {
+  const query = new URLSearchParams(window.location.search);
+  const number = (name, [min, max], fallback) => {
+    const value = Number.parseInt(query.get(name) || "", 10);
+    return value >= min && value <= max ? value : fallback;
+  };
+  const date = query.get("checkin") || "";
+  if (/^\d{4}-\d{2}-\d{2}$/.test(date) && date >= isoDate(new Date()) && !Number.isNaN(toDate(date).getTime())) {
+    state.date = date;
+  }
+  state.nights = number("nights", [NIGHTS_MIN, NIGHTS_MAX], state.nights);
+  state.adults = number("adults", GUESTS.adults, state.adults);
+  state.children = number("children", GUESTS.children, state.children);
+  state.flight = canFly && query.get("flight") === "1";
+};
+
+const writeUrl = (state) => {
+  const url = new URL(window.location.href);
+  const set = (name, value) => (value ? url.searchParams.set(name, value) : url.searchParams.delete(name));
+  set("checkin", state.date);
+  set("nights", String(state.nights));
+  set("adults", state.adults === 2 ? "" : String(state.adults));
+  set("children", state.children ? String(state.children) : "");
+  set("flight", state.flight ? "1" : "");
+  window.history.replaceState(window.history.state, "", url);
+};
+
 /**
  * Строка тарифа: отметка выбора, питание и размещение, сумма.
  * Первый тариф номера выбран; клик выбирает другой (бронь у номера общая,
  * выбор подсказывает, какую цену гость смотрит).
  */
-const offerRow = ({ meal, placement, price, sub }, active) => `
-  <button type="button" class="hp-offer js-room-offer${active ? " is-active" : ""}">
+const offerRow = ({ meal, placement, price, original, sub, flight, booking, waiting }, active) => `
+  <button type="button" class="hp-offer js-room-offer${active ? " is-active" : ""}" data-booking="${escapeHtml(booking)}">
     <span class="hp-offer__radio"></span>
     <span class="hp-offer__terms">
       <span class="hp-offer__meal">${escapeHtml(meal)}</span>
       ${placement || sub ? `<span class="hp-offer__placement">${escapeHtml([placement, sub].filter(Boolean).join(" · "))}</span>` : ""}
+      ${flight ? `<span class="hp-offer__placement">${escapeHtml(flight)}</span>` : ""}
     </span>
-    ${price ? `<span class="hp-offer__price">${escapeHtml(price)}</span>` : ""}
+    ${waiting ? '<span class="hp-offer__skeleton"></span>' : ""}
+    ${price ? `<span class="hp-offer__prices"><span class="hp-offer__price">${escapeHtml(price)}</span>${
+      original ? `<span class="hp-offer__original">${escapeHtml(original)}</span>` : ""
+    }</span>` : ""}
   </button>
 `;
 
 /** Мобильная панель: даты фильтра и минимальная цена на них среди номеров с местами. */
-const syncBuybar = (list, state) => {
+const syncBuybar = (list, state, status = "") => {
   const dates = document.querySelector(".js-buybar-dates");
   const price = document.querySelector(".js-buybar-price");
   if (!dates || !price || !state.date) return;
 
   dates.textContent = `${rangeText(state.date, state.nights)} · ${nightsLabel(state.nights)}`;
+
+  if (status) {
+    price.textContent = status;
+    return;
+  }
 
   const totals = Array.from(list.querySelectorAll(".hp-room:not(.is-soldout) .js-room-total"))
     .map((el) => ({ text: el.textContent.trim(), value: parseFloat(el.textContent.replace(/[^\d.,]/g, "").replace(",", ".")) }))
@@ -114,8 +198,6 @@ const syncBuybar = (list, state) => {
 const initBuybar = ({ form, list, state, calendar }) => {
   const bar = document.querySelector(".js-hotel-buybar");
   if (!bar) return;
-
-  syncBuybar(list, state);
 
   // Тап по датам — к фильтру и сразу календарь.
   bar.querySelector(".js-buybar-dates")?.addEventListener("click", () => {
@@ -130,11 +212,22 @@ const initBuybar = ({ form, list, state, calendar }) => {
   }
 };
 
-/** Крупная сумма над кнопкой — по выбранному тарифу номера. */
+/**
+ * Крупная сумма над кнопкой и ссылка брони — по выбранному тарифу номера.
+ * С перелётом ссылка у каждого тарифа своя: у рейсов разные цены.
+ */
 const syncRoomTotal = (room) => {
+  const row = room?.querySelector(".hp-offer.is-active");
   const total = room?.querySelector(".js-room-total");
-  const price = room?.querySelector(".js-room-offer.is-active .hp-offer__price, .hp-offer.is-active .hp-offer__price");
-  if (total && price) total.textContent = price.textContent;
+  const original = room?.querySelector(".js-room-original");
+  if (total) total.textContent = row?.querySelector(".hp-offer__price")?.textContent || "";
+  if (original) original.textContent = row?.querySelector(".hp-offer__original")?.textContent || "";
+
+  const cta = room?.querySelector("a.hp-room__cta");
+  if (cta) {
+    if (!cta.dataset.base) cta.dataset.base = cta.href;
+    cta.href = row?.dataset.booking || room.dataset.booking || cta.dataset.base;
+  }
 };
 
 export const initHotelOffers = () => {
@@ -170,14 +263,43 @@ export const initHotelOffers = () => {
   const byRoom = new Map(data.map((room) => [String(room.id), room]));
 
   const ROOMS_VISIBLE = 4;
-  const NIGHTS_MIN = 1;
-  const NIGHTS_MAX = 21;
 
   const state = {
     date: form.dataset.defaultDate || dateSelect?.value || "",
     nights: Number(form.dataset.defaultNights) || 3,
     meal: "",
+    adults: 2,
+    children: 0,
+    flight: false,
   };
+
+  const flightButtons = Array.from(form.querySelectorAll(".js-hotel-flight"));
+  const hint = form.querySelector(".js-hotel-hint");
+  const canFly = () => flightButtons.some((button) => button.dataset.flight && !button.disabled);
+  readUrl(state, canFly());
+
+  /* Самый короткий тур с перелётом. Короче выбрать нельзя: поднимаем ночи и
+     говорим почему, а без перелёта возвращаем, что было. */
+  const flightMin = Number(form.dataset.flightMin) || 0;
+  let raisedFrom = 0;
+  const fitNights = () => {
+    if (state.flight && flightMin && state.nights < flightMin) {
+      raisedFrom = state.nights;
+      state.nights = flightMin;
+      return `Было ${nightsLabel(raisedFrom)}, поставили ${flightMin}: короче туры с перелётом в этот отель не продаются`;
+    }
+    if (!state.flight && raisedFrom) {
+      if (state.nights === flightMin) state.nights = raisedFrom;
+      raisedFrom = 0;
+    }
+    return "";
+  };
+  const setHint = (text) => {
+    if (!hint) return;
+    hint.textContent = text;
+    hint.hidden = !text;
+  };
+  const NO_FLIGHTS = "С перелётом этот отель не продаётся";
 
   /* Каждый расчёт получает номер: пока ходим к хабу, пользователь успевает
      выбрать другую дату, и старый ответ рисовать нельзя. */
@@ -192,36 +314,87 @@ export const initHotelOffers = () => {
       button.disabled = (step < 0 && state.nights <= NIGHTS_MIN) || (step > 0 && state.nights >= NIGHTS_MAX);
     });
     mealButtons.forEach((button) => button.classList.toggle("is-active", button.dataset.meal === state.meal));
+    const mealLabel = form.querySelector(".js-hotel-meal-label");
+    if (mealLabel) mealLabel.textContent = mealButtons.find((button) => button.dataset.meal === state.meal)?.textContent.trim() || "";
+
+    form.querySelector(".js-hotel-guests-label").textContent = guestsLabel(state);
+    form.querySelectorAll(".js-hotel-guest-value").forEach((el) => {
+      el.textContent = String(state[el.dataset.guest]);
+    });
+    form.querySelectorAll(".js-hotel-guest-step").forEach((button) => {
+      const [min, max] = GUESTS[button.dataset.guest];
+      const next = state[button.dataset.guest] + Number(button.dataset.step);
+      button.disabled = next < min || next > max;
+    });
+    flightButtons.forEach((button) => button.classList.toggle("is-active", Boolean(button.dataset.flight) === state.flight));
     if (dateSelect && state.date) dateSelect.value = state.date;
 
     list.querySelectorAll(".js-room-when").forEach((el) => {
-      el.textContent = `за ${nightsLabel(state.nights)}`;
-    });
-    document.querySelectorAll(".js-rooms-period").forEach((el) => {
-      if (state.date) el.textContent = periodLabel(state.date, state.nights);
+      el.textContent = whenLabel(state);
     });
   };
 
   /** Какой тариф выбрать в карточке: питание из фильтра, иначе первый. */
   const activeIndex = (codes) => Math.max(0, codes.indexOf(state.meal));
 
-  /** Что известно без запроса: цена ночи по каждому питанию. */
-  const renderKnown = (room, container) => {
-    // Все варианты питания остаются в карточке; фильтр только выбирает нужный.
+  /** Питания номера без цен: пока хаб считает или если он не ответил. */
+  const renderKnown = (room, container, waiting) => {
     const meals = room?.meals || [];
 
     if (!meals.length) {
-      container.innerHTML = '<p class="hp-room__empty">Цены уточняются</p>';
-      return 0;
+      container.innerHTML = waiting ? "" : '<p class="hp-room__empty">Цены уточняются</p>';
+    } else {
+      const active = activeIndex(meals.map((meal) => meal.code));
+      container.innerHTML = meals
+        .map((meal, index) => offerRow({ meal: meal.label, placement: meal.placement_label, waiting }, index === active))
+        .join("");
     }
-
-    const active = activeIndex(meals.map((meal) => meal.code));
-    container.innerHTML = meals
-      .map((meal, index) => offerRow({ meal: meal.label, placement: meal.placement_label, price: meal.price }, index === active))
-      .join("");
     syncRoomTotal(container.closest(".hp-room"));
+  };
 
-    return meals.length;
+  /* Сообщение вместо списка номеров или над ним. */
+  const message = document.querySelector(".js-hotel-message");
+  const showMessage = (title, text = "", actions = []) => {
+    if (!message) return;
+    message.hidden = !title;
+    message.querySelector(".js-hotel-message-title").textContent = title;
+    const textEl = message.querySelector(".js-hotel-message-text");
+    textEl.textContent = text;
+    textEl.hidden = !text;
+    const holder = message.querySelector(".js-hotel-message-actions");
+    holder.replaceChildren(
+      ...actions.map(({ label, run }) => {
+        const button = document.createElement("button");
+        button.type = "button";
+        button.className = "ui-choice";
+        button.textContent = label;
+        button.addEventListener("click", run);
+        return button;
+      })
+    );
+    holder.hidden = !actions.length;
+  };
+
+  /** Пустой ответ: что есть рядом. Даты берём из уже спрошенного календаря. */
+  const showEmpty = ({ soldFromNights, soldOut }) => {
+    const flight = state.flight ? " с перелётом" : "";
+    if (soldFromNights > state.nights && soldFromNights <= NIGHTS_MAX) {
+      showMessage(`На эти даты${flight} продаётся от ${soldFromNights} ночей`, "", [
+        { label: `Показать ${nightsLabel(soldFromNights)}`, run: () => change({ nights: soldFromNights }) },
+      ]);
+      return;
+    }
+    const near = calendar?.nearestDates() || [];
+    const title = soldOut
+      ? "Мест нет: все номера на эти даты закрыты"
+      : state.flight
+        ? "На эти даты туров с перелётом нет"
+        : "На эти даты предложений нет";
+    showMessage(
+      title,
+      near.length ? `Ближайшие даты${flight}:` : "Выберите другие даты или длительность",
+      near.map((iso) => ({ label: dayLabel(iso), run: () => change({ date: iso }) }))
+    );
   };
 
   /** Ответ хаба: точные суммы за выбранный заезд. */
@@ -246,9 +419,14 @@ export const initHotelOffers = () => {
             meal: row.mealLabel,
             placement: row.placementLabel,
             price: row.price,
-            sub: row.confirmation === "instant" ? "мгновенное подтверждение" : "",
+            original: row.priceOriginal,
+            sub: [row.stayLabel, row.confirmation === "instant" ? "мгновенное подтверждение" : ""].filter(Boolean).join(" · "),
+            flight: row.flight,
+            booking: row.booking,
           }, index === active))
           .join("");
+        // Ссылка брони от хаба уже содержит даты выбранного заезда.
+        room.dataset.booking = booking;
         syncRoomTotal(room);
         // «Нашли N вариантов» — по выбранному питанию, если оно задано.
         total += state.meal === "" ? rows.length : rows.filter((row) => row.meal === state.meal).length;
@@ -257,14 +435,6 @@ export const initHotelOffers = () => {
       }
 
       room.classList.toggle("is-soldout", rows.length === 0);
-
-      // Ссылка брони от хаба уже содержит даты выбранного заезда.
-      if (booking) {
-        const cta = room.querySelector(".hp-room__cta");
-        if (cta && cta.tagName === "A") {
-          cta.href = booking;
-        }
-      }
     });
 
     arrangeRooms();
@@ -287,59 +457,60 @@ export const initHotelOffers = () => {
     }
   };
 
+  let empty = null;
+
   const apply = async () => {
     const ticket = ++request;
     const nights = state.nights;
 
     syncControls();
+    empty = null;
+    showMessage("");
     list.classList.add("is-loading");
     if (note) {
-      note.textContent = "Считаем цены…";
+      note.textContent = state.flight ? "Считаем цены с перелётом…" : "Считаем цены…";
     }
 
-    /* Пока ждём хаб, показываем известные цены за ночь — не пустой список, —
-       а спиннер ставим в блок цен каждого номера: у общего списка он уезжает
-       за экран, и на длинной странице загрузку видно только по приглушению. */
     list.querySelectorAll(".hp-room").forEach((room) => {
-      const offers = room.querySelector(".js-room-offers");
-      renderKnown(byRoom.get(String(room.dataset.room)), offers);
-      offers.classList.add("is-loading");
+      room.dataset.booking = "";
+      renderKnown(byRoom.get(String(room.dataset.room)), room.querySelector(".js-room-offers"), true);
       room.classList.remove("is-soldout");
     });
+    arrangeRooms();
+    syncBuybar(list, state, "Считаем цены…");
 
-    let payload = null;
-    try {
-      const body = new URLSearchParams({
-        action: "bsi_hotels_api_quote",
-        hotel,
-        check_in: state.date,
-        nights: String(nights),
-      });
-
-      const ajaxUrl = window.ajax?.url || window.ajaxurl || "/wp-admin/admin-ajax.php";
-
-      const response = await fetch(ajaxUrl, {
-        method: "POST",
-        headers: { "Content-Type": "application/x-www-form-urlencoded" },
-        body,
-      });
-
-      payload = await response.json();
-    } catch (error) {
-      payload = null;
-    }
+    const payload = await post({
+      action: "bsi_hotels_api_quote",
+      hotel,
+      check_in: state.date,
+      nights: String(nights),
+      ...partyParams(state),
+    });
 
     // Пока считали, пользователь выбрал другое — этот ответ уже не нужен.
     if (ticket !== request) return;
 
     list.classList.remove("is-loading");
-    list.querySelectorAll(".js-room-offers").forEach((offers) => offers.classList.remove("is-loading"));
 
-    syncBuybar(list, state);
     if (!payload?.success) {
-      if (note) {
-        note.textContent = payload?.data?.message || "Не удалось получить цены — покажем их по запросу";
-      }
+      list.querySelectorAll(".hp-room").forEach((room) => {
+        renderKnown(byRoom.get(String(room.dataset.room)), room.querySelector(".js-room-offers"), false);
+      });
+      syncBuybar(list, state, "Цена по запросу");
+      if (note) note.textContent = "";
+      showMessage(payload?.data?.message || "Не удалось получить цены", state.flight ? "Цены без перелёта доступны" : "", [
+        { label: "Повторить", run: apply },
+      ]);
+      return;
+    }
+
+    // Отель с перелётом не продаётся вовсе: гасим вариант и считаем без него.
+    if (state.flight && payload.data.flightsAvailable === false) {
+      flightButtons.forEach((button) => {
+        button.disabled = Boolean(button.dataset.flight);
+      });
+      change({ flight: false });
+      setHint(NO_FLIGHTS);
       return;
     }
 
@@ -348,19 +519,35 @@ export const initHotelOffers = () => {
 
     if (note) {
       note.textContent = total
-        ? `Нашли ${total} ${plural(total, "вариант", "варианта", "вариантов")}`
-        /* Пустой ответ хаба значит «у оператора нет предложений на эти даты»,
-           а не сбой. Повторять тот же запрос бесполезно: ответ час не изменится. */
-        : "Нет предложений на выбранные даты — выберите другую дату или длительность";
+        ? `Нашли ${total} ${plural(total, "вариант", "варианта", "вариантов")}${state.flight ? " с перелётом из Москвы" : ""}`
+        : (payload.data.quotes || []).length
+          ? "С выбранным питанием вариантов нет, показываем остальные"
+          : "";
+    }
+    if (!(payload.data.quotes || []).length) {
+      empty = payload.data;
+      showEmpty(empty);
+    }
+  };
+
+  /** Любая смена выбора: адрес, календарь, расчёт. */
+  const change = (patch) => {
+    const before = [state.nights, state.adults, state.children, state.flight].join();
+    Object.assign(state, patch);
+    const raised = fitNights();
+    setHint(raised || (canFly() ? "" : NO_FLIGHTS));
+    writeUrl(state);
+    calendar?.syncRange();
+    apply();
+    // Другие ночи, гости или перелёт — другие свободные дни в календаре.
+    if (before !== [state.nights, state.adults, state.children, state.flight].join()) {
+      form.dispatchEvent(new CustomEvent("bsi-hotel-search"));
     }
   };
 
   /** Заезд выбран вне календаря (запасной select без JS-календаря). */
   const setDate = (iso) => {
-    if (!iso || iso === state.date) return;
-    state.date = iso;
-    calendar?.syncRange();
-    apply();
+    if (iso && iso !== state.date) change({ date: iso });
   };
 
   dateSelect?.addEventListener("change", () => setDate(dateSelect.value));
@@ -368,28 +555,61 @@ export const initHotelOffers = () => {
   form.addEventListener("click", (event) => {
     const step = event.target.closest(".js-hotel-nights-step");
     if (step) {
-      const next = Math.min(NIGHTS_MAX, Math.max(NIGHTS_MIN, state.nights + Number(step.dataset.step)));
-      if (next === state.nights) return;
-      state.nights = next;
-      calendar?.syncRange();
-      apply();
-      // Календарь перечитает показанный месяц под новую длительность.
-      form.dispatchEvent(new CustomEvent("bsi-hotel-nights"));
+      const min = state.flight && flightMin ? flightMin : NIGHTS_MIN;
+      const next = Math.min(NIGHTS_MAX, Math.max(min, state.nights + Number(step.dataset.step)));
+      if (next !== state.nights) change({ nights: next });
+      return;
+    }
+
+    const guest = event.target.closest(".js-hotel-guest-step");
+    if (guest) {
+      const name = guest.dataset.guest;
+      change({ [name]: state[name] + Number(guest.dataset.step) });
+      return;
+    }
+
+    const flight = event.target.closest(".js-hotel-flight");
+    if (flight) {
+      const on = Boolean(flight.dataset.flight);
+      if (on !== state.flight) change({ flight: on });
       return;
     }
 
     const meal = event.target.closest(".js-hotel-meal");
-    if (meal && meal.dataset.meal !== state.meal) {
-      state.meal = meal.dataset.meal;
-      apply();
+    if (meal) {
+      closeSelects();
+      if (meal.dataset.meal !== state.meal) change({ meal: meal.dataset.meal });
+      return;
+    }
+
+    // Гости и питание — выпадающие поля.
+    const toggle = event.target.closest(".js-hotel-select-toggle");
+    if (toggle) {
+      const select = toggle.closest(".js-hotel-select");
+      closeSelects(select);
+      select.classList.toggle("is-open");
     }
   });
 
-  const calendar = initCalendar(form, state, apply);
+  const closeSelects = (except) =>
+    form.querySelectorAll(".js-hotel-select.is-open").forEach((select) => {
+      if (select !== except) select.classList.remove("is-open");
+    });
+  document.addEventListener("click", (event) => closeSelects(event.target.closest(".js-hotel-select")));
+  document.addEventListener("keydown", (event) => {
+    if (event.key === "Escape") closeSelects();
+  });
+
+  fitNights();
+  const calendar = initCalendar(form, state, change);
+  // Календарь догрузил месяц — появились ближайшие даты для пустого ответа.
+  form.addEventListener("bsi-hotel-month", () => {
+    if (empty) showEmpty(empty);
+  });
 
   initBuybar({ form, list, state, calendar });
 
-  initReset(form, { calendar, state, apply });
+  initReset(form, { state, change });
 
   apply();
 };
@@ -547,6 +767,7 @@ const initRoomCards = (list) => {
   list.addEventListener("click", (event) => {
     const offer = event.target.closest(".js-room-offer");
     if (offer) {
+      if (list.classList.contains("is-loading")) return;
       offer.parentElement.querySelectorAll(".js-room-offer").forEach((row) => row.classList.toggle("is-active", row === offer));
       syncRoomTotal(offer.closest(".hp-room"));
       return;
@@ -560,29 +781,21 @@ const initRoomCards = (list) => {
 /**
  * Календарь заезда.
  *
- * Дни подписаны ценой за весь заезд выбранной длительности: показанный месяц
- * целиком спрашивается у хаба (`bsi_hotels_api_search` → `/v1/hotels/{id}/search`),
+ * Цен под датами нет, календарь показывает только, когда можно заехать.
+ * Показанный месяц целиком спрашивается у хаба под выбранную длительность (`bsi_hotels_api_search` → `/v1/hotels/{id}/search`),
  * тот идёт к оператору вживую и помнит ответ час. Дни, которых в ответе нет,
  * гасим: у оператора на них предложений нет, и клик по такому дню вернул бы
  * пустой расчёт.
  *
- * Пока месяц не спрошен, день подписан ночной ставкой из `data-prices` — тем,
- * что хаб успел прогреть к рендеру страницы, — и остаётся выбираемым.
+ * Пока месяц не спрошен, все его дни остаются выбираемыми.
  */
-const initCalendar = (form, state, apply) => {
+const initCalendar = (form, state, change) => {
   const field = form.querySelector(".js-hotel-range-field");
   const input = form.querySelector(".js-hotel-range");
   const dateField = form.querySelector(".js-hotel-date-field");
 
   if (!field || !input) {
     return null;
-  }
-
-  let prices = {};
-  try {
-    prices = JSON.parse(form.dataset.prices || "{}");
-  } catch (error) {
-    prices = {};
   }
 
   field.hidden = false;
@@ -599,7 +812,7 @@ const initCalendar = (form, state, apply) => {
      спрошенному месяцу ничего не стоит, а хаб и так помнит его час. */
   const months = new Map();
   const monthKey = (year, month, nights) =>
-    `${year}-${String(month + 1).padStart(2, "0")}-${nights}`;
+    `${year}-${String(month + 1).padStart(2, "0")}-${nights}-${state.adults}-${state.children}-${state.flight ? 1 : 0}`;
 
   const loaded = (date) => months.get(monthKey(date.getFullYear(), date.getMonth(), state.nights));
 
@@ -610,9 +823,34 @@ const initCalendar = (form, state, apply) => {
     return Boolean(answer) && !answer[isoDate(date)];
   };
 
-  /* Каждая загрузка получает номер: пока ходим к хабу, гость успевает
-     пролистать месяцы, и опоздавший ответ перерисовывать нечего. */
-  let request = 0;
+  /* «Нет предложений» значит «нельзя заехать», но жить в этот день и выехать
+     можно. flatpickr же не проводит диапазон через закрытый день и гасит всё,
+     что за ним. Поэтому, пока гость выбирает выезд, закрытых дней нет: клик
+     раньше заезда или дальше предельного срока начинает выбор заново.
+     `free` снимает запрет, когда диапазон ставим мы сами. */
+  let start = null;
+  let free = false;
+  const isClosed = (date) => !free && !start && isOff(date);
+  /** Может ли день быть выездом при выбранном заезде. */
+  const isOut = (date) => Boolean(start) && date > start && date <= checkOut(isoDate(start), NIGHTS_MAX);
+
+  const setRange = (instance, dates) => {
+    start = null;
+    free = true;
+    instance.setDate(dates, false);
+    free = false;
+    instance.redraw();
+  };
+  /* Заезд выбран, ждём выезд. Без setDate: он перелистывает календарь
+     на месяц даты, а гость мог выбрать день соседнего месяца. */
+  const setStart = (instance, date) => {
+    start = date;
+    instance.selectedDates = [date];
+    instance.redraw();
+    // Перерисовка убрала день с фокусом, а без него Esc не закрывает календарь.
+    instance.calendarContainer.focus({ preventScroll: true });
+  };
+  const stateRange = () => (state.date ? [toDate(state.date), checkOut(state.date, state.nights)] : []);
 
   /* Диапазон: первый клик — заезд, второй — выезд. Длительность идёт
      из диапазона, степпер ночей двигает выезд. */
@@ -627,33 +865,21 @@ const initCalendar = (form, state, apply) => {
     minDate: "today",
     defaultDate: state.date ? [toDate(state.date), checkOut(state.date, state.nights)] : [],
     showMonths: 1,
-    disable: [isOff],
+    closeOnSelect: false, // закрываем сами, когда выбран выезд
+    disable: [isClosed],
     onDayCreate: (_selected, _str, _instance, dayElem) => {
       /* Прошедшие дни календарь гасит сам, и «нет предложений» про них
          сказать нельзя: хаб мы спрашиваем только про будущее. Проверяем дату,
          а не класс `flatpickr-disabled`: его получают и дни без предложений. */
       if (dayElem.dateObj < today()) return;
 
-      const iso = isoDate(dayElem.dateObj);
-      const answer = loaded(dayElem.dateObj);
-      const day = answer ? answer[iso] : null;
-
-      if (answer && !day) {
-        dayElem.classList.add("is-off");
+      // Выбираем выезд: закрытых для заезда дней сейчас нет.
+      if (isOut(dayElem.dateObj)) {
+        dayElem.classList.add("is-out");
         return;
       }
 
-      /* Цена за весь заезд, пока месяц не спрошен — ночная ставка из прогрева.
-         Подписи разные по смыслу, поэтому за ценой хаба ставим метку. */
-      const known = day || prices[iso];
-      if (!known) return;
-
-      dayElem.classList.add("is-priced");
-
-      const label = document.createElement("span");
-      label.className = "hp-cal__price";
-      label.textContent = known.price;
-      dayElem.appendChild(label);
+      if (isOff(dayElem.dateObj)) dayElem.classList.add("is-off");
     },
     onReady: (_selected, _str, instance) => {
       instance.calendarContainer.classList.add("hp-cal");
@@ -664,27 +890,39 @@ const initCalendar = (form, state, apply) => {
     onValueUpdate: showValue,
     onClose: (selected, _str, instance) => {
       // Закрыли, выбрав только заезд, — возвращаем прежний диапазон.
-      if (selected.length < 2) instance.setDate([toDate(state.date), checkOut(state.date, state.nights)], false);
+      if (selected.length < 2) setRange(instance, stateRange());
       showValue();
     },
-    onChange: (selected) => {
+    onChange: (selected, _str, instance) => {
+      if (selected.length === 1) {
+        setStart(instance, selected[0]);
+        return;
+      }
       if (selected.length < 2) return;
 
-      const nights = Math.min(21, Math.max(1, Math.round((selected[1] - selected[0]) / 86400000)));
-      const nightsChanged = nights !== state.nights;
-      state.date = isoDate(selected[0]);
+      const clicked = instance.latestSelectedDateObj;
+      if (start && !isOut(clicked)) {
+        setStart(instance, isOff(clicked) ? start : clicked);
+        return;
+      }
+      start = null;
+
+      const nights = Math.min(NIGHTS_MAX, Math.max(NIGHTS_MIN, Math.round((selected[1] - selected[0]) / 86400000)));
+      const date = isoDate(selected[0]);
+      // Сначала состояние: закрываясь, календарь подписывает поле по нему.
+      Object.assign(state, { date });
+      const before = state.nights;
       state.nights = nights;
-      showValue();
-      apply();
-      // Другая длительность — календарю нужны цены под неё.
-      if (nightsChanged) form.dispatchEvent(new CustomEvent("bsi-hotel-nights"));
+      instance.close();
+      state.nights = before;
+      change({ nights });
     },
   });
 
   /** Выставить диапазон из состояния (степпер, «Выбрать N», сброс). */
   picker.syncRange = () => {
     if (!state.date) return;
-    picker.setDate([toDate(state.date), checkOut(state.date, state.nights)], false);
+    setRange(picker, stateRange());
     showValue();
   };
   showValue();
@@ -713,74 +951,59 @@ const initCalendar = (form, state, apply) => {
     if (lastDay < from0) return;
 
     const from = firstDay < from0 ? from0 : firstDay;
-    const ticket = ++request;
+    const payload = await post({
+      action: "bsi_hotels_api_search",
+      hotel: form.dataset.hotel,
+      check_in_from: isoDate(from),
+      check_in_to: isoDate(lastDay),
+      nights: String(nights),
+      ...partyParams(state),
+    });
 
-    field.classList.add("is-loading");
-
-    let payload = null;
-    try {
-      const body = new URLSearchParams({
-        action: "bsi_hotels_api_search",
-        hotel: form.dataset.hotel,
-        check_in_from: isoDate(from),
-        check_in_to: isoDate(lastDay),
-        nights: String(nights),
-      });
-
-      const ajaxUrl = window.ajax?.url || window.ajaxurl || "/wp-admin/admin-ajax.php";
-
-      const response = await fetch(ajaxUrl, {
-        method: "POST",
-        headers: { "Content-Type": "application/x-www-form-urlencoded" },
-        body,
-      });
-
-      payload = await response.json();
-    } catch (error) {
-      payload = null;
-    }
-
-    if (ticket === request) {
-      field.classList.remove("is-loading");
-    }
-
-    /* Хаб не ответил — оставляем месяц неспрошенным: подписи из прогрева
-       остаются, и ни один день не гаснет по нашей ошибке. */
+    /* Хаб не ответил — оставляем месяц неспрошенным: ни один день
+       не гаснет по нашей ошибке. */
     if (!payload?.success || Number(payload.data.nights) !== nights) return;
 
-    months.set(key, payload.data.days || {});
+    /* Ответ неполный — помним его, но дни не гасим: пустой день может
+       оказаться просто не попавшим в выдачу. */
+    months.set(key, payload.data.complete === false ? null : payload.data.days || {});
     instance.redraw();
+    form.dispatchEvent(new CustomEvent("bsi-hotel-month"));
   }
 
-  /* Другая длительность — другие цены и другие свободные дни: ответы прошлой
-     длительности лежат под своим ключом, показанный месяц спрашиваем заново. */
-  form.addEventListener("bsi-hotel-nights", () => loadVisible(picker));
+  /** Три ближайших к выбранной дате дня, когда можно заехать. */
+  picker.nearestDates = () => {
+    const base = toDate(state.date);
+    const answer = loaded(base);
+    return Object.keys(answer || {})
+      .filter((iso) => iso !== state.date)
+      .sort((a, b) => Math.abs(toDate(a) - base) - Math.abs(toDate(b) - base))
+      .slice(0, 3)
+      .sort();
+  };
+
+  /* Другие ночи, гости или перелёт — другие свободные дни: прошлые ответы
+     лежат под своим ключом, показанный месяц спрашиваем заново. */
+  form.addEventListener("bsi-hotel-search", () => loadVisible(picker));
 
   return picker;
 };
 
 /**
- * Сброс подбора к состоянию, с которым страница открылась: ближайший заезд,
- * три ночи и любое питание. Кнопка видна, только когда отбор отличается.
+ * Сброс подбора к состоянию, с которым страница открылась.
+ * Кнопка видна, только когда выбор отличается.
  */
-const initReset = (form, { calendar, state, apply }) => {
+const initReset = (form, { state, change }) => {
   const button = form.querySelector(".js-hotel-reset");
   if (!button) return;
 
   const initial = { ...state };
 
   const sync = () => {
-    button.hidden = state.date === initial.date && state.nights === initial.nights && state.meal === initial.meal;
+    button.hidden = Object.keys(initial).every((key) => state[key] === initial[key]);
   };
 
-  button.addEventListener("click", () => {
-    Object.assign(state, initial);
-    calendar?.syncRange();
-
-    apply();
-    // Длительность вернулась к исходной — календарю снова нужен свой месяц.
-    form.dispatchEvent(new CustomEvent("bsi-hotel-nights"));
-  });
+  button.addEventListener("click", () => change({ ...initial }));
 
   document.addEventListener("click", () => window.setTimeout(sync, 0));
   sync();

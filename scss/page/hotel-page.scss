@@ -755,18 +755,28 @@ $hp-nav-offset: 56px;
   content: none;
 }
 
-/* Спиннер — в блоке цен каждого номера: он всегда рядом с цифрами,
-   которые сейчас сменятся. */
-.hp-room__offers.is-loading {
-  min-height: 64px;
+/* Нет вариантов или хаб не ответил. */
+.hp-rooms__message {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+
+  &[hidden] {
+    display: none;
+  }
 }
 
-.hp-room__offers.is-loading::after {
-  width: 20px;
-  height: 20px;
-  margin-top: -10px;
-  margin-left: -10px;
-  border-width: 2px;
+.hp-rooms__message-title {
+  font-size: 16px;
+  font-weight: 600;
+  line-height: 120%;
+}
+
+.hp-rooms__message-text {
+  margin: 0;
+  color: $text-gray;
+  font-size: 14px;
+  line-height: 140%;
 }
 
 /* ── Фильтр номеров ── */
@@ -777,14 +787,19 @@ $hp-nav-offset: 56px;
   gap: 12px;
 }
 
+/* Пять полей в один ряд: даты, ночи, гости, питание, перелёт. */
 .hp-search__row {
   display: flex;
   align-items: flex-end;
   gap: 12px;
 
-  @media (max-width: 768px) {
+  @media (max-width: 1100px) {
     display: grid;
-    grid-template-columns: minmax(0, 1fr) auto;
+    grid-template-columns: repeat(6, minmax(0, 1fr));
+  }
+
+  @media (max-width: 768px) {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
     gap: 8px;
   }
 }
@@ -802,16 +817,51 @@ $hp-nav-offset: 56px;
 }
 
 .hp-search__field--date {
-  flex: 0 0 200px;
+  flex: 248 1 0;
 }
 
 .hp-search__field--nights {
-  flex: 0 0 auto;
+  flex: 0 0 152px;
+}
+
+.hp-search__field--guests {
+  flex: 216 1 0;
 }
 
 .hp-search__field--meal {
-  flex: 1 1 auto;
+  flex: 256 1 0;
+}
 
+.hp-search__field--flight {
+  flex: 328 1 0;
+}
+
+.hp-search__field--date,
+.hp-search__field--nights,
+.hp-search__field--guests {
+  @media (max-width: 1100px) {
+    grid-column: span 2;
+  }
+
+  @media (max-width: 768px) {
+    grid-column: span 1;
+  }
+}
+
+.hp-search__field--meal,
+.hp-search__field--flight {
+  @media (max-width: 1100px) {
+    grid-column: span 3;
+  }
+}
+
+.hp-search__field--meal {
+  @media (max-width: 768px) {
+    grid-column: span 1;
+  }
+}
+
+.hp-search__field--flight {
   @media (max-width: 768px) {
     grid-column: 1 / -1;
   }
@@ -842,9 +892,23 @@ $hp-nav-offset: 56px;
   background: $bg-gray;
   font-family: inherit;
   font-size: 16px;
+  text-align: left;
   color: $text-black;
   cursor: pointer;
   appearance: none;
+
+  @media (max-width: 768px) {
+    height: 44px;
+    padding: 0 36px 0 12px;
+    text-overflow: ellipsis;
+  }
+}
+
+.hp-search__value {
+  display: block;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 .hp-search__icon {
@@ -855,21 +919,112 @@ $hp-nav-offset: 56px;
   transform: translateY(-50%);
   pointer-events: none;
   transition: $trans-text;
+
+  @media (max-width: 768px) {
+    right: 10px;
+  }
 }
 
 .hp-search__control:hover .hp-search__icon {
   color: $red;
 }
 
-/* Пока хаб отвечает про месяц, поле календаря приглушено: подписи дней сейчас
-   сменятся, а сам календарь остаётся рабочим. */
-.hp-search__field.is-loading .hp-search__date {
-  opacity: 0.6;
-  transition: opacity 0.2s ease-in-out;
+/* Панель выпадающего поля — плавающий слой, тень как у календаря. */
+.hp-search__panel {
+  position: absolute;
+  top: calc(100% + 8px);
+  left: 0;
+  z-index: 30;
+  display: none;
+  flex-direction: column;
+  width: 100%;
+  padding: 8px;
+  border-radius: $radius-lg;
+  background: $bg-color;
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.08);
+}
+
+.js-hotel-select.is-open .hp-search__panel {
+  display: flex;
+}
+
+.hp-search__panel--guests {
+  gap: 16px;
+  width: 320px;
+  padding: 16px;
+
+  /* Поле — половина ряда, панель — во весь ряд. */
+  @media (max-width: 768px) {
+    width: calc(200% + 8px);
+  }
+}
+
+.hp-search__guest {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  font-size: 16px;
+  line-height: 120%;
+}
+
+.hp-search__guest-value {
+  width: 32px;
+  text-align: center;
+}
+
+.hp-search__option {
+  padding: 12px;
+  border: 0;
+  border-radius: $radius-sm;
+  background: none;
+  font-family: inherit;
+  font-size: 16px;
+  line-height: 120%;
+  text-align: left;
+  color: $text-black;
+  cursor: pointer;
+  transition: $trans-text;
+
+  &:hover {
+    background: $bg-gray;
+  }
+
+  &.is-active {
+    background: $black;
+    color: $text-white;
+  }
+}
+
+.hp-search__hint {
+  margin: 0;
+  color: $text-gray;
+  font-size: 14px;
+  line-height: 140%;
+
+  &[hidden] {
+    display: none;
+  }
 }
 
 .hp-search__stepper {
   background: $bg-gray;
+}
+
+.hp-search__field--nights .hp-search__stepper {
+  display: flex;
+  justify-content: space-between;
+
+  @media (max-width: 768px) {
+    height: 44px;
+  }
+}
+
+.hp-search__field--nights .ui-stepper__btn {
+  @media (max-width: 768px) {
+    width: 40px;
+    height: 44px;
+  }
 }
 
 .hp-search__stepper .ui-stepper__btn:disabled {
@@ -906,36 +1061,6 @@ $hp-nav-offset: 56px;
   }
 }
 
-.hp-search__meals {
-  display: flex;
-  gap: 8px;
-  overflow-x: auto;
-  scrollbar-width: none;
-
-  &::-webkit-scrollbar {
-    display: none;
-  }
-
-  @media (max-width: 768px) {
-    gap: 4px;
-  }
-}
-
-.hp-search__meal {
-  flex: 0 0 auto;
-  min-height: 48px;
-  white-space: nowrap;
-
-  @media (max-width: 768px) {
-    min-height: 44px;
-    padding: 0 14px;
-
-    .ui-choice__label {
-      font-size: 14px;
-    }
-  }
-}
-
 .hp-search__foot {
   display: flex;
   align-items: center;
@@ -962,11 +1087,11 @@ $hp-nav-offset: 56px;
   }
 }
 
-/* Календарь дат (диапазон заезд – выезд): под датой цена. Класс .hp-cal вешает
+/* Календарь дат (диапазон заезд – выезд), без цен. Класс .hp-cal вешает
    hotel-offers.js на calendarContainer, чтобы правила не протекали на
    календари других страниц. Это плавающий слой — единственный с тенью. */
 .hp-cal {
-  width: 520px;
+  width: 392px;
   padding: 16px;
   border: 0;
   border-radius: $radius-lg;
@@ -994,6 +1119,11 @@ $hp-nav-offset: 56px;
   max-width: none;
 }
 
+/* Стрелки месяца считаются от строки заголовка, а не от края панели. */
+.hp-cal .flatpickr-months {
+  position: relative;
+}
+
 .hp-cal .dayContainer {
   gap: 4px;
   justify-content: flex-start;
@@ -1002,9 +1132,8 @@ $hp-nav-offset: 56px;
 .hp-cal .flatpickr-day {
   display: flex;
   flex: 0 0 calc((100% - 24px) / 7);
-  flex-direction: column;
+  align-items: center;
   justify-content: center;
-  gap: 2px;
   max-width: none;
   height: 44px;
   margin: 0;
@@ -1014,23 +1143,18 @@ $hp-nav-offset: 56px;
   font-size: 14px;
   line-height: 110%;
   color: $text-black;
+  user-select: none;
 }
 
 .hp-cal .flatpickr-day.prevMonthDay,
-.hp-cal .flatpickr-day.nextMonthDay,
+.hp-cal .flatpickr-day.nextMonthDay {
+  background: none;
+  color: $text-gray;
+}
+
 .hp-cal .flatpickr-day.flatpickr-disabled {
   background: none;
   color: $gray-light;
-}
-
-.hp-cal__price {
-  font-size: 14px;
-  line-height: 110%;
-  white-space: nowrap;
-
-  @media (max-width: 560px) {
-    display: none;
-  }
 }
 
 /* День, про который хаб ответил «предложений нет»: бледная цифра без
@@ -1042,24 +1166,28 @@ $hp-nav-offset: 56px;
   cursor: not-allowed;
 }
 
-.hp-cal .flatpickr-day:not(.is-priced):not(.flatpickr-disabled):not(.prevMonthDay):not(.nextMonthDay) {
-  color: $text-gray;
+/* Заезд выбран: в эти дни можно выехать, даже если заезд закрыт. */
+.hp-cal .flatpickr-day.is-out:not(.selected):not(.inRange):not(.endRange) {
+  background: $bg-gray;
+  color: $text-black;
 }
 
-.hp-cal .flatpickr-day:hover:not(.flatpickr-disabled):not(.selected) {
+.hp-cal .flatpickr-day:hover:not(.flatpickr-disabled):not(.selected):not(.endRange) {
   background: $gray-light;
 }
 
 .hp-cal .flatpickr-day.selected,
 .hp-cal .flatpickr-day.startRange,
 .hp-cal .flatpickr-day.endRange {
+  border-radius: $radius-sm;
   background: $black;
   box-shadow: none;
   color: $text-white;
 }
 
 /* Ночи между заездом и выездом. У flatpickr тут своя тень-перемычка — убираем. */
-.hp-cal .flatpickr-day.inRange {
+.hp-cal .flatpickr-day.inRange:not(.selected) {
+  border-radius: $radius-sm;
   background: $gray-light;
   box-shadow: none;
   color: $text-black;
@@ -1735,6 +1863,42 @@ $hp-nav-offset: 56px;
   font-size: 16px;
   line-height: 120%;
   white-space: nowrap;
+}
+
+/* Рубли крупно, под ними та же цена в валюте договора. */
+.hp-offer__prices {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 2px;
+}
+
+.hp-offer__original,
+.hp-room__original {
+  color: $text-gray;
+  font-size: 14px;
+  line-height: 120%;
+  white-space: nowrap;
+}
+
+.hp-room__original:not(:empty)::before {
+  content: "· ";
+}
+
+/* Место цены, пока хаб считает. */
+.hp-offer__skeleton {
+  width: 72px;
+  height: 20px;
+  border-radius: $radius-xs;
+  background: $bg-gray;
+}
+
+.hp-room__sums {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0 6px;
+  min-height: 26px;
 }
 
 /* Итог выбранного тарифа над кнопкой. */

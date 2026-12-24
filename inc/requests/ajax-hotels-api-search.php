@@ -5,9 +5,7 @@ declare(strict_types=1);
 /**
  * AJAX: свободные заезды отеля из хаба BSIHOTELS на диапазон дат.
  *
- * Календарь на странице отеля подписывает дни ценой. Ночные ставки, которые
- * приезжают с рендером, знают только прогретые дни — остальные стоят пустыми.
- * Здесь спрашиваем хаб про весь показанный месяц сразу: он идёт к оператору
+ * Календарь на странице отеля гасит дни, когда заехать нельзя. Здесь спрашиваем хаб про весь показанный месяц сразу: он идёт к оператору
  * вживую (секунды на первый запрос) и помнит ответ час, поэтому возврат к тому
  * же месяцу бесплатен.
  *
@@ -53,7 +51,8 @@ function bsi_hotels_api_search_ajax(): void
 
      Фильтр стоит до bsi_hotels_api(): таймаут читается в конструкторе клиента,
      а клиент живёт один на запрос — поставленный после него фильтр опоздал бы. */
-  add_filter('bsi_hotels_api_timeout', static fn() => 20);
+  $party = bsi_hotels_api_request_party();
+  add_filter('bsi_hotels_api_timeout', static fn() => $party['flight'] ? 40 : 20);
 
   $client = bsi_hotels_api();
   if (!$client) {
@@ -66,7 +65,7 @@ function bsi_hotels_api_search_ajax(): void
       'check_in_to' => $to,
       'nights_from' => $nights,
       'nights_to' => $nights,
-    ]);
+    ] + bsi_hotels_api_party_params($party));
   } catch (HotelsApiException $e) {
     wp_send_json_error([
       'message' => $e->getCode() === 404
@@ -96,6 +95,8 @@ function bsi_hotels_api_search_ajax(): void
   wp_send_json_success([
     'days' => $days,
     'nights' => $nights,
+    /* false — оператор отдал не все варианты: пустой день тогда не значит «закрыт». */
+    'complete' => $search['calendar_complete'],
     'from' => $from,
     'to' => $to,
     /* true — хаб ходил к оператору, false — ответил из своего кеша.

@@ -254,8 +254,9 @@ class HotelsApiClient
    * а наш слой только состарил бы цены.
    *
    * @param array{check_in_from: string, check_in_to?: string, nights_from: int,
-   *              nights_to?: int, adults?: int, children?: int} $params
-   * @return array{calendar: array, offers: array, complete: bool, refreshed: bool}
+   *              nights_to?: int, adults?: int, children?: int, flight_from?: string} $params
+   * @return array{calendar: array, offers: array, complete: bool, calendar_complete: bool,
+   *               refreshed: bool, flights_available: ?bool, sold_from_nights: int}
    * @throws HotelsApiException 400 — диапазон шире 31 дня или 14 длительностей
    */
   public function search(int $hotelId, array $params): array
@@ -266,7 +267,12 @@ class HotelsApiClient
       'calendar' => is_array($data['calendar'] ?? null) ? $data['calendar'] : [],
       'offers' => is_array($data['offers'] ?? null) ? $data['offers'] : [],
       'complete' => (bool) ($data['complete'] ?? false),
+      'calendar_complete' => (bool) ($data['calendar_complete'] ?? $data['complete'] ?? false),
       'refreshed' => (bool) ($data['refreshed'] ?? false),
+      /* Только у запросов с перелётом: продаётся ли отель с ним вообще
+         и от скольких ночей, если на эти даты ничего не нашлось. */
+      'flights_available' => $data['flights_available'] ?? null,
+      'sold_from_nights' => (int) ($data['sold_from_nights'] ?? 0),
     ];
   }
 
