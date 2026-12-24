@@ -111,23 +111,26 @@ const initReviews = (section, hotel) => {
 export const initHotelTripadvisor = async () => {
   const section = document.querySelector(".js-hotel-tripadvisor");
   const widget = document.querySelector(".js-hotel-tripadvisor-widget");
-  if (!section || !widget) {
+  if (!widget) {
     return;
   }
 
-  const hotel = section.dataset.hotel || "";
+  const hotel = widget.dataset.hotel || "";
   const data = await request(hotel, false);
   const html = (data.widget || "").trim();
 
   // Отель не привязан к Tripadvisor — убираем скелетоны вместе с блоками.
   if (!html) {
     widget.remove();
-    section.remove();
+    section?.remove();
     document.querySelector('.hp-nav a[href="#hotel-reviews"]')?.closest("li")?.remove();
     return;
   }
 
   widget.innerHTML = html;
+
+  // Секция отзывов может быть скрыта (BSI_HOTEL_REVIEWS_ENABLED) — тогда только оценка.
+  if (!section) return;
 
   const loadReviews = initReviews(section, hotel);
 

@@ -12,7 +12,7 @@
 
 $view = $args['view'] ?? [];
 
-if (($view['source'] ?? '') !== 'api' || empty($view['id'])) {
+if (!BSI_HOTEL_REVIEWS_ENABLED || ($view['source'] ?? '') !== 'api' || empty($view['id'])) {
   return;
 }
 ?>

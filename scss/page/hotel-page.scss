@@ -2553,6 +2553,9 @@ $hp-nav-offset: 56px;
   color: $text-black;
   font-size: 14px;
   line-height: 120%;
+}
+
+a.hp-ta-widget__count {
   text-decoration: underline;
   text-underline-offset: 2px;
   transition: $trans-text;

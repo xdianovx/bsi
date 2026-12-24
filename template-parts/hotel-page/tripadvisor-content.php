@@ -37,7 +37,11 @@ $grade = bsi_hotels_api_tripadvisor_grade($ta['rating']);
         <img class="hp-ta-widget__bubbles" src="<?= esc_url($ta['rating_image']); ?>" alt="<?= esc_attr($bubbles_alt); ?>">
       <?php endif; ?>
       <?php /* На Tripadvisor не уводим (решение 2026-12-07): число отзывов ведёт к секции отзывов. */ ?>
-      <a class="hp-ta-widget__count js-hotel-tripadvisor-read" href="#hotel-reviews"><?= esc_html($count_label . ' на Tripadvisor'); ?></a>
+      <?php if (BSI_HOTEL_REVIEWS_ENABLED): ?>
+        <a class="hp-ta-widget__count js-hotel-tripadvisor-read" href="#hotel-reviews"><?= esc_html($count_label . ' на Tripadvisor'); ?></a>
+      <?php elseif ($ta['count'] > 0): ?>
+        <span class="hp-ta-widget__count"><?= esc_html($count_label . ' на Tripadvisor'); ?></span>
+      <?php endif; ?>
     </div>
   </div>
 
@@ -67,7 +71,9 @@ $grade = bsi_hotels_api_tripadvisor_grade($ta['rating']);
     </ul>
   <?php endif; ?>
 
-  <a class="hp-ta-widget__read js-hotel-tripadvisor-read" href="#hotel-reviews">Читать отзывы</a>
+  <?php if (BSI_HOTEL_REVIEWS_ENABLED): ?>
+    <a class="hp-ta-widget__read js-hotel-tripadvisor-read" href="#hotel-reviews">Читать отзывы</a>
+  <?php endif; ?>
 
 <?php elseif ($part === 'reviews'): ?>
   <?php if ($ta['reviews']): ?>

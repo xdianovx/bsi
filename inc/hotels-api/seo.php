@@ -215,6 +215,31 @@ add_filter('document_title_parts', function (array $parts): array {
   return $parts;
 }, 20);
 
+/**
+ * Страница города на сайте по слагу города хаба: терм `resort` с привязкой
+ * `hotels_api_city` или с тем же слагом, в той же стране. Пусто, если терма нет
+ * или у него не заполнен регион (адрес тогда служебный, `?resort=…`).
+ */
+function bsi_hotels_api_city_page_url(WP_Post $country, string $city_slug): string
+{
+  $query = ['taxonomy' => 'resort', 'hide_empty' => false, 'fields' => 'ids'];
+  $linked = get_terms($query + ['meta_key' => 'hotels_api_city', 'meta_value' => $city_slug]);
+  $same = get_terms($query + ['slug' => $city_slug]);
+
+  foreach (array_merge(is_array($linked) ? $linked : [], is_array($same) ? $same : []) as $term_id) {
+    if ((int) bsi_resort_context((int) $term_id)['country_id'] !== (int) $country->ID) {
+      continue;
+    }
+
+    $url = bsi_resort_url((int) $term_id);
+    if ($url !== '' && !str_contains($url, '?')) {
+      return $url;
+    }
+  }
+
+  return '';
+}
+
 /** Хлебные крошки Yoast для карточки отеля и страницы курорта. */
 add_filter('wpseo_breadcrumb_links', function (array $links): array {
   $hotel = bsi_hotels_api_seo_hotel();
@@ -235,12 +260,16 @@ add_filter('wpseo_breadcrumb_links', function (array $links): array {
   }
 
   $trail[] = ['url' => get_permalink($country), 'text' => get_the_title($country)];
-  $trail[] = ['url' => bsi_hotels_api_catalog_url($country), 'text' => 'Отели'];
 
   if ($hotel) {
+    $trail[] = ['url' => bsi_hotels_api_catalog_url($country), 'text' => 'Отели'];
     $trail[] = ['url' => bsi_hotels_api_seo_current_url(), 'text' => (string) $hotel['hotel']['name']];
   } else {
-    $trail[] = ['url' => bsi_hotels_api_seo_current_url(), 'text' => $resort['resort']['name']];
+    // Город, потом раздел — как в крошках разделов города («Лондон → Экскурсии»).
+    $current = bsi_hotels_api_seo_current_url();
+    $city_url = bsi_hotels_api_city_page_url($country, $resort['resort']['slug']);
+    $trail[] = ['url' => $city_url !== '' ? $city_url : $current, 'text' => $resort['resort']['name']];
+    $trail[] = ['url' => $current, 'text' => 'Отели'];
   }
 
   return $trail;

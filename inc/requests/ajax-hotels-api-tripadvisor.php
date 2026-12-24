@@ -24,6 +24,10 @@
 const BSI_TRIPADVISOR_IP_LIMIT = 30;
 const BSI_TRIPADVISOR_REVIEWS = 5;
 
+/* Секция с карточками отзывов временно скрыта (24.12.2026). Вернуть — true:
+   появятся секция и ссылки на неё в виджете оценки. */
+const BSI_HOTEL_REVIEWS_ENABLED = false;
+
 add_action('wp_ajax_bsi_hotels_api_tripadvisor', 'bsi_hotels_api_tripadvisor_ajax');
 add_action('wp_ajax_nopriv_bsi_hotels_api_tripadvisor', 'bsi_hotels_api_tripadvisor_ajax');
 

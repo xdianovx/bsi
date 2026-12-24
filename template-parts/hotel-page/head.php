@@ -162,7 +162,7 @@ $teaser = bsi_hotel_view_teaser($view);
              (только у отелей из хаба); пока ждём — скелетон, нет оценки — карточка убирается, шапка во всю ширину. */ ?>
     <?php if (($view['source'] ?? '') === 'api' && !empty($view['id'])): ?>
       <?php /* Скелетон держит место, пока хаб отвечает (до нескольких секунд). */ ?>
-      <aside class="hp-card hp-ta-widget js-hotel-tripadvisor-widget">
+      <aside class="hp-card hp-ta-widget js-hotel-tripadvisor-widget" data-hotel="<?= (int) $view['id']; ?>">
         <div class="hp-ta-skeleton">
           <span class="ui-skeleton hp-ta-skeleton__top"></span>
           <?php for ($i = 0; $i < 5; $i++): ?>
