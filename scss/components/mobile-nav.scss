@@ -95,6 +95,8 @@
 
 .mobile-nav__link-chevron {
   flex: 0 0 auto;
+  width: 24px;
+  height: 24px;
   transition: transform 0.3s ease-in-out;
 }
 
@@ -178,6 +180,11 @@
   align-items: center;
   gap: 8px;
   line-height: 100%;
+
+  img {
+    width: 20px;
+    height: 20px;
+  }
 }
 
 .mobile-nav-socials {

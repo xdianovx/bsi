@@ -542,13 +542,9 @@
   font-weight: 600;
   line-height: 120%;
 
-  a {
+  a,
+  a:hover {
     color: $text-black;
-    transition: $trans-text;
-
-    &:hover {
-      color: $red;
-    }
   }
 }
 

@@ -299,13 +299,9 @@
   -webkit-line-clamp: 2;
 }
 
-.sight-card-title a {
-  color: $text-black;
-  transition: $trans-text;
-}
-
+.sight-card-title a,
 .sight-card-title a:hover {
-  color: $red;
+  color: $text-black;
 }
 
 /* Локация на карточке — общий компонент location-line, только мельче */

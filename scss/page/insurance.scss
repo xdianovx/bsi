@@ -102,14 +102,10 @@
   line-height: 120%;
   color: $text-black;
 
-  a {
-    color: inherit;
+  a,
+  a:hover {
+    color: $text-black;
     text-decoration: none;
-    transition: $trans-text;
-
-    &:hover {
-      color: $red;
-    }
   }
 
   @media screen and (max-width: 768px) {
@@ -1303,10 +1299,6 @@ body.single-insurance {
   line-height: 130%;
   color: $text-black;
   transition: color 0.2s ease;
-}
-
-.insurance-related__item:hover .insurance-related__title {
-  color: $red;
 }
 
 .insurance-related__desc {

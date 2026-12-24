@@ -166,11 +166,15 @@
 .popular-hotels-slider,
 .popular-education-slider,
 .popular-event-tours-slider {
-  @include swiper-preinit(1, 3, 4);
+  @include swiper-preinit(1, 3, 4, 8px);
 }
 
 .news-slider-slider {
-  @include swiper-preinit(1, 3, 3);
+  @include swiper-preinit(1, 3, 3, 8px);
+}
+
+.hotels-row__slider {
+  @include swiper-preinit(1.6, 3, 4, 8px);
 }
 
 .single-event-related-slider {

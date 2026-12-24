@@ -105,19 +105,10 @@
   line-height: 130%;
   margin-top: 8px;
 
-  a {
-    color: inherit;
+  a,
+  a:hover {
+    color: $text-black;
     text-decoration: none;
-    transition: opacity 0.2s ease;
-
-    &:hover,
-    &:focus,
-    &:focus-visible,
-    &:active {
-      color: inherit;
-      opacity: 0.88;
-      text-decoration: none;
-    }
   }
 }
 

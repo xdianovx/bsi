@@ -168,12 +168,9 @@
   font-size: 18px;
   line-height: 130%;
 
-  a {
-    transition: $trans-text;
-
-    &:hover {
-      color: $red;
-    }
+  a,
+  a:hover {
+    color: $text-black;
   }
 }
 
