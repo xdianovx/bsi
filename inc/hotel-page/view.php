@@ -43,7 +43,6 @@ function bsi_hotel_view_defaults(): array
     'map' => null,          // ['lat' => float, 'lng' => float, 'zoom' => int]
     'location_note' => '',  // текст о расположении; выводится в секции с картой
     'policies' => [],       // [['icon' => '', 'title' => '', 'text' => '', 'allowed' => ?bool], ...]
-    'back' => null,         // ['url' => '', 'label' => '']
     'pdf_modal' => '',      // id модалки печати, если она есть у источника
   ];
 }
@@ -165,11 +164,6 @@ function bsi_hotel_view_from_api(array $hotel, WP_Post $country): array
   /* Цена ночей, которые оператор подтверждает сразу. Обычно выше `price_from`:
      дешёвое чаще идёт под запрос. null — гарантированных ночей нет. */
   $view['instant_price_from'] = bsi_hotel_view_price_value($hotel['instant_price_from'] ?? null);
-
-  $view['back'] = [
-    'url' => $catalog_url,
-    'label' => 'Все отели: ' . get_the_title($country),
-  ];
 
   return $view;
 }

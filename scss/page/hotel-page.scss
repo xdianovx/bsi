@@ -2922,33 +2922,10 @@ a.hp-ta-widget__count {
   }
 }
 
-/* «‹ Все отели: Китай» под крошками: тихая ссылка, не спорит с заголовком. */
-.hp-back {
+/* Кнопка редактора над галереей, справа. */
+.hp-edit {
   display: flex;
-  align-items: center;
+  justify-content: flex-end;
   margin-top: -4px;
   margin-bottom: 8px;
-}
-
-/* Кнопка редактора: справа в строке «назад». */
-.hp-back__edit {
-  margin-left: auto;
-}
-
-.hp-back__link {
-  display: inline-flex;
-  align-items: center;
-  gap: 4px;
-  color: $text-gray;
-  font-size: 14px;
-  line-height: 120%;
-  transition: $trans-text;
-
-  svg {
-    flex-shrink: 0;
-  }
-
-  &:hover {
-    color: $red;
-  }
 }
