@@ -3939,7 +3939,29 @@ get_template_part('template-parts/hotels/room-card');
             </div>
           </article>
         </div>
-      </section>
+
+        <h3>Карточка столбиком: ряды «Отели» и «Рекомендованные отели» на главной</h3>
+        <p class="uikit-note">
+          <code>template-parts/hotels/api-tile.php</code>. Ссылка — вся карточка, кнопки нет. Цена «от» — без перелёта,
+          в рублях, за ночь на одного человека.
+        </p>
+        <div class="country-hotels__grid">
+          <a class="api-tile" href="#">
+            <span class="api-tile__media">
+              <img class="api-tile__img" src="https://picsum.photos/seed/hotel-ui/800/600" alt="Отель" />
+            </span>
+            <div class="api-tile__info">
+              <div class="location-line api-tile__location">
+                <span class="location-line-text"
+                  ><span class="location-line-item">Вьетнам</span>, <span class="location-line-item">Нячанг</span></span
+                >
+              </div>
+              <h3 class="api-tile__title">Amiana Resort Cam Ranh&nbsp;4*</h3>
+              <p class="api-tile__facts">26 км до центра</p>
+            </div>
+            <div class="api-tile__price">от 6 672 ₽/чел</div>
+          </a>
+        </div>      </section>
 
       <!-- ============ CATALOG MAP PIN ============ -->
       <section class="uikit-section" id="hotels-map-pin">
@@ -4608,14 +4630,14 @@ get_template_part('template-parts/hotels/room-card');
   </section>
         </div>
 
-        <h3>Отзывы на Tripadvisor (hp-reviews + hp-review)</h3>
+        <h3>Отзывы об отеле (hp-reviews + hp-review)</h3>
         <p class="uikit-section__hint">
           <code>template-parts/hotel-page/tripadvisor.php</code>. 5 последних отзывов грузятся, когда секция подъезжает к экрану;
           язык — <code>.ui-choices</code>. Длинный текст раскрывается «Читать полностью» (<code>.hp-review__text.is-open</code>).
         </p>
         <section class="hp-section hp-reviews">
           <div class="hp-reviews__head">
-            <h2 class="h2 hp-section__title">Отзывы на Tripadvisor</h2>
+            <h2 class="h2 hp-section__title">Отзывы об отеле</h2>
             <div class="ui-choices">
               <button type="button" class="ui-choice is-active"><span class="ui-choice__label">На русском</span></button>
               <button type="button" class="ui-choice"><span class="ui-choice__label">На английском</span></button>

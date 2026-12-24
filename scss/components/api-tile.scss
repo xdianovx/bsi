@@ -1,0 +1,103 @@
+/* Карточка отеля хаба столбиком: ряды главной и страницы «Отели».
+   Локация, название и цена — как у карточки образования (.education-card).
+   Разметка — template-parts/hotels/api-tile.php, витрина — ui.html. */
+
+.api-tile {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  height: 100%;
+  padding: 8px;
+  border-radius: $radius-md;
+  background: $bg-color;
+  color: $text-black;
+}
+
+.api-tile__media {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  aspect-ratio: 16 / 9;
+  border-radius: $radius-sm;
+  background: $bg-gray;
+  color: $text-gray;
+  overflow: hidden;
+}
+
+.api-tile__img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  transition: transform 0.3s ease;
+}
+
+.api-tile__info {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding-top: 4px;
+}
+
+.location-line.api-tile__location {
+  align-items: center;
+  font-size: 14px;
+  line-height: 110%;
+  color: $text-black;
+}
+
+.api-tile__location .location-line-flag {
+  width: 18px;
+  height: 18px;
+  margin-top: 0;
+}
+
+.api-tile__location .location-line-text {
+  margin-top: 0;
+}
+
+.api-tile__location .location-line-item {
+  color: $text-black;
+}
+
+.api-tile__title {
+  display: -webkit-box;
+  margin: 0;
+  overflow: hidden;
+  font-size: 16px;
+  font-weight: 700;
+  line-height: 120%;
+  transition: $trans-text;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+}
+
+.api-tile__facts {
+  margin: 0;
+  overflow: hidden;
+  font-size: 14px;
+  line-height: 140%;
+  color: $text-gray;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* Цена — как у карточки образования (.education-card__price-line): одной строкой
+   справа, прижата к низу, потому что в ряду карточки одной высоты. */
+.api-tile__price {
+  margin-top: auto;
+  font-size: 16px;
+  font-weight: 600;
+  line-height: 120%;
+  text-align: right;
+  color: $text-black;
+}
+
+@media (hover: hover) {
+  a.api-tile:hover .api-tile__title {
+    color: $red;
+  }
+
+  a.api-tile:hover .api-tile__img {
+    transform: scale(1.04);
+  }
+}

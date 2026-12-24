@@ -77,7 +77,7 @@ function bsi_hotels_landing_fetch(HotelsApiClient $client, array $params, int $l
   foreach (bsi_hotels_api_filter_items($list['items']) as $hotel) {
     $card = bsi_hotels_landing_card($hotel);
     if ($card && $card['photo'] !== '') {
-      // Ряд рисует карточку каталога (api-row): ей нужен сам отель и база каталога.
+      // Ряд рисует карточку api-tile: ей нужен сам отель и база каталога.
       $card['hotel'] = $hotel;
       $cards[] = $card;
     }
@@ -262,6 +262,35 @@ function bsi_hotels_landing_price($price): string
     : null;
 
   return $rub ? number_format($rub, 0, ',', ' ') . ' ₽' : bsi_hotels_api_format_price($price);
+}
+
+/**
+ * Цена «от» на одного человека за ночь: хаб отдаёт её за двухместное
+ * размещение (2ADL, DBL), без перелёта.
+ */
+function bsi_hotels_api_person_price($price): string
+{
+  if (!is_array($price) || empty($price['amount'])) {
+    return '';
+  }
+
+  return bsi_hotels_landing_price(['amount' => (float) $price['amount'] / 2] + $price);
+}
+
+/** «333 м до центра», «1,6 км до центра», «26 км до центра»; расстояния нет — пусто. */
+function bsi_hotels_api_center_label($meters): string
+{
+  $meters = (int) $meters;
+  if ($meters <= 0) {
+    return '';
+  }
+  if ($meters < 1000) {
+    return $meters . ' м до центра';
+  }
+
+  $km = round($meters / 1000, $meters < 10000 ? 1 : 0);
+
+  return str_replace('.', ',', (string) $km) . ' км до центра';
 }
 
 /**

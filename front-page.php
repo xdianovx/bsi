@@ -43,9 +43,13 @@ get_header();
   get_template_part('template-parts/promo-banner/slider');
   ?>
   <!-- <?= get_template_part('template-parts/sections/features') ?> -->
-  <?= get_template_part('template-parts/hotels/popular') ?>
+  <?php
+  // «Рекомендуемые отели» из WordPress (is_popular) скрыты: их заменила подборка из хаба ниже.
+  // Вернуть — раскомментировать строку.
+  // get_template_part('template-parts/hotels/popular');
+  ?>
 
-  <?php /* Подборка отелей из хаба BSIHOTELS, задаётся в «Подборка отелей» */ ?>
+  <?php /* «Рекомендованные отели»: подборка из хаба BSIHOTELS, правится в его админке */ ?>
   <?php get_template_part('template-parts/hotels/api-selection'); ?>
   <?= get_template_part('template-parts/news/news-slider', null, ['on_gray' => true]) ?>
   <?= get_template_part('template-parts/partners/partners-slider') ?>

@@ -1,7 +1,7 @@
 <?php
 
 /**
- * Секция «Отзывы на Tripadvisor» внизу страницы отеля из хаба.
+ * Секция «Отзывы об отеле» внизу страницы отеля из хаба.
  *
  * Каркас: заголовок, выбор языка и скелетон на месте отзывов. Секция убирается,
  * если виджет в шапке (head.php) не получил оценку; отзывы js/modules/hotel-tripadvisor.js
@@ -22,7 +22,7 @@ if (($view['source'] ?? '') !== 'api' || empty($view['id'])) {
   <div class="container hp-container">
     <div class="hp-card hp-section__card">
     <div class="hp-reviews__head">
-      <h2 class="hp-section__title">Отзывы на Tripadvisor</h2>
+      <h2 class="hp-section__title">Отзывы об отеле</h2>
       <div class="ui-choices">
         <button type="button" class="ui-choice is-active js-hotel-tripadvisor-lang" data-lang="ru">
           <span class="ui-choice__label">На русском</span>

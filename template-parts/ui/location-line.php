@@ -13,6 +13,7 @@
  *       ['label' => $resort_name, 'url' => $resort_link],
  *     ],
  *     'class' => 'single-excursion-location', // необязательный доп. класс
+ *     'link' => false,                      // необязательно: без ссылок, когда строка внутри ссылки-карточки
  *   ]);
  *
  * @var array $args
@@ -49,6 +50,14 @@ foreach ((array) ($args['parts'] ?? []) as $part) {
 
 if (empty($parts)) {
   return;
+}
+
+/* Строка внутри карточки-ссылки: вложенная <a> недопустима, ссылки снимаем. */
+if (($args['link'] ?? true) === false) {
+  foreach ($parts as &$part) {
+    $part['url'] = '';
+  }
+  unset($part);
 }
 
 $flag_url = isset($args['flag_url']) ? (string) $args['flag_url'] : '';

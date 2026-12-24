@@ -38,6 +38,7 @@
 // components
 @import "./components/_education.scss";
 @import "./components/_tours.scss";
+@import "./components/api-tile.scss";
 @import "./components/best-offers.scss";
 @import "./components/editor-styles.scss";
 // После editor-styles: .ui-table перебивает базовые таблицы .editor-content
@@ -68,6 +69,7 @@
 @import "./page/country-hotels.scss";
 @import "./page/education.scss";
 @import "./page/hotel-page.scss";
+@import "./page/hotels-landing.scss";
 @import "./page/event.scss";
 @import "./page/event-page.scss";
 @import "./page/excursion.scss";

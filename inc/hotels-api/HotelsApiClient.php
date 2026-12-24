@@ -43,6 +43,15 @@ class HotelsApiClient
    */
   private const CACHE_DIRECTIONS = HOUR_IN_SECONDS;
 
+  /**
+   * Подборка: состав и порядок правит менеджер в хабе, на сайте правка должна
+   * появиться не позже чем через 5 минут — минута оставлена про запас.
+   */
+  private const CACHE_COLLECTION = 4 * MINUTE_IN_SECONDS;
+
+  /** Подборка весит сотню килобайт и отвечает 1,5 с — общих 2 секунд ей мало. */
+  private const TIMEOUT_COLLECTION = 4;
+
   /** Столько ждём справочник: ответ кешируется, поэтому ждать его не жалко. */
   private const TIMEOUT_DICT = 10;
 
@@ -163,6 +172,29 @@ class HotelsApiClient
       'total' => (int) ($data['total'] ?? 0),
       'returned' => (int) ($data['returned'] ?? 0),
       'truncated' => (bool) ($data['truncated'] ?? false),
+    ];
+  }
+
+  /**
+   * Подборка отелей, собранная менеджером в хабе. Отели приходят в том виде,
+   * в каком их отдаёт список, поэтому отдельно их не запрашивают.
+   *
+   * @return array{title: string, subtitle: string, items: array}
+   * @throws HotelsApiException
+   */
+  public function collection(string $slug): array
+  {
+    $data = $this->get(
+      '/v1/collections/' . rawurlencode($slug),
+      [],
+      self::CACHE_COLLECTION,
+      self::TIMEOUT_COLLECTION
+    );
+
+    return [
+      'title' => trim((string) ($data['title'] ?? '')),
+      'subtitle' => trim((string) ($data['subtitle'] ?? '')),
+      'items' => is_array($data['items'] ?? null) ? $data['items'] : [],
     ];
   }
 

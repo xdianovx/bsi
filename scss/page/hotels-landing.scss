@@ -1,0 +1,89 @@
+/* Ряд подборки отелей: заголовок, стрелки, слайдер. Карточка — .api-tile. */
+
+/* Ряд подборки: заголовок, «Все», стрелки и лента карточек. */
+.hotels-row {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.hotels-row__head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+}
+
+/* Ряд на главной: отступ как у соседних секций. */
+.hotels-row--home {
+  margin-top: 80px;
+}
+
+/* Стрелки прячутся, когда карточек мало: строка заголовка держит высоту. */
+.hotels-row--home .hotels-row__head {
+  min-height: 32px;
+}
+
+.hotels-row__heading {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.hotels-row__subtitle {
+  margin: 0;
+  color: $text-gray;
+  font-size: 16px;
+  line-height: 140%;
+}
+
+.hotels-row__title {
+  margin: 0;
+  font-size: 28px;
+  font-weight: 700;
+  line-height: 110%;
+
+  @media (max-width: 768px) {
+    font-size: 20px;
+  }
+}
+
+.hotels-row__tools {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+}
+
+.hotels-row__all {
+  color: $red;
+  font-size: 16px;
+  transition: $trans-text;
+
+  &:hover {
+    color: $red-hover;
+  }
+}
+
+.hotels-row__arrows {
+  @media (max-width: 768px) {
+    display: none;
+  }
+}
+
+.hotels-row__arrows.is-locked {
+  display: none;
+}
+
+.hotels-row__slider {
+  width: 100%;
+  overflow: hidden;
+}
+
+.hotels-row__slide {
+  height: auto;
+}
+
+/* Отель другой страны при выбранном табе. */
+.hotels-row__slide[hidden] {
+  display: none;
+}
