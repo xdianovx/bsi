@@ -49,12 +49,51 @@ function bsi_hotels_api_seo_resort_meta(array $data): array
   $country = $data['country']->post_title;
 
   /* Постраничных адресов у каталога нет — приписки «страница N» тоже. */
-  $title = "Отели: {$name}, {$country}";
+  $title = "Отели: {$name}, {$country} — цены, фото и бронирование";
 
   return [
     'title' => $title . ' | ' . get_bloginfo('name'),
     'description' => "Отели курорта {$name} ({$country}): звёздность, расположение и цена за ночь. Подбор отеля под даты и бюджет, бронирование от туроператора BSI Group.",
   ];
+}
+
+/**
+ * Страна общего каталога отелей (не курорт и не карточка), если его отдаёт хаб.
+ */
+function bsi_hotels_api_seo_catalog_country(): ?WP_Post
+{
+  $slug = (string) get_query_var('country_hotels');
+  if ($slug === '' || bsi_hotels_api_seo_hotel() || (string) get_query_var('country_hotel_resort') !== '') {
+    return null;
+  }
+
+  $country = get_page_by_path($slug, OBJECT, 'country');
+
+  return $country instanceof WP_Post && bsi_hotels_api_country_slug((int) $country->ID) !== '' ? $country : null;
+}
+
+/** «Отели в Таиланде — цены, фото и бронирование» — та же фраза, что в H1. */
+function bsi_hotels_api_seo_catalog_title(WP_Post $country): string
+{
+  return bsi_hotels_api_catalog_heading($country) . ' — цены, фото и бронирование | ' . get_bloginfo('name');
+}
+
+/**
+ * «Отели в Таиланде», «Отели на Мальдивах». Падеж страны неизвестен —
+ * «Отели: Танзания», чтобы не вышло «в Танзания».
+ */
+function bsi_hotels_api_catalog_heading(WP_Post $country): string
+{
+  $name = (string) $country->post_title;
+  $where = trim((string) bsi_country_locative_title((int) $country->ID));
+  if ($where === '' || ($where === $name && !isset(bsi_country_locative_map()[$name]))) {
+    return 'Отели: ' . $name;
+  }
+
+  $islands = ['Мальдивы', 'Филиппины', 'Шри-Ланка', 'Кипр', 'Куба', 'Мальта', 'Маврикий', 'Сейшелы', 'Сейшельские острова', 'Ямайка', 'Мадагаскар'];
+  $prep = in_array($name, $islands, true) ? 'на' : bsi_seo_preposition_v($where);
+
+  return "Отели {$prep} {$where}";
 }
 
 /** Заголовок и описание карточки отеля. */
@@ -71,13 +110,10 @@ function bsi_hotels_api_seo_hotel_meta(array $data): array
 
   $description = "{$name}{$stars_text} — {$place}.";
 
-  $rate = bsi_hotels_api_min_rate($hotel);
-  if ($rate) {
-    $price = bsi_hotels_api_format_price([
-      'amount' => $rate['amount'],
-      'currency' => $rate['currency'],
-    ]);
-    $description .= " Цены от {$price} за ночь.";
+  // Та же цена, что на плитках /hotels/: в рублях, на одного человека.
+  $price = bsi_hotels_api_person_price($hotel['price_from'] ?? null);
+  if ($price !== '') {
+    $description .= " Цены от {$price} за ночь на человека.";
   }
 
   $description .= ' Номера, удобства и условия проживания. Бронирование от туроператора BSI Group.';
@@ -88,32 +124,50 @@ function bsi_hotels_api_seo_hotel_meta(array $data): array
   ];
 }
 
-add_filter('wpseo_title', function ($title) {
+/** Заголовок и описание текущей страницы хаба; пусто — страница не наша. */
+function bsi_hotels_api_seo_meta(): array
+{
   $hotel = bsi_hotels_api_seo_hotel();
   if ($hotel) {
-    return bsi_hotels_api_seo_hotel_meta($hotel)['title'];
+    return bsi_hotels_api_seo_hotel_meta($hotel);
   }
 
   $resort = bsi_hotels_api_seo_resort();
   if ($resort) {
-    return bsi_hotels_api_seo_resort_meta($resort)['title'];
+    return bsi_hotels_api_seo_resort_meta($resort);
   }
 
-  return $title;
+  $country = bsi_hotels_api_seo_catalog_country();
+
+  return $country ? ['title' => bsi_hotels_api_seo_catalog_title($country)] : [];
+}
+
+/* Превью ссылки в мессенджерах берёт те же тексты, что выдача. */
+foreach (['wpseo_title', 'wpseo_opengraph_title', 'wpseo_twitter_title'] as $filter) {
+  add_filter($filter, static fn($title) => bsi_hotels_api_seo_meta()['title'] ?? $title, 20);
+}
+foreach (['wpseo_metadesc', 'wpseo_opengraph_desc', 'wpseo_twitter_description'] as $filter) {
+  add_filter($filter, static fn($desc) => bsi_hotels_api_seo_meta()['description'] ?? $desc, 20);
+}
+
+/** Страница «Отели»: Yoast ставил в превью «Архив Отели». */
+add_filter('wpseo_opengraph_title', static function ($title) {
+  $custom = is_post_type_archive('hotel') ? (bsi_seo_archive_seo_titles()['hotel'] ?? '') : '';
+
+  return $custom !== '' ? $custom . ' | ' . get_bloginfo('name') : $title;
 }, 20);
 
-add_filter('wpseo_metadesc', function ($desc) {
-  $hotel = bsi_hotels_api_seo_hotel();
-  if ($hotel) {
-    return bsi_hotels_api_seo_hotel_meta($hotel)['description'];
+/** Превью карточки отеля — его первое фото, а не общая картинка сайта. */
+add_filter('wpseo_frontend_presentation', static function ($presentation) {
+  $hotel = bsi_hotels_api_seo_hotel()['hotel'] ?? null;
+  $photo = (string) ($hotel['photos'][0]['url'] ?? $hotel['photo'] ?? '');
+
+  if ($photo !== '' && is_object($presentation)) {
+    $presentation->open_graph_images = [['url' => $photo]];
+    $presentation->twitter_image = $photo;
   }
 
-  $resort = bsi_hotels_api_seo_resort();
-  if ($resort) {
-    return bsi_hotels_api_seo_resort_meta($resort)['description'];
-  }
-
-  return $desc;
+  return $presentation;
 }, 20);
 
 add_filter('wpseo_canonical', function ($canonical) {
@@ -274,6 +328,50 @@ add_filter('wpseo_breadcrumb_links', function (array $links): array {
 
   return $trail;
 }, 20);
+
+/**
+ * Крошки для поисковика. На карточке отеля и в каталоге страны Yoast выводит
+ * их только на странице, в разметку не кладёт — добавляем сами.
+ */
+add_filter('wpseo_schema_graph', static function (array $graph): array {
+  foreach ($graph as $node) {
+    if (in_array('BreadcrumbList', (array) ($node['@type'] ?? []), true)) {
+      $GLOBALS['bsi_hotels_api_has_breadcrumbs'] = true;
+    }
+  }
+
+  return $graph;
+}, 99);
+
+add_action('wp_footer', static function (): void {
+  $country = bsi_hotels_api_seo_hotel()['country'] ?? bsi_hotels_api_seo_catalog_country();
+  if (!$country || !empty($GLOBALS['bsi_hotels_api_has_breadcrumbs'])) {
+    return;
+  }
+
+  $trail = array_filter([
+    ['Главная', home_url('/')],
+    ['Страны', (string) get_post_type_archive_link('country')],
+    [get_the_title($country), (string) get_permalink($country)],
+    ['Отели', bsi_hotels_api_catalog_url($country)],
+  ], static fn($step) => $step[1] !== '');
+
+  $hotel = bsi_hotels_api_seo_hotel();
+  if ($hotel) {
+    $trail[] = [(string) $hotel['hotel']['name'], bsi_hotels_api_seo_current_url()];
+  }
+
+  $items = [];
+  foreach (array_values($trail) as $i => [$name, $url]) {
+    $items[] = ['@type' => 'ListItem', 'position' => $i + 1, 'name' => $name, 'item' => $url];
+  }
+
+  bsi_hotels_api_print_schema([
+    '@context' => 'https://schema.org',
+    '@type' => 'BreadcrumbList',
+    'itemListElement' => $items,
+  ]);
+});
 
 /**
  * Разметка каталога: ItemList с отелями текущей страницы.

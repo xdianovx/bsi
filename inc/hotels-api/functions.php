@@ -9,30 +9,43 @@ require_once __DIR__ . '/sitemap.php';
 require_once __DIR__ . '/landing.php';
 
 /**
- * Сброс кеша хаба: ?clear_hotels_cache (только администратор).
+ * Срочное обновление: кнопка «Обновить отели» в верхней панели сайта.
  *
- * Состав стран и городов тема держит минуту, подборки страницы «Отели» —
- * 30 минут, карту сайта — час. Сброс нужен, чтобы не ждать. Удаляет транзиенты клиента
- * (bsi_hotels_*) и подборки страницы «Отели»; сохранённый список стран
- * перезапишется первым же удачным ответом хаба.
+ * Цены, описания и фото отелей не кешируются. Ждать приходится подборки
+ * (4 минуты), страны и города (1), удобства (10), обложки направлений (30)
+ * и карту сайта (час) — кнопка удаляет эти транзиенты (bsi_hotels_*)
+ * и возвращает на ту же страницу.
  */
-add_action('init', static function (): void {
-  if (!isset($_GET['clear_hotels_cache']) || !current_user_can('manage_options')) {
+add_action('admin_bar_menu', static function (WP_Admin_Bar $bar): void {
+  if (is_admin() || !current_user_can('edit_others_posts')) {
     return;
   }
 
-  global $wpdb;
-  $deleted = (int) $wpdb->query(
-    "DELETE FROM {$wpdb->options}
-     WHERE option_name LIKE '\\_transient\\_bsi\\_hotels\\_%'
-        OR option_name LIKE '\\_transient\\_timeout\\_bsi\\_hotels\\_%'"
-  );
+  $bar->add_node([
+    'id' => 'bsi-hotels-refresh',
+    'title' => 'Обновить отели',
+    'href' => wp_nonce_url(add_query_arg('clear_hotels_cache', '1'), 'bsi_clear_hotels_cache'),
+  ]);
+}, 82);
 
-  wp_die(sprintf(
-    'Кеш хаба отелей сброшен: %d записей. <a href="%s">На главную</a>',
-    $deleted,
-    esc_url(home_url('/'))
-  ));
+add_action('init', static function (): void {
+  if (!isset($_GET['clear_hotels_cache']) || !current_user_can('edit_others_posts')) {
+    return;
+  }
+  check_admin_referer('bsi_clear_hotels_cache');
+
+  global $wpdb;
+  $names = $wpdb->get_col(
+    "SELECT option_name FROM {$wpdb->options}
+     WHERE option_name LIKE '\\_transient\\_bsi\\_hotels\\_%'"
+  );
+  foreach ($names as $name) {
+    delete_transient(substr($name, strlen('_transient_')));
+  }
+
+  nocache_headers();
+  wp_safe_redirect(remove_query_arg(['clear_hotels_cache', '_wpnonce']));
+  exit;
 });
 
 /**

@@ -63,7 +63,11 @@ get_header();
   }
   ?>
 
-  <?php if ($landing['links']): ?>
+  <?php
+  /* «Отели по направлениям» временно скрыты (2026-12-25). Вернуть — true. */
+  $show_links = false;
+  ?>
+  <?php if ($show_links && $landing['links']): ?>
     <section class="container hotels-links">
       <h2 class="hotels-landing__title">Отели по направлениям</h2>
       <div class="hotels-links__grid">

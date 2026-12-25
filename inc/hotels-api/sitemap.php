@@ -72,8 +72,7 @@ function bsi_hotels_api_render_yoast_sitemap(): void
 }
 
 /**
- * Адреса карты с суточным кешем: обход хаба по всем странам стоит десятки
- * запросов, на каждый показ карты его делать незачем.
+ * Адреса карты с часовым кешем: на каждый показ карты обходить хаб незачем.
  */
 function bsi_hotels_api_sitemap_cached(): array
 {
@@ -83,14 +82,20 @@ function bsi_hotels_api_sitemap_cached(): array
     return [];
   }
 
+  /* Час: хаб отдаёт только опубликованные отели, закрытые должны уйти из карты
+     быстро. Прежний список храним сутки: хаб не ответил — отдаём его. */
   $urls = get_transient('bsi_hotels_sitemap_urls');
-
-  if (!is_array($urls)) {
-    $urls = bsi_hotels_api_sitemap_urls();
-    // Час: хаб отдаёт только опубликованные отели, закрытые должны уйти
-    // из карты быстро, а не водить робота на 404 полсуток.
-    set_transient('bsi_hotels_sitemap_urls', $urls, HOUR_IN_SECONDS);
+  if (is_array($urls)) {
+    return $urls;
   }
+
+  $urls = bsi_hotels_api_sitemap_urls();
+  if (!$urls) {
+    return (array) (get_transient('bsi_hotels_sitemap_last') ?: []);
+  }
+
+  set_transient('bsi_hotels_sitemap_urls', $urls, HOUR_IN_SECONDS);
+  set_transient('bsi_hotels_sitemap_last', $urls, DAY_IN_SECONDS);
 
   return $urls;
 }
@@ -130,6 +135,10 @@ add_action('template_redirect', function (): void {
 });
 
 /**
+ * Каталоги стран, курорты и отели. Хаб обходим целиком, а не по странам:
+ * справочники и отели приходят несколькими запросами вместо пары десятков.
+ * Сбой на середине — пустой ответ: неполная карта хуже вчерашней.
+ *
  * @return array<int, array{loc: string, changefreq: string}>
  */
 function bsi_hotels_api_sitemap_urls(): array
@@ -139,59 +148,45 @@ function bsi_hotels_api_sitemap_urls(): array
     return [];
   }
 
-  $countries = get_posts([
-    'post_type' => 'country',
-    'post_status' => 'publish',
-    'post_parent' => 0,
-    'posts_per_page' => -1,
-    'no_found_rows' => true,
-  ]);
-
+  $catalogs = [];
   $urls = [];
 
-  foreach ($countries as $country) {
-    $api_country = bsi_hotels_api_country_slug((int) $country->ID);
-    if ($api_country === '') {
-      continue;
+  try {
+    foreach ($client->countries() as $item) {
+      $slug = (string) ($item['slug'] ?? '');
+      $country = bsi_hotels_api_country_post($slug);
+      if ($country) {
+        $catalogs[$slug] = bsi_hotels_api_catalog_url($country);
+        $urls[] = ['loc' => $catalogs[$slug], 'changefreq' => 'daily'];
+      }
     }
 
-    $catalog_url = bsi_hotels_api_catalog_url($country);
-    $urls[] = ['loc' => $catalog_url, 'changefreq' => 'daily'];
+    foreach ($client->cities() as $city) {
+      $catalog = $catalogs[(string) ($city['country']['slug'] ?? '')] ?? '';
+      if ($catalog !== '' && !empty($city['slug'])) {
+        $urls[] = [
+          'loc' => bsi_hotels_api_resort_url($catalog, (string) $city['slug']),
+          'changefreq' => 'weekly',
+        ];
+      }
+    }
 
-    try {
-      foreach ($client->cities($api_country) as $city) {
-        $slug = (string) ($city['slug'] ?? '');
-        if ($slug !== '') {
-          $urls[] = [
-            'loc' => bsi_hotels_api_resort_url($catalog_url, $slug),
-            'changefreq' => 'weekly',
-          ];
+    $page = 1;
+    do {
+      $list = $client->hotels(['limit' => 100, 'page' => $page, 'sort' => 'id']);
+
+      foreach (bsi_hotels_api_filter_items($list['items']) as $hotel) {
+        $catalog = $catalogs[(string) ($hotel['country']['slug'] ?? '')] ?? '';
+        $url = $catalog !== '' ? bsi_hotels_api_hotel_url($catalog, $hotel) : '';
+        if ($url !== '') {
+          $urls[] = ['loc' => $url, 'changefreq' => 'weekly'];
         }
       }
 
-      // Отель без номеров показывать нечем — такая карточка закрыта от
-      // индексации, и в карте ей делать нечего.
-      $page = 1;
-      do {
-        $list = $client->hotels([
-          'country' => $api_country,
-          'limit' => 100,
-          'page' => $page,
-          'sort' => 'id',
-        ]);
-
-        foreach (bsi_hotels_api_filter_items($list['items']) as $hotel) {
-          $url = bsi_hotels_api_hotel_url($catalog_url, $hotel);
-          if ($url !== '') {
-            $urls[] = ['loc' => $url, 'changefreq' => 'weekly'];
-          }
-        }
-
-        $page++;
-      } while ($page <= (int) $list['pages'] && $page <= 30);
-    } catch (HotelsApiException $e) {
-      continue;
-    }
+      $page++;
+    } while ($page <= (int) $list['pages'] && $page <= 100);
+  } catch (HotelsApiException $e) {
+    return [];
   }
 
   return $urls;

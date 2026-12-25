@@ -112,15 +112,6 @@ get_header(); ?>
         // H1 выводится всегда: раньше он был внутри проверки на наличие
         // отелей, и страны с пустым каталогом отдавали страницу без
         // заголовка вовсе.
-        $hotels_country = function_exists('bsi_country_locative_title')
-          ? trim((string) bsi_country_locative_title((int) $country->ID))
-          : '';
-        if ($hotels_country === '') {
-          $hotels_country = (string) $country->post_title;
-        }
-        $hotels_prep = function_exists('bsi_seo_preposition_v')
-          ? bsi_seo_preposition_v($hotels_country)
-          : 'в';
         ?>
 
         <?php
@@ -131,7 +122,7 @@ get_header(); ?>
 
         $hotels_h1 = $hotels_resort
           ? 'Отели: ' . $hotels_resort['name'] . ', ' . $country->post_title
-          : 'Отели ' . $hotels_prep . ' ' . $hotels_country;
+          : bsi_hotels_api_catalog_heading($country);
         ?>
 
         <div class="<?= $hotels_from_api ? 'country-hotels-api__title-wrap' : 'page-country__content'; ?>">
