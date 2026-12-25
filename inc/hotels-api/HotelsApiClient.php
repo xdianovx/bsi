@@ -367,7 +367,7 @@ class HotelsApiClient
     if ($ttl > 0) {
       $cached = get_transient($cacheKey);
       if (is_array($cached)) {
-        return $cached;
+        return self::withHotelNames($path, $cached);
       }
     }
 
@@ -401,6 +401,36 @@ class HotelsApiClient
 
     if ($ttl > 0) {
       set_transient($cacheKey, $data, $ttl);
+    }
+
+    return self::withHotelNames($path, $data);
+  }
+
+  /**
+   * Названия отелей в ответе — в едином виде, без капса. Правим на входе,
+   * чтобы карточки, карта, страница отеля и SEO показывали одно и то же.
+   */
+  private static function withHotelNames(string $path, array $data): array
+  {
+    if (str_starts_with($path, '/v1/hotels')) {
+      // Карточка отеля — сам объект, список — внутри items.
+      if (isset($data['id'], $data['name'])) {
+        $data['name'] = bsi_hotels_api_name_case((string) $data['name']);
+      }
+    } elseif (!str_starts_with($path, '/v1/collections')) {
+      return $data;
+    }
+
+    if (is_array($data['items'] ?? null)) {
+      foreach ($data['items'] as &$item) {
+        if (isset($item['id'], $item['name'])) {
+          $item['name'] = bsi_hotels_api_name_case((string) $item['name']);
+        } elseif (is_array($item['items'] ?? null)) {
+          // Список подборок: отели внутри каждой.
+          $item = self::withHotelNames($path, $item);
+        }
+      }
+      unset($item);
     }
 
     return $data;

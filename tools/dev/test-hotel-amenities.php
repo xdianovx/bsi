@@ -17,7 +17,7 @@ function add_action(...$args): void {}
 function add_filter(...$args): void {}
 
 $theme = dirname(__DIR__, 2);
-require $theme . '/inc/hotels-api/filters.php';
+require $theme . '/inc/hotels-api/functions.php';
 require $theme . '/inc/hotel-page/view.php';
 
 $failed = 0;
@@ -78,6 +78,21 @@ $places = bsi_hotel_view_distance_groups([$fact('Пляж', 'Дальний', 90
 $check('группы расстояний', ['Пляж', 'Аэропорт'], array_column($places, 'title'));
 $check('места от ближнего', ['Ближний', 'Дальний'], array_column($places[0]['items'], 'name'));
 $check('нет расстояний', [], bsi_hotel_view_distance_groups([]));
+
+// Названия отелей: капс приводим к обычному виду, сокращения не трогаем.
+foreach ([
+  'AMIANA RESORT CAM RANH' => 'Amiana Resort Cam Ranh',
+  'THE RITZ-CARLTON KOH SAMUI' => 'The Ritz-Carlton Koh Samui',
+  'ACE OF HUA HIN RESORT' => 'Ace of Hua Hin Resort',
+  '7Q PATONG BEACH HOTEL' => '7Q Patong Beach Hotel',
+  'JW MARRIOTT PHUKET' => 'JW Marriott Phuket',
+  'InterContinental Doha Beach & SPA' => 'InterContinental Doha Beach & Spa',
+  'The Plaza Doha, LXR Hotels & Resorts' => 'The Plaza Doha, LXR Hotels & Resorts',
+  'VIP Hotel Doha' => 'VIP Hotel Doha',
+  'voco Bali Seminyak' => 'voco Bali Seminyak',
+] as $raw => $want) {
+  $check('название ' . $raw, $want, bsi_hotels_api_name_case($raw));
+}
 
 echo $failed ? "Не прошло: $failed" . PHP_EOL : 'Все проверки прошли' . PHP_EOL;
 exit($failed ? 1 : 0);

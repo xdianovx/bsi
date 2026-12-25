@@ -462,6 +462,48 @@ function bsi_hotels_api_map_points(WP_Post $country, string $resort, array $fall
 }
 
 /**
+ * Название отеля в едином виде: «AMIANA RESORT CAM RANH» → «Amiana Resort Cam Ranh».
+ *
+ * Поставщики пишут часть названий капсом. Полностью заглавное название
+ * переводим целиком, в обычном правим только длинные слова капсом и «SPA».
+ * Сокращения (JW, LXR, IHG, VIP) остаются заглавными.
+ */
+function bsi_hotels_api_name_case(string $name): string
+{
+  $all_caps = !preg_match('/\p{Ll}/u', $name);
+  $small = ['of', 'the', 'at', 'by', 'and', 'in', 'on', 'an', 'a'];
+
+  return (string) preg_replace_callback(
+    "/\p{L}+(?:['’]\p{L}+)*/u",
+    static function (array $match) use ($all_caps, $small): string {
+      [$word, $offset] = $match[0];
+      $length = mb_strlen($word);
+
+      $is_caps = $length > 1 && !preg_match('/\p{Ll}/u', $word);
+      if (!$is_caps || (!$all_caps && $length < 4 && $word !== 'SPA')) {
+        return $word;
+      }
+
+      // Без гласных в два-три знака или VIP — сокращение.
+      if ($word === 'VIP' || ($length < 4 && !preg_match('/[AEIOUYАЕЁИОУЫЭЮЯ]/u', $word))) {
+        return $word;
+      }
+
+      $lower = mb_strtolower($word);
+      if ($offset > 0 && in_array($lower, $small, true)) {
+        return $lower;
+      }
+
+      return mb_strtoupper(mb_substr($lower, 0, 1)) . mb_substr($lower, 1);
+    },
+    $name,
+    -1,
+    $count,
+    PREG_OFFSET_CAPTURE
+  );
+}
+
+/**
  * Служебные записи поставщика, приезжающие в хаб под видом отелей:
  * «По программе тура: …», «Отели по программе рекламного тура».
  * Это не объекты размещения, показывать их в каталоге нечем.

@@ -1,6 +1,8 @@
 <?php
-/* На странице «Отели» сразу открыта вкладка отелей. */
+/* «Отели» — ссылка на страницу /hotels/. На ней самой это обычная вкладка,
+   и форма поиска отелей открыта сразу. */
 $gtm_hotels = is_post_type_archive('hotel');
+$gtm_hotels_tag = $gtm_hotels ? 'div' : 'a';
 ?>
 <section class="gtm-search__section">
   <div class="container">
@@ -25,7 +27,7 @@ $gtm_hotels = is_post_type_archive('hotel');
 
 
 
-      <div class="gtm-search__tab-btn<?= $gtm_hotels ? ' active' : ''; ?>" data-tab="hotels">
+      <<?= $gtm_hotels_tag; ?> class="gtm-search__tab-btn<?= $gtm_hotels ? ' active' : ''; ?>" <?= $gtm_hotels ? 'data-tab="hotels"' : 'href="' . esc_url(home_url('/hotels/')) . '"'; ?>>
         <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none"
           stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"
           class="lucide lucide-bed-double-icon lucide-bed-double">
@@ -35,7 +37,7 @@ $gtm_hotels = is_post_type_archive('hotel');
           <path d="M2 18h20" />
         </svg>
         <span>Отели</span>
-      </div>
+      </<?= $gtm_hotels_tag; ?>>
 
       <!-- <div class="gtm-search__tab-btn" data-tab="excursions"> -->
       <a href="https://bsigroup.ru/tury" class="gtm-search__tab-btn">
