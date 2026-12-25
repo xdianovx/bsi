@@ -5,10 +5,10 @@ $education_url = $education_page ? get_permalink($education_page->ID) : '#';
 
 $main_page_items = [
      [
-          'title' => 'Индивидуальный <br> запрос',
-          'url' => get_permalink(2064),
+          'title' => 'Образование <br> за рубежом',
+          'url' => $education_url,
           'target' => '',
-          'img' => 'fit.png',
+          'img' => 'edu.png',
 
      ],
      [
@@ -19,10 +19,10 @@ $main_page_items = [
 
      ],
      [
-          'title' => 'Образование <br> за рубежом',
-          'url' => $education_url,
+          'title' => 'Индивидуальный <br> запрос',
+          'url' => get_permalink(2064),
           'target' => '',
-          'img' => 'edu.png',
+          'img' => 'fit.png',
 
      ],
      [

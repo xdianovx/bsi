@@ -250,6 +250,26 @@ class HotelsApiClient
   }
 
   /**
+   * Действующий слаг города. Слаг слитого дубля хаб узнаёт и отвечает новым.
+   * '' — такого города нет или хаб не ответил.
+   */
+  public function citySlug(string $country, string $city): string
+  {
+    try {
+      $data = $this->get(
+        '/v1/countries/' . rawurlencode($country) . '/cities/' . rawurlencode($city),
+        [],
+        self::CACHE_DIRECTIONS,
+        self::TIMEOUT_DICT
+      );
+    } catch (HotelsApiException $e) {
+      return '';
+    }
+
+    return sanitize_title((string) ($data['slug'] ?? ''));
+  }
+
+  /**
    * Цена конкретного заезда: хаб считает её по своим ночным ставкам, а на
    * холодных датах спрашивает поставщика. Здесь же приезжает ссылка брони
    * с датами — той, что лежит у отеля, дат не знает.

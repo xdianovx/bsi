@@ -26,7 +26,13 @@ function bsi_hotels_api_hotel_page(): void
   $api_country = bsi_hotels_api_country_slug((int) $country->ID);
   $client = bsi_hotels_api();
 
-  if ($api_country === '' || !$client) {
+  if (!$client) {
+    return;
+  }
+
+  // Страны нет в списке хаба: у всех её отелей могли пропасть цены, но прямая
+  // ссылка на отель обязана открываться. Отель из WordPress при этом главнее.
+  if ($api_country === '' && bsi_hotels_api_wp_hotel_exists($hotel_slug)) {
     return;
   }
 
@@ -233,6 +239,19 @@ function bsi_hotels_api_validate_resort(): void
     return;
   }
 
+  // Город в хабе слили с дублем: старый слаг хаб ещё узнаёт и отвечает новым.
+  $api_country = bsi_hotels_api_country_slug((int) $country->ID);
+  $client = bsi_hotels_api();
+  if ($api_country !== '' && $client) {
+    $city_slug = $client->citySlug($api_country, $slug);
+    if ($city_slug !== '' && $city_slug !== $slug) {
+      $target = bsi_hotels_api_resort_url(bsi_hotels_api_catalog_url($country), $city_slug);
+      $query = (string) parse_url($_SERVER['REQUEST_URI'] ?? '', PHP_URL_QUERY);
+      wp_safe_redirect($query !== '' ? $target . '?' . $query : $target, 301);
+      exit;
+    }
+  }
+
   global $wp_query;
   $wp_query->set_404();
   status_header(404);
@@ -252,7 +271,7 @@ function bsi_hotels_api_validate_resort(): void
  */
 function bsi_hotels_api_hotel_belongs_to_country(array $hotel, string $api_country, WP_Post $country): bool
 {
-  if (($hotel['country']['slug'] ?? '') === $api_country) {
+  if ($api_country !== '' && ($hotel['country']['slug'] ?? '') === $api_country) {
     return true;
   }
 

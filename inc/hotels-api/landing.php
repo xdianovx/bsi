@@ -89,7 +89,8 @@ function bsi_hotels_landing_all_url(array $hotels): string
 
 /**
  * Страны хаба с их городами. Города приходят одним запросом сразу по всем
- * странам, оба справочника держит в кеше клиент.
+ * странам, оба справочника держит в кеше клиент. Порядок стран задаёт менеджер
+ * в хабе — не сортируем.
  *
  * @return array<int, array{name: string, slug: string, url: string, flag: string, hotels: int, cities: array}>
  */
@@ -133,9 +134,6 @@ function bsi_hotels_landing_links(HotelsApiClient $client): array
       ], $by_country[$slug] ?? []),
     ];
   }
-
-  // Больше отелей — выше: и кнопки стран, и ссылки внизу.
-  usort($links, static fn($a, $b) => $b['hotels'] <=> $a['hotels']);
 
   return $links;
 }
