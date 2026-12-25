@@ -197,6 +197,29 @@ class HotelsApiClient
     ];
   }
 
+  /**
+   * Подборки одного места показа (`home`, `hotels`) сразу с отелями,
+   * в порядке, который задал менеджер.
+   *
+   * @return array<int, array{title: string, subtitle: string, items: array}>
+   * @throws HotelsApiException
+   */
+  public function collections(string $place): array
+  {
+    $data = $this->get(
+      '/v1/collections',
+      ['place' => $place, 'hotels' => 'true'],
+      self::CACHE_COLLECTION,
+      self::TIMEOUT_COLLECTION
+    );
+
+    return array_map(static fn(array $item): array => [
+      'title' => trim((string) ($item['title'] ?? '')),
+      'subtitle' => trim((string) ($item['subtitle'] ?? '')),
+      'items' => is_array($item['items'] ?? null) ? $item['items'] : [],
+    ], array_values(array_filter((array) ($data['items'] ?? []), 'is_array')));
+  }
+
   /** Страны, в которых есть отели. */
   public function countries(): array
   {

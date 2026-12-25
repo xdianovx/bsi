@@ -1,4 +1,114 @@
-/* Ряд подборки отелей: заголовок, стрелки, слайдер. Карточка — .api-tile. */
+/* Страница «Отели» (/hotels/, archive-hotel.php): заголовок со странами, ряды
+   подборок, направления, ссылки на каталоги. Макет — Figma 2340:2265.
+   Карточка отеля в ряду — .api-tile-light (scss/components/api-tile.scss). */
+
+/* Серый фон — на body, как у главной: иначе отступ над подвалом белый. */
+body.post-type-archive-hotel {
+  background: $bg-page;
+}
+
+.hotels-landing {
+  display: flex;
+  flex-direction: column;
+  gap: 40px;
+  padding-bottom: 64px;
+
+  @media (max-width: 768px) {
+    gap: 24px;
+    padding-bottom: 48px;
+  }
+}
+
+.hotels-landing .breadcrumbs {
+  margin-bottom: -24px;
+
+  @media (max-width: 768px) {
+    margin-bottom: -8px;
+  }
+}
+
+.hotels-landing__title {
+  margin: 0;
+  font-size: 24px;
+  font-weight: 700;
+  line-height: 110%;
+
+  @media (max-width: 768px) {
+    font-size: 20px;
+  }
+}
+
+.hotels-landing__empty {
+  color: $text-gray;
+}
+
+/* Заголовок страницы и кнопки стран: мало стран — в одну строку с заголовком. */
+.hotels-hero {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+
+  @media (max-width: 768px) {
+    flex-direction: column;
+    flex-wrap: nowrap;
+    align-items: stretch;
+    gap: 12px;
+  }
+}
+
+.hotels-hero__title {
+  margin: 0;
+  font-size: 32px;
+  font-weight: 700;
+  line-height: 120%;
+
+  @media (max-width: 768px) {
+    font-size: 24px;
+  }
+}
+
+.hotels-hero__countries {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+
+  @media (max-width: 768px) {
+    flex-wrap: nowrap;
+    margin: 0 -15px;
+    padding: 0 15px;
+    overflow-x: auto;
+    scrollbar-width: none;
+  }
+}
+
+.hotels-hero__country {
+  display: flex;
+  flex-shrink: 0;
+  align-items: center;
+  gap: 8px;
+  height: 44px;
+  padding: 0 16px 0 12px;
+  border-radius: $radius-sm;
+  background: $bg-color;
+  color: $text-black;
+  font-size: 16px;
+  line-height: 120%;
+  transition: $trans-text;
+
+  &:hover {
+    background: $gray-light;
+    color: $text-black;
+  }
+}
+
+.hotels-hero__flag {
+  width: 20px;
+  height: 20px;
+  border-radius: $radius-full;
+  object-fit: cover;
+}
 
 /* Ряд подборки: заголовок, «Все», стрелки и лента карточек. */
 .hotels-row {
@@ -35,17 +145,6 @@
   color: $text-gray;
   font-size: 16px;
   line-height: 140%;
-}
-
-.hotels-row__title {
-  margin: 0;
-  font-size: 28px;
-  font-weight: 700;
-  line-height: 110%;
-
-  @media (max-width: 768px) {
-    font-size: 20px;
-  }
 }
 
 .hotels-row__tools {
@@ -86,4 +185,160 @@
 /* Отель другой страны при выбранном табе. */
 .hotels-row__slide[hidden] {
   display: none;
+}
+
+/* Страница «Отели»: шесть карточек в ряд, на телефоне — 152px и край следующей. */
+.hotels-row--compact .hotels-row__slide {
+  width: calc((100% - 5 * 24px) / 6);
+
+  @media (max-width: 1200px) {
+    width: calc((100% - 3 * 24px) / 4);
+  }
+
+  @media (max-width: 768px) {
+    width: 152px;
+  }
+}
+
+/* Листать некуда — стрелки нет. */
+.hotels-row--compact .slider-arrow.swiper-button-disabled {
+  display: none;
+}
+
+/* Направления: фото, подпись под ним. */
+.hotels-dirs {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.hotels-dirs__grid {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 24px;
+
+  @media (max-width: 768px) {
+    grid-template-columns: repeat(2, 1fr);
+    gap: 16px;
+  }
+}
+
+.hotels-dir {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  min-width: 0;
+  color: $text-black;
+}
+
+.hotels-dir__media {
+  display: block;
+  height: 220px;
+  overflow: hidden;
+  border-radius: $radius-md;
+  background: $gray-light;
+
+  @media (max-width: 768px) {
+    height: 150px;
+  }
+}
+
+.hotels-dir__img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  transition: transform 0.3s ease;
+}
+
+.hotels-dir__label {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.hotels-dir__name {
+  font-size: 16px;
+  font-weight: 600;
+  line-height: 120%;
+  color: $text-black;
+}
+
+.hotels-dir__note {
+  color: $text-gray;
+  font-size: 14px;
+  line-height: 120%;
+}
+
+/* На телефоне под фото остаётся только число отелей. */
+.hotels-dir__extra {
+  @media (max-width: 768px) {
+    display: none;
+  }
+}
+
+@media (hover: hover) {
+  .hotels-dir:hover .hotels-dir__img {
+    transform: scale(1.04);
+  }
+}
+
+/* Ссылки на каталоги: одна белая карточка, курорты строкой под страной. */
+.hotels-links {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.hotels-links__grid {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 24px 32px;
+  padding: 16px;
+  border-radius: $radius-md;
+  background: $bg-color;
+
+  @media (max-width: 1024px) {
+    grid-template-columns: repeat(2, 1fr);
+  }
+
+  @media (max-width: 768px) {
+    grid-template-columns: 1fr;
+    gap: 16px;
+    padding: 12px;
+  }
+}
+
+.hotels-links__group {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.hotels-links__country {
+  color: $text-black;
+  font-size: 16px;
+  font-weight: 600;
+  line-height: 120%;
+
+  &:hover {
+    color: $text-black;
+  }
+}
+
+.hotels-links__cities {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 16px;
+}
+
+.hotels-links__city {
+  color: $text-gray;
+  font-size: 14px;
+  line-height: 120%;
+  transition: $trans-text;
+
+  &:hover {
+    color: $text-black;
+  }
 }

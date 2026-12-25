@@ -3961,7 +3961,19 @@ get_template_part('template-parts/hotels/room-card');
             </div>
             <div class="api-tile__price">от 6 672 ₽/чел</div>
           </a>
-        </div>      </section>
+          <a class="api-tile-light" href="#">
+            <span class="api-tile-light__media"><img class="api-tile-light__img" src="https://picsum.photos/seed/hotel-ui/800/600" alt="Отель" /></span>
+            <span class="api-tile-light__info">
+              <span class="api-tile-light__price">от 7 105 ₽<span class="api-tile-light__unit">/чел</span></span>
+              <h3 class="api-tile-light__title">Amiana Resort Cam Ranh</h3>
+              <span class="api-tile-light__meta">
+                <svg class="api-tile-light__star" width="14" height="14" viewBox="0 0 24 24" fill="currentColor"><path d="m12 2.5 2.9 6.2 6.6.8-4.9 4.6 1.3 6.7L12 17.5l-5.9 3.3 1.3-6.7L2.5 9.5l6.6-.8z"/></svg>
+                <span class="api-tile-light__place">4 · Нячанг</span>
+              </span>
+            </span>
+          </a>
+        </div>
+      </section>
 
       <!-- ============ CATALOG MAP PIN ============ -->
       <section class="uikit-section" id="hotels-map-pin">
@@ -4550,21 +4562,25 @@ get_template_part('template-parts/hotels/room-card');
 </section>
         </div>
 
-        <h3>Расположение с расстояниями (hp-location, hp-distances, ui-choice--icon)</h3>
-        <p class="uikit-section__hint">Группы мест — кнопки <code>.ui-choice--icon</code>, слева места выбранной группы, справа карта. Если в каждой группе одно место, кнопок нет, места идут одним списком.</p>
+        <h3>Расстояния (hp-tile, hp-distances)</h3>
+        <p class="uikit-section__hint">Те же плитки, что у удобств: группа — тип места, внутри строки «место — расстояние». Плиток 5, 6 или 9 — модификатор <code>.hp-tile--third</code>.</p>
         <div class="hotel-page">
-<section class="hp-section hp-location">
+<section class="hp-section">
   <div class="container hp-container hp-tiles">
-    <h2 class="hp-section__title hp-tiles__title">Расположение</h2>
-    <div class="ui-choices hp-distances__tabs">
-      <button type="button" class="ui-choice ui-choice--icon ui-choice--on-gray is-active"><svg class="ui-choice__icon" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="10" r="3"/><path d="M20 10c0 5-8 12-8 12s-8-7-8-12a8 8 0 0 1 16 0Z"/></svg><span class="ui-choice__label">Пляж</span></button>
-      <button type="button" class="ui-choice ui-choice--icon ui-choice--on-gray"><svg class="ui-choice__icon" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="10" r="3"/><path d="M20 10c0 5-8 12-8 12s-8-7-8-12a8 8 0 0 1 16 0Z"/></svg><span class="ui-choice__label">Рестораны</span></button>
-    </div>
-    <div class="hp-location__grid">
-      <div class="hp-location__info">
+    <h2 class="hp-section__title hp-tiles__title">Расстояния</h2>
+    <div class="hp-tiles__list">
+      <div class="hp-tile">
+        <h3 class="hp-tile__title"><svg class="hp-tile__icon" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="10" r="3"/><path d="M20 10c0 5-8 12-8 12s-8-7-8-12a8 8 0 0 1 16 0Z"/></svg>Пляж</h3>
         <ul class="hp-distances__list"><li class="hp-distances__item"><span class="hp-distances__name">Пляж Най Янг</span><span class="hp-distances__value">350 м</span></li><li class="hp-distances__item"><span class="hp-distances__name">Пляж Сай Каео</span><span class="hp-distances__value">3,2 км</span></li></ul>
       </div>
-      <div class="hp-location__canvas"></div>
+      <div class="hp-tile">
+        <h3 class="hp-tile__title"><svg class="hp-tile__icon" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="10" r="3"/><path d="M20 10c0 5-8 12-8 12s-8-7-8-12a8 8 0 0 1 16 0Z"/></svg>Рестораны</h3>
+        <ul class="hp-distances__list"><li class="hp-distances__item"><span class="hp-distances__name">Underground Cafe</span><span class="hp-distances__value">50 м</span></li></ul>
+      </div>
+      <div class="hp-tile">
+        <h3 class="hp-tile__title"><svg class="hp-tile__icon" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="10" r="3"/><path d="M20 10c0 5-8 12-8 12s-8-7-8-12a8 8 0 0 1 16 0Z"/></svg>До аэропорта</h3>
+        <span class="hp-distances__single">11 км</span>
+      </div>
     </div>
   </div>
 </section>

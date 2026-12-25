@@ -2160,7 +2160,7 @@ $hp-nav-offset: 56px;
   color: $green;
 }
 
-/* Белые плитки групп прямо на сером, без общей подложки: удобства. */
+/* Белые плитки групп прямо на сером, без общей подложки: удобства, расстояния. */
 .hp-tiles {
   display: flex;
   flex-direction: column;
@@ -2206,6 +2206,19 @@ $hp-nav-offset: 56px;
   }
 }
 
+/* Три в ряд — когда плиток 5, 6 или 9: четыре оставили бы одну на весь ряд. */
+.hp-tile--third {
+  flex-basis: calc(33.33% - 6px);
+
+  @media (max-width: 1024px) {
+    flex-basis: calc(50% - 4px);
+  }
+
+  @media (max-width: 768px) {
+    flex-basis: 100%;
+  }
+}
+
 .hp-tile__title {
   display: flex;
   gap: 8px;
@@ -2246,7 +2259,7 @@ $hp-nav-offset: 56px;
   object-fit: contain;
 }
 
-/* «Показать все (N)» / «Свернуть» под группой удобств. */
+/* «Показать все (N)» / «Свернуть» под группой удобств или расстояний. */
 .hp-group-toggle {
   align-self: flex-start;
   margin-top: 4px;
@@ -2362,34 +2375,19 @@ $hp-nav-offset: 56px;
   text-align: left;
 }
 
-/* Группы мест кнопками; на телефоне — одна строка с прокруткой вбок. */
-.hp-distances__tabs {
-  @media (max-width: 768px) {
-    flex-wrap: nowrap;
-    overflow-x: auto;
-    scrollbar-width: none;
-
-    .ui-choice {
-      flex-shrink: 0;
-    }
-
-    &::-webkit-scrollbar {
-      display: none;
-    }
-  }
+.hp-distances__single {
+  color: $text-gray;
+  font-size: 16px;
+  line-height: 140%;
 }
 
 .hp-distances__list {
   display: flex;
   flex-direction: column;
-  gap: 12px;
+  gap: 8px;
   margin: 0;
   padding: 0;
   list-style: none;
-
-  &[hidden] {
-    display: none;
-  }
 }
 
 /* Название слева, расстояние справа: длинное название переносится, число — нет. */
@@ -2400,6 +2398,10 @@ $hp-nav-offset: 56px;
   gap: 12px;
   font-size: 16px;
   line-height: 140%;
+
+  &.is-hidden {
+    display: none;
+  }
 }
 
 .hp-distances__name {
@@ -2978,39 +2980,6 @@ a.hp-ta-widget__count {
   z-index: 0;
 }
 
-/* Слева места и текст, справа карта. Чего-то одного нет — второе во всю ширину. */
-.hp-location__grid {
-  display: grid;
-  grid-template-columns: 420px minmax(0, 1fr);
-  gap: 8px;
-
-  > :only-child {
-    grid-column: 1 / -1;
-  }
-
-  @media (max-width: 1024px) {
-    grid-template-columns: 320px minmax(0, 1fr);
-  }
-
-  @media (max-width: 768px) {
-    grid-template-columns: minmax(0, 1fr);
-  }
-}
-
-.hp-location__info {
-  display: flex;
-  flex-direction: column;
-  gap: 16px;
-  min-width: 0;
-  padding: 16px;
-  border-radius: $radius-md;
-  background: $bg-color;
-
-  @media (max-width: 768px) {
-    padding: 12px;
-  }
-}
-
 .hp-location__note {
   max-width: 820px;
   margin: 0;
@@ -3018,16 +2987,15 @@ a.hp-ta-widget__count {
 
 .hp-location__canvas {
   width: 100%;
-  height: 100%;
-  min-height: 360px;
+  height: 280px;
+  min-height: 0;
   margin-top: 0;
   overflow: hidden;
-  border-radius: $radius-md;
+  border-radius: $radius-sm;
   background: $bg-gray;
 
   @media (max-width: 768px) {
-    height: 240px;
-    min-height: 0;
+    height: 200px;
   }
 }
 

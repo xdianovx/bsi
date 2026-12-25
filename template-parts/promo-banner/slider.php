@@ -42,7 +42,7 @@ $promo_banners = new WP_Query(bsi_query_args_append_schedule($query_args));
 
 
 <?php if ($promo_banners->have_posts()): ?>
-  <section class="promo-banner__section">
+  <section class="promo-banner__section<?= !empty($args['class']) ? ' ' . esc_attr($args['class']) : ''; ?>">
     <div class="container">
       <div class="promo-banner__wrap">
         <div class="swiper promo-banner-slider">

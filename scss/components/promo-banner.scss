@@ -6,6 +6,15 @@
   }
 }
 
+/* Отступ задаёт родитель через gap: страница «Отели». */
+.promo-banner__section--flush {
+  margin-top: 0;
+
+  @media screen and (max-width: 1200px) {
+    margin-top: 0;
+  }
+}
+
 .promo-banner-card {
   width: 100%;
   border-radius: $radius-sm;

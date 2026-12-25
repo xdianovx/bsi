@@ -72,14 +72,12 @@ $check('удобства фильтра', ['basseyn'], array_column($filter[0]['
 $check('неизвестный слаг отброшен', ['basseyn'], bsi_hotels_api_known_amenities(['net-takogo', 'basseyn'], $filter));
 $check('справочник не пришёл — слаги целы', ['basseyn'], bsi_hotels_api_known_amenities(['basseyn'], []));
 
-// Расстояния: группы кнопками, одиночные места — одним списком.
+// Расстояния: плитка на тип места, внутри места от ближнего к дальнему.
 $fact = static fn(string $group, string $name, int $m): array => ['group' => $group, 'name' => $name, 'label' => $group, 'value' => $m . ' м', 'meters' => $m, 'icon' => ''];
-$tabs = bsi_hotel_view_distance_tabs([$fact('Пляж', 'Дальний', 900), $fact('Пляж', 'Ближний', 100), $fact('Аэропорт', 'Пхукет', 500)]);
-$check('группы расстояний', ['Пляж', 'Аэропорт'], array_column($tabs, 'title'));
-$check('места от ближнего', ['Ближний', 'Дальний'], array_column($tabs[0]['items'], 'name'));
-$single = bsi_hotel_view_distance_tabs([$fact('', 'До пляжа', 100), ['label' => 'До центра', 'value' => '26 км']]);
-$check('одиночные места одним списком', [1, 2], [count($single), count($single[0]['items'])]);
-$check('нет расстояний', [], bsi_hotel_view_distance_tabs([]));
+$places = bsi_hotel_view_distance_groups([$fact('Пляж', 'Дальний', 900), $fact('Аэропорт', 'Пхукет', 500), $fact('Пляж', 'Ближний', 100)]);
+$check('группы расстояний', ['Пляж', 'Аэропорт'], array_column($places, 'title'));
+$check('места от ближнего', ['Ближний', 'Дальний'], array_column($places[0]['items'], 'name'));
+$check('нет расстояний', [], bsi_hotel_view_distance_groups([]));
 
 echo $failed ? "Не прошло: $failed" . PHP_EOL : 'Все проверки прошли' . PHP_EOL;
 exit($failed ? 1 : 0);

@@ -1,8 +1,12 @@
+<?php
+/* На странице «Отели» сразу открыта вкладка отелей. */
+$gtm_hotels = is_post_type_archive('hotel');
+?>
 <section class="gtm-search__section">
   <div class="container">
 
     <div class="gtm-search__tab-btns">
-      <div class="gtm-search__tab-btn active" data-tab="tours">
+      <div class="gtm-search__tab-btn<?= $gtm_hotels ? '' : ' active'; ?>" data-tab="tours">
         <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none"
           stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"
           class="lucide lucide-tree-palm-icon lucide-tree-palm">
@@ -21,7 +25,7 @@
 
 
 
-      <div class="gtm-search__tab-btn" data-tab="hotels">
+      <div class="gtm-search__tab-btn<?= $gtm_hotels ? ' active' : ''; ?>" data-tab="hotels">
         <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none"
           stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"
           class="lucide lucide-bed-double-icon lucide-bed-double">
@@ -205,7 +209,7 @@
         </button>
       </div>
 
-      <div class="gtm-search__item active" data-tab="tours">
+      <div class="gtm-search__item<?= $gtm_hotels ? '' : ' active'; ?>" data-tab="tours">
         <div class="gtm-search__wrap">
 
           <select name="" id="" class="gtm-town-select">
@@ -300,7 +304,7 @@
         <button class="btn btn-white gtm-item__button">Найти</button>
       </div>
 
-      <div class="gtm-search__item" data-tab="hotels">
+      <div class="gtm-search__item<?= $gtm_hotels ? ' active' : ''; ?>" data-tab="hotels">
         <div class="gtm-search__wrap --hotels">
 
           <select class="gtm-state-select"></select>

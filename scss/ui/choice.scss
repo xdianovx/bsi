@@ -64,26 +64,6 @@
   }
 }
 
-/* Иконка слева от подписи: группы расстояний на странице отеля. SVG чёрный, на выбранной — белый. */
-.ui-choice--icon {
-  flex-direction: row;
-  align-items: center;
-  justify-content: flex-start;
-  gap: 8px;
-  padding-left: 12px;
-}
-
-.ui-choice__icon {
-  flex-shrink: 0;
-  width: 20px;
-  height: 20px;
-  object-fit: contain;
-}
-
-.ui-choice.is-active .ui-choice__icon {
-  filter: brightness(0) invert(1);
-}
-
 /* Чип прямо на сером фоне страницы, не в белой карточке: белая заливка. */
 .ui-choice--on-gray:not(.is-active) {
   background: $bg-color;

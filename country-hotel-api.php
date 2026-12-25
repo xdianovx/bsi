@@ -50,6 +50,7 @@ get_header();
   get_template_part('template-parts/hotel-page/sections', null, ['view' => $view]);
   get_template_part('template-parts/hotel-page/files', null, ['view' => $view]);
   get_template_part('template-parts/hotel-page/amenities', null, ['view' => $view]);
+  get_template_part('template-parts/hotel-page/distances', null, ['view' => $view]);
   get_template_part('template-parts/hotel-page/tripadvisor', null, ['view' => $view]);
   get_template_part('template-parts/hotel-page/location', null, ['view' => $view]);
   get_template_part('template-parts/hotel-page/request', null, ['view' => $view]);

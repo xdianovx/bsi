@@ -97,3 +97,87 @@
     transform: scale(1.04);
   }
 }
+
+/* Карточка без белой подложки: ряды страницы «Отели» (Figma 2340:2254).
+   Разметка — template-parts/hotels/api-tile-light.php. */
+.api-tile-light {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  color: $text-black;
+}
+
+.api-tile-light__media {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  height: 190px;
+  overflow: hidden;
+  border-radius: $radius-md;
+  background: $gray-light;
+  color: $text-gray;
+}
+
+.api-tile-light__img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  transition: transform 0.3s ease;
+}
+
+.api-tile-light__info {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.api-tile-light__price {
+  font-size: 16px;
+  font-weight: 600;
+  line-height: 120%;
+  color: $text-black;
+}
+
+.api-tile-light__unit {
+  color: $text-gray;
+  font-size: 14px;
+  font-weight: 400;
+}
+
+.api-tile-light__title {
+  display: -webkit-box;
+  margin: 0;
+  overflow: hidden;
+  font-size: 16px;
+  font-weight: 400;
+  line-height: 120%;
+  color: $text-black;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+}
+
+.api-tile-light__meta {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  color: $text-gray;
+  font-size: 14px;
+  line-height: 120%;
+}
+
+.api-tile-light__place {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.api-tile-light__star {
+  flex-shrink: 0;
+  color: $star;
+}
+
+@media (hover: hover) {
+  a.api-tile-light:hover .api-tile-light__img {
+    transform: scale(1.04);
+  }
+}
