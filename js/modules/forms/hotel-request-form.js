@@ -33,6 +33,62 @@ const showErrors = (form, errors) => {
 
 const text = (root, selector) => root?.querySelector(selector)?.textContent.trim() || "";
 
+/** Что выбрано в фильтре номеров. Дат нет — фильтра нет или дата из ссылки прошла. */
+const readFilter = () => {
+  const nights = text(document, ".js-hotel-nights");
+  const flight = text(document, ".js-hotel-flight.is-active");
+  const town = document.querySelector(".js-hotel-town-field:not([hidden])") ? text(document, ".js-hotel-town-label") : "";
+
+  return { dates: nights && text(document, ".js-hotel-dates-value"), nights, guests: text(document, ".js-hotel-guests-label"), flight, town };
+};
+
+/** Фильтр строкой для письма: «15.02.2027 – 22.02.2027, 7 ночей, 2 взрослых, с перелётом, вылет: Москва». */
+const filterText = ({ dates, nights, guests, flight, town }) =>
+  [dates, nights, guests, flight.toLowerCase(), town && `вылет: ${town}`].filter(Boolean).join(", ");
+
+/**
+ * Общая форма: даты и гости из фильтра — плашками над полями и в письмо.
+ * Фильтр меняет hotel-offers.js, здесь только следим за его текстом.
+ */
+const syncChosen = (form) => {
+  const box = form.querySelector(".js-hotel-request-chosen");
+  const filter = document.querySelector(".js-hotel-dates-value")?.closest("form");
+  if (!box || !filter) return;
+
+  const comment = form.querySelector('[data-field="comment"]');
+  const placeholder = comment?.placeholder;
+
+  const render = () => {
+    const chosen = readFilter();
+    const value = chosen.dates ? filterText(chosen) : "";
+    const input = form.querySelector(".js-form-offer-dates");
+    if (input.value === value && !box.hidden === Boolean(value)) return;
+
+    input.value = value;
+    box.hidden = !value;
+    if (comment) comment.placeholder = value ? "Пожелания к номеру" : placeholder;
+    box.replaceChildren(
+      ...(value ? [chosen.dates, chosen.nights, chosen.guests, chosen.town && `Вылет: ${chosen.town}`] : [])
+        .filter(Boolean)
+        .map((label) => {
+          const chip = document.createElement("span");
+          chip.className = "ui-chip ui-chip--gray";
+          chip.textContent = label;
+          return chip;
+        })
+    );
+  };
+
+  new MutationObserver(render).observe(filter, {
+    childList: true,
+    characterData: true,
+    subtree: true,
+    attributes: true,
+    attributeFilter: ["class", "hidden"],
+  });
+  render();
+};
+
 /** Номер, питание, даты и цена по кнопке номера. Питание и цена — выбранного тарифа. */
 const readRoom = (button) => {
   const room = button.closest(".hp-room");
@@ -45,14 +101,7 @@ const readRoom = (button) => {
   return {
     room: text(room, ".hp-room__title"),
     meal: meal === "Размещение в номере" ? "" : meal,
-    // Из фильтра: «15 – 22 февраля, 7 ночей, 2 взрослых, с перелётом».
-    dates: [
-      text(document, ".js-hotel-dates-value"),
-      text(document, ".js-hotel-nights"),
-      text(document, ".js-hotel-guests-label"),
-      text(document, ".js-hotel-flight.is-active").toLowerCase(),
-      document.querySelector(".js-hotel-town-field:not([hidden])") ? `вылет: ${text(document, ".js-hotel-town-label")}` : "",
-    ].filter(Boolean).join(", "),
+    dates: filterText(readFilter()),
     price: price ? [price, text(room, ".js-room-when")].filter(Boolean).join(". ") : "",
   };
 };
@@ -113,6 +162,11 @@ const initForm = (form) => {
   const pageUrl = form.querySelector(".js-form-page-url");
   if (pageUrl) pageUrl.value = window.location.href;
 
+  syncChosen(form);
+
+  /* Есть только у общей формы: после отправки встаёт на место полей. */
+  const done = form.parentElement.querySelector(".js-hotel-request-done");
+
   const phone = form.querySelector(".js-phone-mask");
   if (phone) IMask(phone, { mask: "+{7} (000) 000-00-00" });
 
@@ -128,6 +182,11 @@ const initForm = (form) => {
       const result = await submitFormWithRecaptcha(new FormData(form));
 
       if (result.success) {
+        if (done) {
+          done.querySelector(".js-hotel-request-done-phone").textContent = phone?.value || "";
+          done.hidden = false;
+          form.hidden = true;
+        }
         setStatus("success", result.data?.message || "Заявка отправлена, мы свяжемся с вами");
         form.reset();
         if (pageUrl) pageUrl.value = window.location.href;

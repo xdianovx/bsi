@@ -4550,25 +4550,21 @@ get_template_part('template-parts/hotels/room-card');
 </section>
         </div>
 
-        <h3>Расстояния (hp-tile, hp-distances)</h3>
-        <p class="uikit-section__hint">Те же плитки, что у удобств: группа — тип места, внутри строки «место — расстояние». Плиток 5, 6 или 9 — модификатор <code>.hp-tile--third</code>.</p>
+        <h3>Расположение с расстояниями (hp-location, hp-distances, ui-choice--icon)</h3>
+        <p class="uikit-section__hint">Группы мест — кнопки <code>.ui-choice--icon</code>, слева места выбранной группы, справа карта. Если в каждой группе одно место, кнопок нет, места идут одним списком.</p>
         <div class="hotel-page">
-<section class="hp-section">
+<section class="hp-section hp-location">
   <div class="container hp-container hp-tiles">
-    <h2 class="hp-section__title hp-tiles__title">Расстояния</h2>
-    <div class="hp-tiles__list">
-      <div class="hp-tile">
-        <h3 class="hp-tile__title"><svg class="hp-tile__icon" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="10" r="3"/><path d="M20 10c0 5-8 12-8 12s-8-7-8-12a8 8 0 0 1 16 0Z"/></svg>Пляж</h3>
+    <h2 class="hp-section__title hp-tiles__title">Расположение</h2>
+    <div class="ui-choices hp-distances__tabs">
+      <button type="button" class="ui-choice ui-choice--icon ui-choice--on-gray is-active"><svg class="ui-choice__icon" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="10" r="3"/><path d="M20 10c0 5-8 12-8 12s-8-7-8-12a8 8 0 0 1 16 0Z"/></svg><span class="ui-choice__label">Пляж</span></button>
+      <button type="button" class="ui-choice ui-choice--icon ui-choice--on-gray"><svg class="ui-choice__icon" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="10" r="3"/><path d="M20 10c0 5-8 12-8 12s-8-7-8-12a8 8 0 0 1 16 0Z"/></svg><span class="ui-choice__label">Рестораны</span></button>
+    </div>
+    <div class="hp-location__grid">
+      <div class="hp-location__info">
         <ul class="hp-distances__list"><li class="hp-distances__item"><span class="hp-distances__name">Пляж Най Янг</span><span class="hp-distances__value">350 м</span></li><li class="hp-distances__item"><span class="hp-distances__name">Пляж Сай Каео</span><span class="hp-distances__value">3,2 км</span></li></ul>
       </div>
-      <div class="hp-tile">
-        <h3 class="hp-tile__title"><svg class="hp-tile__icon" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="10" r="3"/><path d="M20 10c0 5-8 12-8 12s-8-7-8-12a8 8 0 0 1 16 0Z"/></svg>Рестораны</h3>
-        <ul class="hp-distances__list"><li class="hp-distances__item"><span class="hp-distances__name">Underground Cafe</span><span class="hp-distances__value">50 м</span></li></ul>
-      </div>
-      <div class="hp-tile">
-        <h3 class="hp-tile__title"><svg class="hp-tile__icon" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="10" r="3"/><path d="M20 10c0 5-8 12-8 12s-8-7-8-12a8 8 0 0 1 16 0Z"/></svg>До аэропорта</h3>
-        <span class="hp-distances__single">11 км</span>
-      </div>
+      <div class="hp-location__canvas"></div>
     </div>
   </div>
 </section>
@@ -4662,32 +4658,41 @@ get_template_part('template-parts/hotels/room-card');
         <h3>Заявка на отель (hp-request)</h3>
         <p class="uikit-section__hint">
           <code>template-parts/hotel-page/request.php</code>, JS <code>js/modules/forms/hotel-request-form.js</code>, action
-          <code>hotel_request</code>. Выбранный номер/тариф JS пишет в <code>.hp-request__selected</code>. Ошибки —
+          <code>hotel_request</code>. Даты и гостей из фильтра номеров JS пишет плашками в <code>.hp-request__chosen</code>.
+          После отправки вместо формы — <code>.hp-request__done</code>. Ошибки —
           <code>.form-error.js-field-error</code>.
         </p>
         <section class="hp-section hp-request">
+          <div class="hp-card hp-section__card">
           <div class="hp-request__box">
-            <div class="hp-request__intro">
-              <h2 class="h2 hp-section__title">Оставить заявку</h2>
-              <p class="hp-request__text">Подберём номер в отеле «Rixos Premium Belek» на ваши даты и пришлём точную цену.</p>
-              <p class="hp-request__selected">Overwater Villa · Завтрак и ужин · 12–19 сентября</p>
+            <h2 class="hp-section__title hp-request__title">Оставить заявку</h2>
+            <div class="hp-request__contacts">
+              <div class="hp-request__phone">
+                <a class="hp-request__phone-link" href="#">8 (495) 785-55-35</a>
+                <span class="hp-request__phone-label">Пн–Пт 10:00–19:00</span>
+              </div>
             </div>
             <form class="hp-request__form" novalidate>
+              <div class="hp-request__chosen">
+                <span class="ui-chip ui-chip--gray">15.02.2027 – 22.02.2027</span>
+                <span class="ui-chip ui-chip--gray">7 ночей</span>
+                <span class="ui-chip ui-chip--gray">2 взрослых</span>
+              </div>
               <div class="form-row form-row-2">
-                <div class="input-item">
+                <div class="input-item input-item--stacked">
                   <label>Имя <span class="hp-request__req">*</span></label>
                   <input type="text" placeholder="Ваше имя" />
                   <span class="form-error js-field-error"></span>
                 </div>
-                <div class="input-item err">
+                <div class="input-item input-item--stacked err">
                   <label>Телефон <span class="hp-request__req">*</span></label>
                   <input type="tel" class="error" placeholder="+7 (___) ___-__-__" />
                   <span class="form-error js-field-error">Укажите телефон</span>
                 </div>
               </div>
-              <div class="input-item">
+              <div class="input-item input-item--stacked">
                 <label>Комментарий</label>
-                <textarea rows="3" placeholder="Даты, состав гостей, пожелания"></textarea>
+                <textarea rows="3" placeholder="Пожелания к номеру"></textarea>
               </div>
               <div class="input-item form-privacy-consent">
                 <label class="modal-program-booking__service-item modal-program-booking__service-item--policy">
@@ -4701,6 +4706,7 @@ get_template_part('template-parts/hotels/room-card');
               </div>
               <button class="btn btn-accent hp-request__submit" type="button">Отправить заявку</button>
             </form>
+          </div>
           </div>
         </section>
       </section>

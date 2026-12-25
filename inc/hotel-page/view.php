@@ -464,7 +464,7 @@ function bsi_hotel_view_api_highlights(array $hotel): array
 }
 
 /**
- * Расстояния по группам для секции «Расстояния»: тип объекта хаба
+ * Расстояния по группам для секции «Расположение»: тип объекта хаба
  * («Достопримечательность», «Пляж») — заголовок, места — от ближнего к дальнему.
  * Порядок групп — как пришёл. Факт без группы («До пляжа», «До центра») —
  * отдельная группа из одного места.
@@ -493,6 +493,23 @@ function bsi_hotel_view_distance_groups(array $facts): array
   unset($group);
 
   return array_values($groups);
+}
+
+/**
+ * Группы расстояний для кнопок над картой. Если в каждой группе одно место,
+ * кнопки не нужны: все места идут одним списком в порядке хаба.
+ *
+ * @return array<int, array{title: string, icon: string, items: array}>
+ */
+function bsi_hotel_view_distance_tabs(array $facts): array
+{
+  $groups = bsi_hotel_view_distance_groups($facts);
+
+  if (!$groups || max(array_map(static fn(array $group): int => count($group['items']), $groups)) > 1) {
+    return $groups;
+  }
+
+  return [['title' => '', 'icon' => '', 'items' => array_merge(...array_column($groups, 'items'))]];
 }
 
 /**
@@ -1120,11 +1137,7 @@ function bsi_hotel_view_nav(array $view): array
     $nav[] = ['id' => 'hotel-amenities', 'label' => 'Удобства'];
   }
 
-  if (bsi_hotel_view_facts_of($view['facts'], 'distance')) {
-    $nav[] = ['id' => 'hotel-distances', 'label' => 'Расстояния'];
-  }
-
-  if ($view['map'] || trim((string) $view['location_note']) !== '') {
+  if ($view['map'] || trim((string) $view['location_note']) !== '' || bsi_hotel_view_facts_of($view['facts'], 'distance')) {
     $nav[] = ['id' => 'hotel-location', 'label' => 'Расположение'];
   }
 

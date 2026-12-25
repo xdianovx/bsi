@@ -1254,7 +1254,7 @@ export const initHotelNav = () => {
 };
 
 /**
- * Группы удобств и расстояний: видно первые пять пунктов, остальные кнопка
+ * Группы удобств: видно первые восемь пунктов, остальные кнопка
  * группы раскрывает и сворачивает. Высота списка меняется плавно.
  */
 export const initHotelGroups = () => {
@@ -1268,7 +1268,7 @@ export const initHotelGroups = () => {
     const extra = [...list.querySelectorAll(".is-hidden")];
     let open = false;
 
-    // Высота списка, если пункты сверх пяти показаны (true) или скрыты (false).
+    // Высота списка, если лишние пункты показаны (true) или скрыты (false).
     const heightWith = (shown) => {
       extra.forEach((item) => item.classList.toggle("is-hidden", !shown));
       const height = list.offsetHeight;
@@ -1296,6 +1296,21 @@ export const initHotelGroups = () => {
         if (!open) extra.forEach((item) => item.classList.add("is-hidden"));
         list.style.cssText = "";
       }, DURATION);
+    });
+  });
+};
+
+/** Расстояния над картой: кнопка группы показывает её места. */
+export const initHotelDistances = () => {
+  document.querySelectorAll(".js-hotel-distances").forEach((root) => {
+    const tabs = [...root.querySelectorAll(".js-hotel-distances-tab")];
+    const lists = [...root.querySelectorAll(".js-hotel-distances-list")];
+
+    tabs.forEach((tab, index) => {
+      tab.addEventListener("click", () => {
+        tabs.forEach((item) => item.classList.toggle("is-active", item === tab));
+        lists.forEach((list, i) => { list.hidden = i !== index; });
+      });
     });
   });
 };
