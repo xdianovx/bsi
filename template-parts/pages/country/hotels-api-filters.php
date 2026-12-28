@@ -153,7 +153,7 @@ $render_checkbox = static function (string $name, string $value, string $label, 
     </div>
 
     <div class="hotels-filters__group">
-      <p class="hotels-filters__group-title">Звёзды</p>
+      <p class="hotels-filters__group-title">Звёздность</p>
       <div class="hotels-filters__group-body">
         <?php /* «Все» — сброс звёзд, а не значение: имени у поля нет, в запрос оно не идёт. */ ?>
         <label class="ui-checkbox">
