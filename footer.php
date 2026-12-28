@@ -194,7 +194,10 @@
 <!-- /Yandex.Metrika counter -->
 
 <?php wp_footer(); ?>
-<script src="https://api-maps.yandex.ru/v3/?apikey=e2acacad-47ea-4ef2-8273-61a3a5f50c5b&lang=ru_RU"></script>
+<?php /* Карты — OpenStreetMap: MapLibre и прослойка под API ymaps3, на котором написаны модули карт. */ ?>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/maplibre-gl@5.24.2/dist/maplibre-gl.css">
+<script src="https://cdn.jsdelivr.net/npm/maplibre-gl@5.24.2/dist/maplibre-gl.js"></script>
+<script src="<?= esc_url(get_template_directory_uri() . '/js/modules/services/osm-adapter.js?v=' . filemtime(get_template_directory() . '/js/modules/services/osm-adapter.js')); ?>"></script>
 
 </body>
 

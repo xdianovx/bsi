@@ -405,7 +405,6 @@
   background: $red;
   border: 2px solid $text-white;
   border-radius: $radius-full;
-  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.25);
 }
 
 .sights-map-marker-pin-empty {
@@ -427,7 +426,6 @@
   padding: 6px;
   background: $bg-color;
   border-radius: $radius-sm;
-  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.18);
   transform: translateX(-50%);
   visibility: hidden;
   opacity: 0;

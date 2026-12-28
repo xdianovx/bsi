@@ -1,5 +1,4 @@
-// Изоляция карт: Яндекс.Карты навешивают на свои элементы (копирайт,
-// кнопка «Открыть Яндекс Карты», балуны) высокие inline z-index и без
+// Изоляция карт: у меток, копирайта и кнопок карты высокие z-index, и без
 // собственного стекинг-контекста они всплывают над дропдаунами и модалками.
 // isolation: isolate зажимает их внутри контейнера.
 .map-wrap,
@@ -31,7 +30,6 @@
   background: $red;
   border-radius: $radius-full $radius-full $radius-full 0;
   transform: rotate(-45deg) translateY(-50%);
-  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.2);
   cursor: pointer;
 
   .hotel-map-marker__icon {
@@ -48,7 +46,6 @@
   width: 36px;
   height: 44px;
   transform: translate(-50%, -100%);
-  filter: drop-shadow(0 1px 3px rgba(0, 0, 0, 0.3));
 
   svg {
     display: block;
@@ -63,4 +60,9 @@
 
 .map-section__title {
   margin-bottom: 16px;
+}
+
+// Кнопки зума MapLibre: без теней. Два класса — стиль библиотеки грузится после нашего.
+.maplibregl-ctrl.maplibregl-ctrl-group:not(:empty) {
+  box-shadow: none;
 }
