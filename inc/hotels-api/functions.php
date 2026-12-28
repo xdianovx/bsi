@@ -11,8 +11,8 @@ require_once __DIR__ . '/landing.php';
 /**
  * Срочное обновление: кнопка «Обновить отели» в верхней панели сайта.
  *
- * Цены, описания и фото отелей не кешируются. Ждать приходится подборки
- * (4 минуты), страны и города (1), удобства (10), обложки направлений (30)
+ * Описания и фото отелей не кешируются. Ждать приходится список и карту
+ * каталога (1 минута), подборки (4), страны и города (1), удобства (10), обложки направлений (30)
  * и карту сайта (час) — кнопка удаляет эти транзиенты (bsi_hotels_*)
  * и возвращает на ту же страницу.
  */
@@ -312,16 +312,24 @@ function bsi_hotels_api_catalog_query(
     return $cache[$key] = $result;
   }
 
+  $list_params = array_filter(array_merge(
+    [
+      'country' => $api_country,
+      'city' => $resort,
+      'page' => $paged,
+      'limit' => $per_page,
+    ],
+    bsi_hotels_api_filters_to_params($filters)
+  ));
+
+  $client->preload([
+    ['/v1/hotels', $list_params],
+    ['/v1/hotels/map', bsi_hotels_api_map_params($api_country, $resort, $filters)],
+    ['/v1/cities', ['country' => $api_country]],
+  ]);
+
   try {
-    $result['list'] = $client->hotels(array_filter(array_merge(
-      [
-        'country' => $api_country,
-        'city' => $resort,
-        'page' => $paged,
-        'limit' => $per_page,
-      ],
-      bsi_hotels_api_filters_to_params($filters)
-    )));
+    $result['list'] = $client->hotels($list_params);
 
     $result['list']['items'] = bsi_hotels_api_filter_items($result['list']['items']);
   } catch (HotelsApiException $e) {
@@ -366,6 +374,15 @@ add_action('template_redirect', static function (): void {
   wp_safe_redirect($target, 301);
   exit;
 }, 1);
+
+/** Параметры карты: та же выборка, что и у списка, только без сортировки. */
+function bsi_hotels_api_map_params(string $api_country, string $resort, array $filters): array
+{
+  return array_filter(array_merge(
+    ['country' => $api_country, 'city' => $resort],
+    array_diff_key(bsi_hotels_api_filters_to_params($filters), ['sort' => 1, 'order' => 1])
+  ));
+}
 
 /**
  * Точки для карты каталога: все отели направления с координатами.
@@ -420,14 +437,9 @@ function bsi_hotels_api_map_points(WP_Post $country, string $resort, array $fall
 
   if ($api_country !== '' && $client) {
     try {
-      $map = $client->hotelsMap(array_filter(array_merge(
-        ['country' => $api_country, 'city' => $resort],
-        // Карта показывает ту же выборку, что и список: сортировка ей не нужна.
-        array_diff_key(
-          bsi_hotels_api_filters_to_params($filters ?? bsi_hotels_api_catalog_filters()),
-          ['sort' => 1, 'order' => 1]
-        )
-      )));
+      $map = $client->hotelsMap(
+        bsi_hotels_api_map_params($api_country, $resort, $filters ?? bsi_hotels_api_catalog_filters())
+      );
 
       foreach ($map['items'] as $hotel) {
         $point = $to_point($hotel);

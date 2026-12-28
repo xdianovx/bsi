@@ -1,12 +1,14 @@
 <?php
 /**
- * Колонка фильтров каталога: курорты, звёзды, удобства, вид объекта, пляж.
+ * Колонка фильтров каталога (макет — Figma 2312:15415): курорт,
+ * тип жилья, расстояние от центра, удобства, особенности, звёзды, пляж.
+ * Поиск по названию стоит над карточками (hotels-api-list.php) и входит в эту же форму.
  *
  * Форма настоящая: без JS она отправляется обычным GET и отбор делает сервер.
  * С JS отправка перехватывается и меняются только список с картой.
  *
- * Удобства — по категориям хаба, каждая раскрывается. Категория с выбранным
- * удобством открыта сразу.
+ * Числа отелей у вариантов не пишем. Удобства — только
+ * избранные в хабе, см. bsi_hotels_api_filter_amenities().
  *
  * @var array  $args['filters']     разобранные фильтры текущего запроса
  * @var string $args['action']      адрес каталога с учётом курорта
@@ -28,35 +30,34 @@ $beach_options = bsi_hotels_api_beach_options();
 $flag_options = bsi_hotels_api_flag_options();
 $active = bsi_hotels_api_filters_active($filters);
 
-$amenity_groups = bsi_hotels_api_amenity_groups();
+$amenities = bsi_hotels_api_filter_amenities();
+$center_km = $filters['max_center_km'] ?: BSI_HOTELS_CENTER_KM_MAX;
 
 usort($resorts, static fn($a, $b) => (int) ($b['hotels'] ?? 0) <=> (int) ($a['hotels'] ?? 0));
 $resorts_head = array_slice($resorts, 0, 6);
 $resorts_tail = array_slice($resorts, 6);
 
-$render_resort = static function (array $city) use ($resort, $catalog_url) {
+// Смена курорта сохраняет остальной отбор.
+$resort_link = static fn(string $url): string => esc_url(add_query_arg(bsi_hotels_api_filters_to_query($filters), $url));
+
+$render_resort = static function (array $city) use ($resort, $catalog_url, $resort_link) {
   $slug = (string) ($city['slug'] ?? '');
   if ($slug === '') {
     return;
   }
   printf(
-    '<a class="hotels-filters__resort%s" href="%s">%s <i>%d</i></a>',
+    '<a class="hotels-filters__resort%s" href="%s"><span class="hotels-filters__resort-mark"></span>%s</a>',
     $resort === $slug ? ' is-active' : '',
-    esc_url(bsi_hotels_api_resort_url($catalog_url, $slug)),
-    esc_html((string) ($city['name'] ?? $slug)),
-    (int) ($city['hotels'] ?? 0)
+    $resort_link(bsi_hotels_api_resort_url($catalog_url, $slug)),
+    esc_html((string) ($city['name'] ?? $slug))
   );
 };
 
-$render_amenity = static function (array $amenity) use ($filters) { ?>
+$render_checkbox = static function (string $name, string $value, string $label, bool $checked, string $type = 'checkbox') { ?>
   <label class="ui-checkbox">
-    <input type="checkbox" class="ui-checkbox__input" name="amenities[]" value="<?= esc_attr($amenity['slug']); ?>"
-      <?php checked(in_array($amenity['slug'], $filters['amenities'], true)); ?>>
+    <input type="<?= esc_attr($type); ?>" class="ui-checkbox__input" name="<?= esc_attr($name); ?>" value="<?= esc_attr($value); ?>" <?php checked($checked); ?>>
     <span class="ui-checkbox__mark"></span>
-    <span class="ui-checkbox__text">
-      <?= esc_html($amenity['name']); ?>
-      <i class="hotels-filters__count"><?= (int) $amenity['hotels']; ?></i>
-    </span>
+    <span class="ui-checkbox__text"><?= esc_html($label); ?></span>
   </label>
 <?php };
 ?>
@@ -66,19 +67,10 @@ $render_amenity = static function (array $amenity) use ($filters) { ?>
     <div class="hotels-filters__head">
       <b class="hotels-filters__head-title">Фильтры</b>
 
-      <?php if ($active): ?>
-        <a class="hotels-filters__reset" href="<?= esc_url($action); ?>">Сбросить</a>
-      <?php endif; ?>
-
       <button class="hotels-filters__close js-hotels-filters-close" type="button" aria-label="Закрыть фильтры">
         <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M18 6 6 18M6 6l12 12"/></svg>
       </button>
     </div>
-
-    <label class="hotels-filters__search">
-      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>
-      <input type="search" name="q" value="<?= esc_attr($filters['q']); ?>" placeholder="Название отеля">
-    </label>
 
     <?php if (count($resorts) > 1): ?>
       <div class="hotels-filters__group js-hotels-resorts">
@@ -96,15 +88,15 @@ $render_amenity = static function (array $amenity) use ($filters) { ?>
         <?php endif; ?>
 
         <div class="hotels-filters__group-body">
-          <a class="hotels-filters__resort<?= $resort === '' ? ' is-active' : ''; ?>"
-             href="<?= esc_url($catalog_url); ?>">Все курорты</a>
+          <a class="hotels-filters__resort js-hotels-resort-all<?= $resort === '' ? ' is-active' : ''; ?>"
+             href="<?= $resort_link($catalog_url); ?>"><span class="hotels-filters__resort-mark"></span>Любой</a>
 
           <?php array_map($render_resort, $resorts_head); ?>
 
           <?php if ($resorts_tail): ?>
             <details class="hotels-filters__more" data-key="resorts">
               <summary>
-                <span class="hotels-filters__more-open">Ещё курорты (<?= count($resorts_tail); ?>)</span>
+                <span class="hotels-filters__more-open">Ещё курорты</span>
                 <span class="hotels-filters__more-close">Свернуть</span>
               </summary>
               <div class="hotels-filters__group-body">
@@ -118,97 +110,75 @@ $render_amenity = static function (array $amenity) use ($filters) { ?>
       </div>
     <?php endif; ?>
 
+    <?php if ($types): ?>
+      <div class="hotels-filters__group">
+        <p class="hotels-filters__group-title">Тип жилья</p>
+        <div class="hotels-filters__group-body">
+          <?php /* Виды объектов набором: «вилла или апарт-отель» — обычный запрос,
+                   а хаб принимает несколько значений списком. */ ?>
+          <?php foreach ($types as $type) {
+            $render_checkbox('type[]', $type['slug'], $type['name'], in_array($type['slug'], $filters['type'], true));
+          } ?>
+        </div>
+      </div>
+    <?php endif; ?>
+
+    <div class="hotels-filters__group">
+      <p class="hotels-filters__group-title">Расстояние от центра</p>
+      <label class="ui-range js-ui-range" data-prefix="до " data-suffix=" км" data-max-label="Любое"
+             style="--ui-range-fill: <?= round(($center_km - 1) / (BSI_HOTELS_CENTER_KM_MAX - 1) * 100, 2); ?>%">
+        <span class="ui-range__value"><?= $filters['max_center_km'] ? 'до ' . $center_km . ' км' : 'Любое'; ?></span>
+        <input type="range" class="ui-range__input" name="max_center_km" min="1" max="<?= BSI_HOTELS_CENTER_KM_MAX; ?>" step="1" value="<?= $center_km; ?>">
+      </label>
+    </div>
+
+    <?php if ($amenities): ?>
+      <div class="hotels-filters__group">
+        <p class="hotels-filters__group-title">Услуги и удобства</p>
+        <div class="hotels-filters__group-body">
+          <?php foreach ($amenities as $slug => $name) {
+            $render_checkbox('amenities[]', $slug, $name, in_array($slug, $filters['amenities'], true));
+          } ?>
+        </div>
+      </div>
+    <?php endif; ?>
+
+    <div class="hotels-filters__group">
+      <p class="hotels-filters__group-title">Особенности размещения</p>
+      <div class="hotels-filters__group-body">
+        <?php foreach ($flag_options as $flag => $label) {
+          $render_checkbox($flag, '1', $label, in_array($flag, $filters['flags'], true));
+        } ?>
+      </div>
+    </div>
+
     <div class="hotels-filters__group">
       <p class="hotels-filters__group-title">Звёзды</p>
-      <?php /* Набором, а не столбцом галочек: пять строк на пять цифр — перерасход
-               высоты в узкой панели, и выбор «4 и 5» читается одним взглядом. */ ?>
-      <div class="hotels-filters__stars">
-        <?php for ($star = 1; $star <= 5; $star++): ?>
-          <label class="hotels-filters__chip">
-            <input type="checkbox" name="stars[]" value="<?= $star; ?>"
-              <?php checked(in_array($star, $filters['stars'], true)); ?>>
-            <span>
-              <?= $star; ?>
-              <svg width="12" height="12" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M11.525 2.295a.53.53 0 0 1 .95 0l2.31 4.679a2.123 2.123 0 0 0 1.595 1.16l5.166.756a.53.53 0 0 1 .294.904l-3.736 3.638a2.123 2.123 0 0 0-.611 1.878l.882 5.14a.53.53 0 0 1-.771.56l-4.618-2.428a2.122 2.122 0 0 0-1.973 0L6.396 21.01a.53.53 0 0 1-.77-.56l.881-5.139a2.122 2.122 0 0 0-.611-1.879L2.16 9.795a.53.53 0 0 1 .294-.906l5.165-.755a2.122 2.122 0 0 0 1.597-1.16z"/></svg>
+      <div class="hotels-filters__group-body">
+        <?php /* «Все» — сброс звёзд, а не значение: имени у поля нет, в запрос оно не идёт. */ ?>
+        <label class="ui-checkbox">
+          <input type="checkbox" class="ui-checkbox__input js-hotels-stars-all" <?php checked(!$filters['stars']); ?>>
+          <span class="ui-checkbox__mark"></span>
+          <span class="ui-checkbox__text">Все</span>
+        </label>
+        <?php for ($star = 5; $star >= 1; $star--): ?>
+          <label class="ui-checkbox">
+            <input type="checkbox" class="ui-checkbox__input" name="stars[]" value="<?= $star; ?>" <?php checked(in_array($star, $filters['stars'], true)); ?>>
+            <span class="ui-checkbox__mark"></span>
+            <span class="hotels-filters__stars" title="<?= $star . ' ' . bsi_plural_ru($star, 'звезда', 'звезды', 'звёзд'); ?>">
+              <?= str_repeat(bsi_lucide_icon('star', ['width' => '18', 'height' => '18', 'fill' => 'currentColor', 'stroke' => 'currentColor']), $star); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- иконка из темы ?>
             </span>
           </label>
         <?php endfor; ?>
       </div>
     </div>
 
-    <?php if ($amenity_groups): ?>
-      <div class="hotels-filters__group">
-        <p class="hotels-filters__group-title">Удобства</p>
-        <div class="hotels-filters__group-body">
-          <?php foreach ($amenity_groups as $group): ?>
-            <details class="hotels-filters__more hotels-filters__more--category" data-key="<?= esc_attr('amenities-' . $group['slug']); ?>" <?= array_intersect(array_column($group['items'], 'slug'), $filters['amenities']) ? 'open' : ''; ?>>
-              <summary>
-                <?php if ($group['icon'] !== ''): ?>
-                  <img class="hotels-filters__icon" src="<?= esc_url($group['icon']); ?>" alt="" loading="lazy">
-                <?php endif; ?>
-                <?= esc_html($group['name']); ?>
-              </summary>
-              <div class="hotels-filters__group-body">
-                <?php array_map($render_amenity, $group['items']); ?>
-              </div>
-            </details>
-          <?php endforeach; ?>
-        </div>
-      </div>
-    <?php endif; ?>
-
-    <?php if ($types): ?>
-      <div class="hotels-filters__group">
-        <p class="hotels-filters__group-title">Вид объекта</p>
-        <div class="hotels-filters__group-body">
-          <?php /* Виды объектов набором: «вилла или апарт-отель» — обычный запрос,
-                   а хаб принимает несколько значений списком. */ ?>
-          <?php foreach ($types as $type): ?>
-            <label class="ui-checkbox">
-              <input type="checkbox" class="ui-checkbox__input" name="type[]" value="<?= esc_attr($type['slug']); ?>"
-                <?php checked(in_array($type['slug'], $filters['type'], true)); ?>>
-              <span class="ui-checkbox__mark"></span>
-              <span class="ui-checkbox__text">
-                <?= esc_html($type['name']); ?>
-                <?php if ($type['hotels']): ?><i class="hotels-filters__count"><?= (int) $type['hotels']; ?></i><?php endif; ?>
-              </span>
-            </label>
-          <?php endforeach; ?>
-        </div>
-      </div>
-    <?php endif; ?>
-
     <div class="hotels-filters__group">
       <p class="hotels-filters__group-title">Пляж</p>
       <div class="hotels-filters__group-body">
-        <label class="ui-checkbox">
-          <input type="radio" class="ui-checkbox__input" name="beach_line" value="" <?php checked($filters['beach_line'], 0); ?>>
-          <span class="ui-checkbox__mark"></span>
-          <span class="ui-checkbox__text">Неважно</span>
-        </label>
-
-        <?php foreach ($beach_options as $line => $label): ?>
-          <label class="ui-checkbox">
-            <input type="radio" class="ui-checkbox__input" name="beach_line" value="<?= (int) $line; ?>"
-              <?php checked($filters['beach_line'], $line); ?>>
-            <span class="ui-checkbox__mark"></span>
-            <span class="ui-checkbox__text"><?= esc_html($label); ?></span>
-          </label>
-        <?php endforeach; ?>
-      </div>
-    </div>
-
-    <div class="hotels-filters__group hotels-filters__group--last">
-      <p class="hotels-filters__group-title">Показывать</p>
-      <div class="hotels-filters__group-body">
-        <?php foreach ($flag_options as $flag => $label): ?>
-          <label class="ui-checkbox">
-            <input type="checkbox" class="ui-checkbox__input" name="<?= esc_attr($flag); ?>" value="1"
-              <?php checked(in_array($flag, $filters['flags'], true)); ?>>
-            <span class="ui-checkbox__mark"></span>
-            <span class="ui-checkbox__text"><?= esc_html($label); ?></span>
-          </label>
-        <?php endforeach; ?>
+        <?php foreach ([0 => 'Неважно'] + $beach_options as $line => $label) {
+          $render_checkbox('beach_line', $line ? (string) $line : '', $label, $filters['beach_line'] === $line, 'radio');
+        } ?>
       </div>
     </div>
 
@@ -216,5 +186,15 @@ $render_amenity = static function (array $amenity) use ($filters) { ?>
     <noscript>
       <button class="btn btn-accent sm" type="submit">Показать<?= $total ? ' (' . $total . ')' : ''; ?></button>
     </noscript>
+
+    <?php /* Только на телефоне: там панель закрывает выдачу. */ ?>
+    <div class="hotels-filters__bar">
+      <?php if ($active): ?>
+        <a class="btn btn-gray hotels-filters__reset" href="<?= esc_url($action); ?>">Сбросить</a>
+      <?php endif; ?>
+      <button class="btn btn-accent hotels-filters__show js-hotels-filters-close" type="button">
+        <?= $total ? 'Показать ' . $total . ' ' . esc_html(bsi_plural_ru($total, 'отель', 'отеля', 'отелей')) : 'Отелей не нашлось'; ?>
+      </button>
+    </div>
   </form>
 </aside>

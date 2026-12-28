@@ -14,8 +14,10 @@ const keepPanelState = (root) => {
     open: [...root.querySelectorAll(".hotels-filters__more[data-key]")]
       .filter((details) => details.open)
       .map((details) => details.dataset.key),
+    // На телефоне панель открыта на весь экран и после отбора должна остаться.
+    shown: Boolean(panel?.classList.contains("is-open")),
     scroll: panel ? panel.scrollTop : 0,
-    focus: document.activeElement?.closest(".js-hotels-filters") ? document.activeElement.name : "",
+    focus: document.activeElement?.form?.matches(".js-hotels-filters") ? document.activeElement.name : "",
   };
 
   return () => {
@@ -25,10 +27,16 @@ const keepPanelState = (root) => {
     });
 
     const next = root.querySelector(".js-hotels-filters-panel");
-    if (next) next.scrollTop = state.scroll;
+    if (next) {
+      next.classList.toggle("is-open", state.shown);
+      next.scrollTop = state.scroll;
+    }
 
     if (state.focus) {
-      root.querySelector(`.js-hotels-filters [name="${state.focus}"]`)?.focus();
+      const field = root.querySelector(`[name="${state.focus}"]`);
+      field?.focus();
+      // Каретка — в конец: поиск перерисовался, пока в нём печатали.
+      if (field?.type === "search") field.setSelectionRange(field.value.length, field.value.length);
     }
   };
 };
@@ -237,6 +245,12 @@ export const initHotelsApiCatalog = () => {
         window.history.pushState({ hotelsCatalog: true }, "", href);
       }
 
+      const heading = document.querySelector(".country-hotels__title");
+      if (heading && json.data.heading) {
+        heading.textContent = json.data.heading;
+        document.title = json.data.title;
+      }
+
       if (scroll) {
         const top = root.getBoundingClientRect().top + window.scrollY - 100;
         window.scrollTo({ top, behavior: "smooth" });
@@ -318,7 +332,9 @@ export const initHotelsApiCatalog = () => {
       return;
     }
 
-    const link = event.target.closest(".country-hotels__pagination a, .country-resorts-filter a, .country-resorts-filter__item");
+    const link = event.target.closest(
+      ".hotels-filters__resort, .hotels-filters__reset, .hotels-catalog__reset, .hotels-catalog__empty a",
+    );
 
     if (!link || !link.href || event.metaKey || event.ctrlKey || event.shiftKey || event.button !== 0) {
       return;
@@ -327,7 +343,8 @@ export const initHotelsApiCatalog = () => {
     if (!parseUrl(link.href, baseUrl)) return;
 
     event.preventDefault();
-    load(link.href, true, true).then((ok) => {
+    // Панель и список остаются на месте, меняется только выдача.
+    load(link.href, true).then((ok) => {
       if (!ok) window.location.href = link.href;
     });
   });

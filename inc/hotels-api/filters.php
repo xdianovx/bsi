@@ -26,13 +26,27 @@ function bsi_hotels_api_sort_options(): array
 function bsi_hotels_api_flag_options(): array
 {
   return [
-    'has_photo' => 'С фотографиями',
-    'has_prices' => 'С ценами',
     /* Оператор подтверждает бронь сразу, без запроса в отель. Таких ночей мало,
        поэтому отбор заметно сужает выдачу — и цена тогда считается по ним. */
     'instant' => 'Мгновенное подтверждение',
     'adults_only' => 'Только для взрослых',
   ];
+}
+
+/** Край ползунка «Расстояние от центра», км. На краю отбора по расстоянию нет. */
+const BSI_HOTELS_CENTER_KM_MAX = 30;
+
+/**
+ * Удобства в фильтре — только избранные в хабе (`is_popular`). Состав меняют
+ * менеджеры в админке хаба, на сайте он обновляется за 10 минут.
+ *
+ * @return array<string, string> слаг => название
+ */
+function bsi_hotels_api_filter_amenities(): array
+{
+  $items = array_merge([], ...array_column(bsi_hotels_api_amenity_groups(), 'items'));
+
+  return array_column(array_filter($items, static fn(array $item): bool => $item['popular']), 'name', 'slug');
 }
 
 /** Варианты линии пляжа. */
@@ -51,7 +65,7 @@ function bsi_hotels_api_beach_options(): array
  *
  * @param array|null $source обычно $_GET; в AJAX — разобранная строка запроса
  * @return array{stars: int[], amenities: string[], type: string[], beach_line: int,
- *               flags: string[], q: string, sort: string}
+ *               max_center_km: int, flags: string[], q: string, sort: string}
  */
 function bsi_hotels_api_catalog_filters(?array $source = null): array
 {
@@ -105,12 +119,14 @@ function bsi_hotels_api_catalog_filters(?array $source = null): array
   }
 
   $beach = (int) ($source['beach_line'] ?? 0);
+  $center = (int) ($source['max_center_km'] ?? 0);
 
   return [
     'stars' => array_values($stars),
-    'amenities' => $amenities ? bsi_hotels_api_known_amenities(array_values($amenities), bsi_hotels_api_amenity_groups()) : [],
+    'amenities' => $amenities ? bsi_hotels_api_known_amenities(array_values($amenities)) : [],
     'type' => array_values($types),
     'beach_line' => isset(bsi_hotels_api_beach_options()[$beach]) ? $beach : 0,
+    'max_center_km' => $center > 0 && $center < BSI_HOTELS_CENTER_KM_MAX ? $center : 0,
     'flags' => $flags,
     'q' => trim(wp_strip_all_tags((string) ($source['q'] ?? ''))),
     'sort' => $sort,
@@ -140,6 +156,10 @@ function bsi_hotels_api_filters_to_params(array $filters): array
 
   if ($filters['beach_line'] > 0) {
     $params['beach_line'] = $filters['beach_line'];
+  }
+
+  if ($filters['max_center_km'] > 0) {
+    $params['max_center_km'] = $filters['max_center_km'];
   }
 
   foreach ($filters['flags'] as $flag) {
@@ -176,6 +196,10 @@ function bsi_hotels_api_filters_to_query(array $filters): array
 
   if ($filters['beach_line'] > 0) {
     $query['beach_line'] = $filters['beach_line'];
+  }
+
+  if ($filters['max_center_km'] > 0) {
+    $query['max_center_km'] = $filters['max_center_km'];
   }
 
   foreach ($filters['flags'] as $flag) {
@@ -245,6 +269,7 @@ function bsi_hotels_api_normalize_amenity_groups(array $raw): array
         'slug' => (string) $amenity['slug'],
         'name' => (string) ($amenity['name'] ?? $amenity['slug']),
         'hotels' => (int) $amenity['hotels'],
+        'popular' => !empty($amenity['is_popular']),
       ];
     }
 
@@ -262,18 +287,14 @@ function bsi_hotels_api_normalize_amenity_groups(array $raw): array
 }
 
 /**
- * Слаги из адреса, которые ещё есть в справочнике. Старый слаг в ссылке дал бы
- * пустой список. Справочник не пришёл — оставляем как есть.
+ * Слаги из адреса, по которым есть фильтр. Прочие отбрасываем: снять их в панели
+ * было бы нечем. Справочник не пришёл — оставляем как есть.
  */
-function bsi_hotels_api_known_amenities(array $slugs, array $groups): array
+function bsi_hotels_api_known_amenities(array $slugs): array
 {
-  if (!$slugs || !$groups) {
-    return $slugs;
-  }
-
-  $known = array_column(array_merge(...array_column($groups, 'items')), 'slug');
-
-  return array_values(array_intersect($slugs, $known));
+  return bsi_hotels_api_amenity_groups()
+    ? array_values(array_intersect($slugs, array_keys(bsi_hotels_api_filter_amenities())))
+    : $slugs;
 }
 
 /**

@@ -62,6 +62,12 @@ $has_more = $paged < (int) $list['pages'];
     ]); ?>
 
     <div class="hotels-catalog__list">
+      <?php /* Поле стоит вне панели, но принадлежит форме фильтров через form. */ ?>
+      <label class="hotels-catalog__search">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>
+        <input type="search" name="q" form="hotels-filters-form" value="<?= esc_attr($filters['q']); ?>" placeholder="Название отеля">
+      </label>
+
       <div class="hotels-catalog__head">
         <div class="hotels-catalog__counter">
           <?php if ($error !== ''): ?>

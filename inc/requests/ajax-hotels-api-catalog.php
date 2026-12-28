@@ -25,18 +25,20 @@ function bsi_hotels_api_catalog_ajax(): void
   $paged = max(1, isset($_POST['page']) ? absint($_POST['page']) : 1);
   $resort = sanitize_title((string) ($_POST['resort'] ?? ''));
 
-  // Фильтры едут той же строкой, что стоит в адресе каталога.
-  parse_str((string) ($_POST['filters'] ?? ''), $query);
-  $filters = bsi_hotels_api_catalog_filters(is_array($query) ? $query : []);
-
   /**
    * Ждать хаб одним длинным запросом нельзя: веб-сервер рвёт соединение
    * на тридцатой секунде и отдаёт 500. Поэтому ждём заведомо меньше лимита,
    * а если хаб не успел — честно говорим об этом клиенту, и тот спрашивает
    * снова. Холодная выдача у хаба доходит до двух минут, за несколько таких
    * подходов она успевает прогреться.
+   *
+   * Ставим до разбора фильтров: клиент читает таймаут при создании.
    */
   add_filter('bsi_hotels_api_timeout', static fn() => 20);
+
+  // Фильтры едут той же строкой, что стоит в адресе каталога.
+  parse_str((string) ($_POST['filters'] ?? ''), $query);
+  $filters = bsi_hotels_api_catalog_filters(is_array($query) ? $query : []);
 
   $catalog = bsi_hotels_api_catalog_query($country, $paged, $resort, $filters);
 
@@ -48,8 +50,16 @@ function bsi_hotels_api_catalog_ajax(): void
   ]);
   $html = (string) ob_get_clean();
 
+  // Заголовок и title — как у страницы курорта, открытой по прямой ссылке.
+  $names = array_column($catalog['resorts'], 'name', 'slug');
+  $heading = isset($names[$resort])
+    ? 'Отели: ' . $names[$resort] . ', ' . $country->post_title
+    : bsi_hotels_api_catalog_heading($country);
+
   wp_send_json_success([
     'html' => $html,
+    'heading' => $heading,
+    'title' => $heading . ' — цены, фото и бронирование | ' . get_bloginfo('name'),
     // Хаб не успел — в разметке заглушки, клиент переспросит.
     'pending' => $catalog['error'] !== '',
     'total' => (int) ($catalog['list']['total'] ?? 0),

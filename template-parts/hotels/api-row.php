@@ -24,31 +24,23 @@ $beach_line = (int) ($hotel['beach_line'] ?? 0);
 $type = (string) ($hotel['type']['name'] ?? '');
 $id = (string) ($hotel['id'] ?? '');
 
-/* Короткие факты об отеле. Счётчика категорий номеров тут нет намеренно:
-   он ничего не говорит о самом отеле и занимал место под удобства. */
-$facts = [];
-if ($beach_line) {
-  $facts[] = $beach_line . '-я линия пляжа';
-}
-if (!empty($hotel['adults_only'])) {
-  $facts[] = 'Только для взрослых';
-}
-
-/* Удобства: сначала популярные. Список даёт их не всегда — /v1/hotels отдаёт
-   отель без удобств, поэтому строка появляется, только когда они пришли. */
-$amenities = is_array($hotel['amenities'] ?? null) ? $hotel['amenities'] : [];
-usort($amenities, static fn($a, $b) => (int) !empty($b['is_popular']) <=> (int) !empty($a['is_popular']));
-$more = max(0, count($amenities) - 4);
-$amenities = array_map(
-  static fn(array $a) => [
-    'name' => (string) ($a['name'] ?? ''),
-    'icon' => bsi_hotels_api_amenity_icon($a),
-  ],
-  array_slice($amenities, 0, 4)
+/* Удобства — одними иконками, поэтому только избранные в хабе и только со своей
+   иконкой: по иконке категории без подписи не понять, что именно есть. */
+$amenities = array_filter(
+  is_array($hotel['amenities'] ?? null) ? $hotel['amenities'] : [],
+  static fn($a) => !empty($a['is_popular']) && !empty($a['icon']) && !empty($a['name'])
 );
-$amenities = array_values(array_filter($amenities, static fn($a) => $a['name'] !== ''));
 
 $popular = !empty($hotel['is_popular']);
+
+/* Всё, что говорит о месте и формате, — одной строкой под названием. Линия пляжа
+   стоит сразу за курортом: это тоже про расположение, плашкой её не выделяем. */
+$place = implode(' · ', array_filter([
+  $city,
+  $beach_line ? $beach_line . '-я линия пляжа' : '',
+  $type,
+  !empty($hotel['adults_only']) ? 'Только для взрослых' : '',
+]));
 
 /* Мгновенное подтверждение хаб считает независимо от фильтра, поэтому значок
    стоит в любой выдаче. */
@@ -77,24 +69,15 @@ $prices_updating = ($hotel['prices_status'] ?? '') === 'updating';
   </div>
 
   <div class="api-row__body">
-    <?php /* Верхняя строка карточки: звёздность слева, место у правого края.
-             Звёздность всегда пятью иконками — закрашены свои, остальные серые,
+    <?php /* Звёздность всегда пятью иконками — закрашены свои, остальные серые,
              так «3 из 5» читается без цифры. */ ?>
-    <div class="api-row__meta">
-      <?php if ($stars): ?>
-        <span class="api-row__stars" title="<?= (int) $stars; ?> из 5">
-          <?php for ($i = 1; $i <= 5; $i++): ?>
-          <?= sprintf('<svg class="api-row__star%s" width="16" height="16" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M11.525 2.295a.53.53 0 0 1 .95 0l2.31 4.679a2.123 2.123 0 0 0 1.595 1.16l5.166.756a.53.53 0 0 1 .294.904l-3.736 3.638a2.123 2.123 0 0 0-.611 1.878l.882 5.14a.53.53 0 0 1-.771.56l-4.618-2.428a2.122 2.122 0 0 0-1.973 0L6.396 21.01a.53.53 0 0 1-.77-.56l.881-5.139a2.122 2.122 0 0 0-.611-1.879L2.16 9.795a.53.53 0 0 1 .294-.906l5.165-.755a2.122 2.122 0 0 0 1.597-1.16z"/></svg>', $i <= $stars ? ' is-on' : ''); ?>
-          <?php endfor; ?>
-        </span>
-      <?php endif; ?>
-
-      <?php if ($city !== '' || $type !== ''): ?>
-        <span class="api-row__place">
-          <?= esc_html(implode(' · ', array_filter([$city, $type]))); ?>
-        </span>
-      <?php endif; ?>
-    </div>
+    <?php if ($stars): ?>
+      <span class="api-row__stars" title="<?= (int) $stars; ?> из 5">
+        <?php for ($i = 1; $i <= 5; $i++): ?>
+        <?= sprintf('<svg class="api-row__star%s" width="16" height="16" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M11.525 2.295a.53.53 0 0 1 .95 0l2.31 4.679a2.123 2.123 0 0 0 1.595 1.16l5.166.756a.53.53 0 0 1 .294.904l-3.736 3.638a2.123 2.123 0 0 0-.611 1.878l.882 5.14a.53.53 0 0 1-.771.56l-4.618-2.428a2.122 2.122 0 0 0-1.973 0L6.396 21.01a.53.53 0 0 1-.77-.56l.881-5.139a2.122 2.122 0 0 0-.611-1.879L2.16 9.795a.53.53 0 0 1 .294-.906l5.165-.755a2.122 2.122 0 0 0 1.597-1.16z"/></svg>', $i <= $stars ? ' is-on' : ''); ?>
+        <?php endfor; ?>
+      </span>
+    <?php endif; ?>
 
     <h3 class="api-row__title">
       <?php if ($url): ?>
@@ -104,34 +87,28 @@ $prices_updating = ($hotel['prices_status'] ?? '') === 'updating';
       <?php endif; ?>
     </h3>
 
+    <?php if ($place !== ''): ?>
+      <p class="api-row__place"><?= esc_html($place); ?></p>
+    <?php endif; ?>
+
     <?php /* Плашка под названием, а не поверх фото: снимок отеля не место для
              служебных меток. */ ?>
     <?php if ($instant): ?>
-      <p class="api-row__flags">
-        <?= bsi_hotel_view_badge('instant', 'Мгновенное подтверждение', 'circle-check'); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- готовая плашка ?>
+      <?php /* На узкой карточке полная подпись не помещается в строку. */ ?>
+      <p class="api-row__instant">
+        <?= bsi_lucide_icon('circle-check', ['stroke' => 'currentColor']); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- иконка из темы ?>
+        <span class="api-row__instant-full">Мгновенное подтверждение</span>
+        <span class="api-row__instant-short">Подтвердим сразу</span>
       </p>
     <?php endif; ?>
 
-    <?php if ($facts || $amenities): ?>
+    <?php if ($amenities): ?>
       <ul class="api-row__facts">
-        <?php foreach ($facts as $fact): ?>
-          <li class="api-row__fact"><?= esc_html($fact); ?></li>
-        <?php endforeach; ?>
-
-        <?php /* Своей иконки у большинства удобств нет, стоит иконка категории —
-                 без названия её не понять. */ ?>
         <?php foreach ($amenities as $amenity): ?>
-          <li class="api-row__amenity">
-            <?php if ($amenity['icon'] !== ''): ?>
-              <img src="<?= esc_url($amenity['icon']); ?>" alt="" loading="lazy" decoding="async">
-            <?php endif; ?>
-            <?= esc_html($amenity['name']); ?>
+          <li class="api-row__amenity" title="<?= esc_attr($amenity['name']); ?>">
+            <img src="<?= esc_url($amenity['icon']); ?>" alt="<?= esc_attr($amenity['name']); ?>" loading="lazy" decoding="async">
           </li>
         <?php endforeach; ?>
-
-        <?php if ($more > 0): ?>
-          <li class="api-row__amenity api-row__amenity--more">ещё <?= (int) $more; ?></li>
-        <?php endif; ?>
       </ul>
     <?php endif; ?>
 

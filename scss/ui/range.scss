@@ -1,0 +1,55 @@
+/**
+ * Ползунок с одним бегунком: значение сверху, дорожка под ним.
+ *
+ *   <label class="ui-range" style="--ui-range-fill: 50%">
+ *     <span class="ui-range__value">до 15 км</span>
+ *     <input type="range" class="ui-range__input" min="1" max="30" value="15">
+ *   </label>
+ */
+
+.ui-range {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.ui-range__value {
+  padding: 12px;
+  border-radius: $radius-sm;
+  background: $bg-gray;
+  color: $text-black;
+  font-size: 16px;
+  line-height: 120%;
+}
+
+.ui-range__input {
+  width: 100%;
+  height: 24px;
+  margin: 0;
+  background: linear-gradient($red, $red) left center / var(--ui-range-fill, 100%) 4px no-repeat,
+    linear-gradient($gray-light, $gray-light) center / 100% 4px no-repeat;
+  cursor: pointer;
+  appearance: none;
+
+  &:focus {
+    outline: none;
+  }
+
+  &::-webkit-slider-thumb {
+    width: 20px;
+    height: 20px;
+    border: 4px solid $red;
+    border-radius: $radius-full;
+    background: $bg-color;
+    appearance: none;
+  }
+
+  &::-moz-range-thumb {
+    box-sizing: border-box;
+    width: 20px;
+    height: 20px;
+    border: 4px solid $red;
+    border-radius: $radius-full;
+    background: $bg-color;
+  }
+}

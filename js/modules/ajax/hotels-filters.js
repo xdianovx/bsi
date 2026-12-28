@@ -28,7 +28,11 @@ export const filtersUrl = (form) => {
     if (value) params.set(name, value);
   });
 
-  ["has_photo", "has_prices", "adults_only"].forEach((name) => {
+  // Ползунок на краю — «Любое»: отбора по расстоянию нет.
+  const center = form.querySelector('[name="max_center_km"]');
+  if (center && center.value !== center.max) params.set("max_center_km", center.value);
+
+  ["instant", "adults_only"].forEach((name) => {
     if (data.get(name)) params.set(name, "1");
   });
 
@@ -62,8 +66,8 @@ const filterResorts = (input) => {
   let found = 0;
 
   group.querySelectorAll(".hotels-filters__resort").forEach((link) => {
-    // «Все курорты» — сброс, а не курорт: в отборе не участвует.
-    const reset = !link.querySelector("i");
+    // «Любой» — сброс, а не курорт: в отборе не участвует.
+    const reset = link.classList.contains("js-hotels-resort-all");
     const name = (link.textContent || "").trim().toLowerCase();
     const hit = query === "" || name.includes(query);
 
@@ -78,6 +82,33 @@ const filterResorts = (input) => {
 
   const empty = group.querySelector(".js-hotels-resorts-empty");
   if (empty) empty.hidden = !(query !== "" && found === 0);
+};
+
+/** Подпись и заливка ползунка, пока его тянут. Запрос уходит по отпусканию (change). */
+const updateRange = (input) => {
+  const range = input.closest(".js-ui-range");
+  if (!range) return;
+
+  const { prefix = "", suffix = "", maxLabel } = range.dataset;
+  const { min, max, value } = input;
+
+  range.querySelector(".ui-range__value").textContent =
+    value === max && maxLabel ? maxLabel : `${prefix}${value}${suffix}`;
+  range.style.setProperty("--ui-range-fill", `${((value - min) / (max - min)) * 100}%`);
+};
+
+/** «Все» снимает выбранные звёзды и сама включается, когда не выбрано ни одной. */
+const updateStars = (form, target) => {
+  const all = form.querySelector(".js-hotels-stars-all");
+  if (!all) return;
+
+  const stars = [...form.querySelectorAll('[name="stars[]"]')];
+  if (target === all) {
+    stars.forEach((input) => {
+      input.checked = false;
+    });
+  }
+  all.checked = !stars.some((input) => input.checked);
 };
 
 /**
@@ -127,6 +158,7 @@ export const initHotelsFilters = (root, load) => {
       });
     }
 
+    updateStars(form, event.target);
     applyLater(form, CLICK_DELAY);
   });
 
@@ -137,8 +169,14 @@ export const initHotelsFilters = (root, load) => {
       return;
     }
 
-    const form = event.target.closest(".js-hotels-filters");
-    if (!form || event.target.type !== "search") return;
+    if (event.target.type === "range") {
+      updateRange(event.target);
+      return;
+    }
+
+    // Поле поиска стоит над карточками, с формой его связывает атрибут form.
+    const { form } = event.target;
+    if (event.target.type !== "search" || !form?.matches(".js-hotels-filters")) return;
 
     applyLater(form, TYPE_DELAY, true);
   });

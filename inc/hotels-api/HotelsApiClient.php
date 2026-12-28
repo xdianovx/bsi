@@ -18,15 +18,15 @@ class HotelsApiClient
   private int $timeout;
 
   /**
-   * Своего кеша нет: 0 — не кешировать.
-   *
-   * Хаб держит собственный кэш и отвечает на тёплых данных за десятки
-   * миллисекунд, а цены обновляет по спросу. Второй слой кеша поверх только
-   * добавлял бы ценам возраст и показывал бы не то, что в хабе.
+   * Список и карта каталога живут минуту: повторный отбор и «назад» отдаются сразу.
+   * Дольше нельзя — цены хаб обновляет по спросу. Догрузка цен (`/v1/hotels/prices`)
+   * идёт мимо кеша, поэтому отметка `updating` в списке не залипает.
    *
    * Значения меняются фильтром bsi_hotels_api_cache_ttl.
    */
-  private const CACHE_LIST = 0;
+  private const CACHE_LIST = MINUTE_IN_SECONDS;
+
+  /** Карточка отеля без своего кеша: её кеширует хаб. */
   private const CACHE_HOTEL = 0;
 
   /** Справочник видов объектов меняется редко. */
@@ -74,6 +74,15 @@ class HotelsApiClient
   /** Версия ключа кеша: поднять, если поменялась форма ответа. */
   private const CACHE_VERSION = 'v1';
 
+  private const HEADERS = [
+    'Accept' => 'application/json',
+    // Выдача карты по стране сжимается втрое, разжимает сам WordPress.
+    'Accept-Encoding' => 'gzip',
+  ];
+
+  /** @var array<string, array{0: int, 1: string}> ответы preload(), ещё не разобранные */
+  private array $ready = [];
+
   public function __construct(array $config)
   {
     $this->baseUrl = rtrim((string) ($config['base_url'] ?? ''), '/');
@@ -100,7 +109,7 @@ class HotelsApiClient
    */
   public function hotels(array $params = []): array
   {
-    $data = $this->get('/v1/hotels', $params, self::CACHE_LIST);
+    $data = $this->get('/v1/hotels', $params, self::listTtl($params));
 
     return [
       'items' => is_array($data['items'] ?? null) ? $data['items'] : [],
@@ -164,7 +173,7 @@ class HotelsApiClient
    */
   public function hotelsMap(array $params = []): array
   {
-    $data = $this->get('/v1/hotels/map', $params, self::CACHE_LIST);
+    $data = $this->get('/v1/hotels/map', $params, self::listTtl($params));
 
     return [
       'items' => is_array($data['items'] ?? null) ? $data['items'] : [],
@@ -359,9 +368,53 @@ class HotelsApiClient
   }
 
   /**
-   * @throws HotelsApiException
+   * Список, карту и курорты каталога запрашиваем одновременно: по очереди каждый
+   * стоил полсекунды. Ответы забирают обычные hotels(), hotelsMap() и cities().
+   *
+   * @param array<int, array{0: string, 1: array}> $requests путь и параметры
    */
-  private function get(string $path, array $params, int $ttl, ?int $timeout = null): array
+  public function preload(array $requests): void
+  {
+    $queue = [];
+    foreach ($requests as [$path, $params]) {
+      $url = $this->url($path, $params);
+      if (get_transient(self::cacheKey($url)) === false) {
+        $queue[$url] = ['url' => $url, 'headers' => self::HEADERS];
+      }
+    }
+
+    if (count($queue) < 2) {
+      return;
+    }
+
+    try {
+      $responses = \WpOrg\Requests\Requests::request_multiple($queue, [
+        'timeout' => $this->timeout,
+        'connect_timeout' => $this->timeout,
+        'verify' => ABSPATH . WPINC . '/certificates/ca-bundle.crt',
+      ]);
+    } catch (Throwable $e) {
+      return; // Каждый запрос уйдёт сам по себе.
+    }
+
+    foreach ($responses as $url => $response) {
+      $this->ready[$url] = $response instanceof \WpOrg\Requests\Response
+        ? [(int) $response->status_code, (string) $response->body]
+        : [0, $response instanceof Throwable ? $response->getMessage() : 'Хаб не ответил'];
+    }
+  }
+
+  /** @return array{0: int, 1: string} код ответа и тело; код 0 — ошибка связи */
+  private function fetch(string $url, int $timeout): array
+  {
+    $response = wp_remote_get($url, ['timeout' => $timeout, 'headers' => self::HEADERS]);
+
+    return is_wp_error($response)
+      ? [0, $response->get_error_message()]
+      : [(int) wp_remote_retrieve_response_code($response), (string) wp_remote_retrieve_body($response)];
+  }
+
+  private function url(string $path, array $params): string
   {
     $params = array_filter(
       $params,
@@ -369,10 +422,26 @@ class HotelsApiClient
     );
     ksort($params);
 
-    $url = $this->baseUrl . $path;
-    if ($params) {
-      $url .= '?' . http_build_query($params);
-    }
+    return $this->baseUrl . $path . ($params ? '?' . http_build_query($params) : '');
+  }
+
+  private static function cacheKey(string $url): string
+  {
+    return 'bsi_hotels_' . self::CACHE_VERSION . '_' . md5($url);
+  }
+
+  /** Поиск по названию не кешируем: вариантов ввода без счёта, базу засорят. */
+  private static function listTtl(array $params): int
+  {
+    return empty($params['q']) ? self::CACHE_LIST : 0;
+  }
+
+  /**
+   * @throws HotelsApiException
+   */
+  private function get(string $path, array $params, int $ttl, ?int $timeout = null): array
+  {
+    $url = $this->url($path, $params);
 
     /**
      * Время жизни кеша конкретного запроса.
@@ -382,7 +451,7 @@ class HotelsApiClient
      */
     $ttl = (int) apply_filters('bsi_hotels_api_cache_ttl', $ttl, $path, $params);
 
-    $cacheKey = 'bsi_hotels_' . self::CACHE_VERSION . '_' . md5($url);
+    $cacheKey = self::cacheKey($url);
 
     if ($ttl > 0) {
       $cached = get_transient($cacheKey);
@@ -391,21 +460,14 @@ class HotelsApiClient
       }
     }
 
-    $response = wp_remote_get($url, [
-      'timeout' => $timeout ?? $this->timeout,
-      'headers' => [
-        'Accept' => 'application/json',
-        // Выдача карты по стране сжимается втрое, разжимает сам WordPress.
-        'Accept-Encoding' => 'gzip',
-      ],
-    ]);
+    [$code, $body] = $this->ready[$url] ?? $this->fetch($url, $timeout ?? $this->timeout);
+    unset($this->ready[$url]);
 
-    if (is_wp_error($response)) {
-      throw new HotelsApiException($response->get_error_message(), 0);
+    // Кода нет — до хаба не достучались, в теле текст ошибки.
+    if ($code === 0) {
+      throw new HotelsApiException($body, 0);
     }
 
-    $code = (int) wp_remote_retrieve_response_code($response);
-    $body = (string) wp_remote_retrieve_body($response);
     $data = json_decode($body, true);
 
     if ($code !== 200) {
