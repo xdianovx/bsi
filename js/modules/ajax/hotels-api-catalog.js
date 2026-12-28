@@ -117,9 +117,39 @@ const parseUrl = (href, baseUrl) => {
   return { resort, page, query: url.search.replace(/^\?/, "") };
 };
 
+/**
+ * Даты и гости из поиска в шапке: каталог по ним не отбирает, но передаёт
+ * на страницу отеля. Запоминаем при загрузке — фильтры переписывают адрес.
+ */
+const STAY_PARAMS = ["checkin", "nights", "adults", "children", "ages"];
+
+const keepStay = (root, baseUrl) => {
+  const query = new URLSearchParams(window.location.search);
+  const stay = STAY_PARAMS.filter((name) => query.get(name)).map((name) => [name, query.get(name)]);
+  if (!stay.length) return;
+
+  const base = new URL(baseUrl, window.location.origin).pathname;
+  const addStay = (event) => {
+    const link = event.target.closest?.("a[href]");
+    if (!link) return;
+
+    const url = new URL(link.href);
+    if (!url.pathname.startsWith(base) || !/^(?!kurort\/|page\/)[^/]+\/?$/.test(url.pathname.slice(base.length))) return;
+
+    stay.forEach(([name, value]) => url.searchParams.set(name, value));
+    link.href = url.href;
+  };
+
+  // pointerdown — мышь и новая вкладка, click — клавиатура.
+  root.addEventListener("pointerdown", addStay, true);
+  root.addEventListener("click", addStay, true);
+};
+
 export const initHotelsApiCatalog = () => {
   const root = document.querySelector(".js-hotels-catalog");
   if (!root || typeof ajax === "undefined") return;
+
+  keepStay(root, root.dataset.url);
 
   const countryId = root.dataset.country;
   const baseUrl = root.dataset.url;

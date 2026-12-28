@@ -4,6 +4,7 @@ import { Russian } from "flatpickr/dist/l10n/ru.js";
 import { dropdown } from "./forms/dropdown.js";
 import { createDayRange } from "./forms/day-range.js";
 import { peopleCounter } from "./gtm-people-counter.js";
+import { writeAges } from "./hotel-guests.js";
 
 export const gtmSearch = async () => {
   const section = document.querySelector(".gtm-search__section");
@@ -425,6 +426,32 @@ export const gtmSearch = async () => {
 
     let hotelLink = "";
 
+    /* Страны, у которых есть наш каталог (bsi_hotels_search_catalogs()).
+       Остальные страны поиск открывает в SamoTour. */
+    const catalogs = JSON.parse(rootEl.dataset.catalogs || "[]");
+    const catalogByValue = new Map();
+    const key = (text) => String(text || "").toLowerCase().replace(/ё/g, "е").replace(/[^a-zа-я]/g, "");
+    const findCatalog = (state) =>
+      catalogs.find(({ slug, names }) =>
+        [slug, ...names].some((name) => key(name) === key(state.name) || key(name) === key(state.nameAlt))
+      );
+
+    /* Даты в форме стоят всегда. В каталог передаём только выбранные человеком:
+       иначе страница отеля откроется на случайный заезд через два дня. */
+    let untouched = "";
+    const datesKey = () => [searchParams.checkInStart, searchParams.nightsFrom].join();
+
+    const catalogLink = ({ url }) => {
+      const link = new URL(url);
+      if (datesKey() !== untouched) {
+        link.searchParams.set("checkin", searchParams.checkInStart.replace(/^(\d{4})(\d{2})(\d{2})$/, "$1-$2-$3"));
+        link.searchParams.set("nights", String(searchParams.nightsFrom));
+      }
+      if (searchParams.adultsCount !== "2") link.searchParams.set("adults", searchParams.adultsCount);
+      writeAges(link.searchParams, searchParams.childAges ? searchParams.childAges.split("%2C") : []);
+      return link.href;
+    };
+
     function formatDateYYYYMMDD(date) {
       return date.getFullYear() + String(date.getMonth() + 1).padStart(2, "0") + String(date.getDate()).padStart(2, "0");
     }
@@ -467,30 +494,29 @@ export const gtmSearch = async () => {
       stateSelect.clearChoices();
       stateSelect.clearStore();
 
-      const resp = await samoAjax("hotel_states", { STATEFROM: searchParams.STATEFROM });
-      const states = resp?.SearchHotel_STATES || resp;
+      // SamoTour не ответил — остаются страны наших каталогов.
+      const resp = await samoAjax("hotel_states", { STATEFROM: searchParams.STATEFROM }).catch(() => null);
+      const samoStates = resp?.SearchHotel_STATES || resp;
+      const states = (Array.isArray(samoStates) ? samoStates : []).map((state) => ({
+        value: String(state.id),
+        label: state.name,
+        catalog: findCatalog(state),
+      }));
 
-      if (states && states.length) {
-        const DEFAULT_STATE_ID = "31"; // Китай
-        const defaultState =
-          states.find((s) => String(s?.id) === DEFAULT_STATE_ID) ||
-          states.find((s) => String(s?.stateISO3) === "CHN") ||
-          states.find((s) => String(s?.nameAlt).toLowerCase() === "china") ||
-          states.find((s) => String(s?.name).toLowerCase() === "китай");
+      // Каталог есть, а в SamoTour такой страны нет — добавляем её в список.
+      catalogs
+        .filter((catalog) => !states.some((state) => state.catalog === catalog))
+        .forEach((catalog) => states.push({ value: catalog.slug, label: catalog.names[0], catalog }));
 
-        const fallbackState = states[0];
-        const pickedState = defaultState || fallbackState;
+      if (!states.length) return;
 
-        stateSelect.setChoices(
-          states.map((s) => ({ value: String(s.id), label: s.name })),
-          "value",
-          "label",
-          true
-        );
+      states.sort((a, b) => a.label.localeCompare(b.label, "ru"));
+      states.forEach(({ value, catalog }) => catalog && catalogByValue.set(value, catalog));
 
-        stateSelect.setChoiceByValue(String(pickedState.id));
-        updateLink({ activeState: String(pickedState.id) });
-      }
+      const picked = states.find((state) => key(state.label) === "китай") || states[0];
+      stateSelect.setChoices(states.map(({ value, label }) => ({ value, label })), "value", "label", true);
+      stateSelect.setChoiceByValue(picked.value);
+      updateLink({ activeState: picked.value });
     }
 
     stateSelect.passedElement.element.addEventListener("choice", (e) => {
@@ -498,6 +524,11 @@ export const gtmSearch = async () => {
     });
 
     submitBtn.addEventListener("click", () => {
+      const catalog = catalogByValue.get(searchParams.activeState);
+      if (catalog) {
+        window.location.href = catalogLink(catalog);
+        return;
+      }
       window.open(hotelLink, "_blank");
     });
 
@@ -605,6 +636,7 @@ export const gtmSearch = async () => {
       });
     }
 
+    untouched = datesKey();
     await loadHotelStates();
   }
 

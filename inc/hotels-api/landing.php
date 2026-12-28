@@ -35,6 +35,41 @@ function bsi_hotels_landing_data(): array
 }
 
 /**
+ * Каталоги для поиска в шапке: страны, где в хабе уже есть отели. Остальные
+ * поиск ведёт в SamoTour. Страну заполнили — она появится здесь сама.
+ *
+ * @return array<int, array{slug: string, names: string[], url: string}>
+ */
+function bsi_hotels_search_catalogs(): array
+{
+  $client = bsi_hotels_api();
+  if (!$client) {
+    return [];
+  }
+
+  try {
+    $countries = $client->countries();
+  } catch (HotelsApiException $e) {
+    return [];
+  }
+
+  $catalogs = [];
+  foreach ($countries as $item) {
+    $slug = (string) ($item['slug'] ?? '');
+    $country = (int) ($item['hotels'] ?? 0) > 0 ? bsi_hotels_api_country_post($slug) : null;
+    if ($country) {
+      $catalogs[] = [
+        'slug' => $slug,
+        'names' => array_values(array_unique([get_the_title($country), (string) ($item['name'] ?? '')])),
+        'url' => bsi_hotels_api_catalog_url($country),
+      ];
+    }
+  }
+
+  return $catalogs;
+}
+
+/**
  * Ряды — подборки хаба с местом показа `hotels`. Состав, порядок и заголовки
  * задаёт менеджер, здесь ничего не сортируем и не отсеиваем. Пока таких
  * подборок нет, стоит «Рекомендованные отели»: она есть в хабе всегда.

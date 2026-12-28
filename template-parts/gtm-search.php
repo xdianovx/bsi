@@ -306,7 +306,7 @@ $gtm_hotels_tag = $gtm_hotels ? 'div' : 'a';
         <button class="btn btn-white gtm-item__button">Найти</button>
       </div>
 
-      <div class="gtm-search__item<?= $gtm_hotels ? ' active' : ''; ?>" data-tab="hotels">
+      <div class="gtm-search__item<?= $gtm_hotels ? ' active' : ''; ?>" data-tab="hotels"<?php if ($gtm_hotels): ?> data-catalogs="<?= esc_attr(wp_json_encode(bsi_hotels_search_catalogs())); ?>"<?php endif; ?>>
         <div class="gtm-search__wrap --hotels">
 
           <select class="gtm-state-select"></select>
