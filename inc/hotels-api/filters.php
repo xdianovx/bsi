@@ -49,9 +49,16 @@ function bsi_hotels_api_filter_amenities(): array
   return array_column(array_filter($items, static fn(array $item): bool => $item['popular']), 'name', 'slug');
 }
 
-/** Варианты линии пляжа. */
+/** Отбор по пляжу скрыт с 28.12.2026: в хабе линия заполнена не у всех отелей. Заполнят — поставить true. */
+const BSI_HOTELS_BEACH_FILTER = false;
+
+/** Варианты линии пляжа. Пусто — группы в фильтре нет, `beach_line` из адреса не действует. */
 function bsi_hotels_api_beach_options(): array
 {
+  if (!BSI_HOTELS_BEACH_FILTER) {
+    return [];
+  }
+
   return [
     1 => 'Первая линия',
     2 => 'Не дальше второй',

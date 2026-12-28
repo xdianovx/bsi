@@ -173,14 +173,16 @@ $render_checkbox = static function (string $name, string $value, string $label, 
       </div>
     </div>
 
-    <div class="hotels-filters__group">
-      <p class="hotels-filters__group-title">Пляж</p>
-      <div class="hotels-filters__group-body">
-        <?php foreach ([0 => 'Неважно'] + $beach_options as $line => $label) {
-          $render_checkbox('beach_line', $line ? (string) $line : '', $label, $filters['beach_line'] === $line, 'radio');
-        } ?>
+    <?php if ($beach_options): ?>
+      <div class="hotels-filters__group">
+        <p class="hotels-filters__group-title">Пляж</p>
+        <div class="hotels-filters__group-body">
+          <?php foreach ([0 => 'Неважно'] + $beach_options as $line => $label) {
+            $render_checkbox('beach_line', $line ? (string) $line : '', $label, $filters['beach_line'] === $line, 'radio');
+          } ?>
+        </div>
       </div>
-    </div>
+    <?php endif; ?>
 
     <?php /* Отбор применяется сразу при выборе; кнопка нужна там, где JS нет. */ ?>
     <noscript>
