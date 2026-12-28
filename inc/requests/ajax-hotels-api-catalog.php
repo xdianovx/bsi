@@ -66,3 +66,37 @@ function bsi_hotels_api_catalog_ajax(): void
     'pages' => (int) ($catalog['list']['pages'] ?? 0),
   ]);
 }
+
+/**
+ * AJAX: снимок отеля для карточки метки на карте.
+ *
+ * Карта знает только координаты и цену, поэтому фото спрашиваем по одному, при
+ * наведении. Адрес снимка храним сутки — «Обновить отели» его сбросит.
+ */
+add_action('wp_ajax_bsi_hotels_api_photo', 'bsi_hotels_api_photo_ajax');
+add_action('wp_ajax_nopriv_bsi_hotels_api_photo', 'bsi_hotels_api_photo_ajax');
+
+function bsi_hotels_api_photo_ajax(): void
+{
+  $id = absint($_POST['id'] ?? 0);
+  $client = bsi_hotels_api();
+
+  if (!$id || !$client) {
+    wp_send_json_error([], 400);
+  }
+
+  $photo = get_transient('bsi_hotels_photo_' . $id);
+
+  if ($photo === false) {
+    try {
+      $hotel = $client->hotel((string) $id);
+    } catch (HotelsApiException $e) {
+      wp_send_json_error([], 502);
+    }
+
+    $photo = (string) ($hotel['photo'] ?? $hotel['photos'][0]['url'] ?? '');
+    set_transient('bsi_hotels_photo_' . $id, $photo, DAY_IN_SECONDS);
+  }
+
+  wp_send_json_success(['photo' => esc_url_raw($photo)]);
+}

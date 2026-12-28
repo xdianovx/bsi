@@ -402,8 +402,7 @@ function bsi_hotels_api_map_points(WP_Post $country, string $resort, array $fall
   $result = ['points' => [], 'total' => 0, 'returned' => 0, 'partial' => false, 'unfiltered' => false];
 
   /* Фото у ручки карты нет — берём его у отелей текущей страницы каталога.
-     Для остальных меток карточка обходится значком: снимок в подсказке нужен,
-     чтобы узнать отель, а не чтобы рассмотреть его. */
+     Остальным метка спросит снимок при наведении: bsi_hotels_api_photo_ajax(). */
   $photos = [];
   foreach ($fallback_items as $item) {
     $item_id = (int) ($item['id'] ?? 0);
@@ -424,6 +423,7 @@ function bsi_hotels_api_map_points(WP_Post $country, string $resort, array $fall
     $price = bsi_hotels_api_format_price($hotel['price_from'] ?? null);
 
     return [
+      'id' => (int) ($hotel['id'] ?? 0),
       'lat' => $lat,
       'lng' => $lng,
       'name' => (string) ($hotel['name'] ?? ''),

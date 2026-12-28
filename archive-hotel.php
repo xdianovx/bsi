@@ -51,14 +51,10 @@ get_header();
   <?php endif; ?>
 
   <?php
-  /* Первый ряд, под ним направления, затем остальные ряды. */
-  foreach (array_slice($landing['rows'], 0, 1) as $row) {
-    get_template_part('template-parts/hotels/landing-row', null, ['row' => $row]);
-  }
-
+  /* Сначала направления, под ними ряды отелей. */
   get_template_part('template-parts/hotels/landing-directions', null, ['directions' => $landing['directions']]);
 
-  foreach (array_slice($landing['rows'], 1) as $row) {
+  foreach ($landing['rows'] as $row) {
     get_template_part('template-parts/hotels/landing-row', null, ['row' => $row]);
   }
   ?>

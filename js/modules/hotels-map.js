@@ -52,14 +52,33 @@ const boundsOf = (points) => {
 const shortPrice = (price) => String(price || "").replace(/\s*за ночь$/, "");
 
 /**
- * Снимок отеля в карточке метки. Фото приходит только у отелей текущей
- * страницы каталога — у остальных на его месте тот же значок, что и в списке.
+ * Снимок отеля в карточке метки. Сразу он есть только у отелей текущей
+ * страницы каталога, остальным подгружаем при наведении. Нет фото — значок.
  */
 const NO_PHOTO = '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M14.564 14.558a3 3 0 1 1-4.122-4.121"/><path d="m2 2 20 20"/><path d="M20 20H4a2 2 0 0 1-2-2V9a2 2 0 0 1 2-2h1.997a2 2 0 0 0 .819-.175"/><path d="M9.695 4.024A2 2 0 0 1 10.004 4h3.993a2 2 0 0 1 1.76 1.05l.486.9A2 2 0 0 0 18.003 7H20a2 2 0 0 1 2 2v7.344"/></svg>';
 
 const photo = (point) => (point.photo
   ? `<img src="${escapeHtml(point.photo)}" alt="" loading="lazy" decoding="async">`
   : NO_PHOTO);
+
+/** Спрашивает снимок один раз на отель и запоминает в точке: метки пересоздаются при зуме. */
+const loadPhoto = async (point) => {
+  if (point.photo || !point.id || !window.ajax?.url) return;
+
+  point.photoRequest ??= fetch(window.ajax.url, {
+    method: "POST",
+    body: new URLSearchParams({ action: "bsi_hotels_api_photo", id: String(point.id) }),
+    credentials: "same-origin",
+  }).then((response) => response.json());
+
+  try {
+    const json = await point.photoRequest;
+    point.photo = json?.data?.photo || "";
+  } catch (error) {
+    // Хаб не ответил — спросим при следующем наведении.
+    point.photoRequest = null;
+  }
+};
 
 export const markerElement = (point) => {
   const el = document.createElement("a");
@@ -83,6 +102,13 @@ export const markerElement = (point) => {
       </span>
     </span>
   `;
+
+  el.addEventListener("mouseenter", async () => {
+    if (point.photo) return;
+
+    await loadPhoto(point);
+    if (point.photo) el.querySelector(".hotels-map__pin-photo").innerHTML = photo(point);
+  });
 
   return el;
 };

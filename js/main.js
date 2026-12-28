@@ -150,7 +150,9 @@ window.addEventListener("DOMContentLoaded", () => {
   initHotelRequestForm();
   initHotelsApiCatalog();
   initHotelsPrices();
-  window.addEventListener("load", () => initHotelsMap());
+  // Скрипт карт стоит в разметке и к этому моменту загружен. Ждать load нельзя:
+  // одна медленная картинка задерживала бы карту.
+  initHotelsMap();
   initCurrency();
   tabs(".tabs", ".tab-button", ".tab-content__item");
   sliders();
