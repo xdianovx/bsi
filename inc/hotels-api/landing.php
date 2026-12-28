@@ -43,7 +43,9 @@ function bsi_hotels_landing_data(): array
 function bsi_hotels_search_catalogs(): array
 {
   $client = bsi_hotels_api();
-  if (!$client) {
+  // Поиск стоит на каждой странице отелей: лежащий хаб не ждём (метка на 5 минут).
+  bsi_hotels_api_published_countries();
+  if (!$client || get_transient('bsi_hotels_countries_down')) {
     return [];
   }
 
@@ -67,6 +69,35 @@ function bsi_hotels_search_catalogs(): array
   }
 
   return $catalogs;
+}
+
+/** Раздел отелей: /hotels/, каталог страны и курорта, страница отеля, информация об отелях. */
+function bsi_is_hotels_section(): bool
+{
+  return is_post_type_archive('hotel')
+    || is_singular(['hotel', 'hotel_info'])
+    || bsi_hotels_api_seo_hotel()
+    || get_query_var('country_hotels')
+    || get_query_var('country_hotels_info');
+}
+
+/** Название страны текущей страницы отелей — её поиск выбирает сразу. На /hotels/ пусто. */
+function bsi_hotels_section_country(): string
+{
+  $hotel = bsi_hotels_api_seo_hotel();
+  if ($hotel) {
+    return get_the_title($hotel['country']);
+  }
+
+  $slug = (string) (get_query_var('country_hotels') ?: get_query_var('country_hotels_info'));
+  $country = $slug !== '' ? get_page_by_path($slug, OBJECT, 'country') : null;
+
+  if (!$country && is_singular(['hotel', 'hotel_info']) && function_exists('get_field')) {
+    $country = get_field(is_singular('hotel') ? 'hotel_country' : 'hotel_info_country', get_queried_object_id(), false);
+    $country = is_array($country) ? reset($country) : $country;
+  }
+
+  return $country ? get_the_title($country) : '';
 }
 
 /**

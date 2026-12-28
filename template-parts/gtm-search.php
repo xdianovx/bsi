@@ -1,7 +1,7 @@
 <?php
-/* «Отели» — ссылка на страницу /hotels/. На ней самой это обычная вкладка,
-   и форма поиска отелей открыта сразу. */
-$gtm_hotels = is_post_type_archive('hotel');
+/* «Отели» — ссылка на страницу /hotels/. В самом разделе отелей это обычная
+   вкладка, и форма поиска отелей открыта сразу. */
+$gtm_hotels = bsi_is_hotels_section();
 $gtm_hotels_tag = $gtm_hotels ? 'div' : 'a';
 ?>
 <section class="gtm-search__section">
@@ -306,7 +306,7 @@ $gtm_hotels_tag = $gtm_hotels ? 'div' : 'a';
         <button class="btn btn-white gtm-item__button">Найти</button>
       </div>
 
-      <div class="gtm-search__item<?= $gtm_hotels ? ' active' : ''; ?>" data-tab="hotels"<?php if ($gtm_hotels): ?> data-catalogs="<?= esc_attr(wp_json_encode(bsi_hotels_search_catalogs())); ?>"<?php endif; ?>>
+      <div class="gtm-search__item<?= $gtm_hotels ? ' active' : ''; ?>" data-tab="hotels"<?php if ($gtm_hotels): ?> data-catalogs="<?= esc_attr(wp_json_encode(bsi_hotels_search_catalogs())); ?>" data-country="<?= esc_attr(bsi_hotels_section_country()); ?>"<?php endif; ?>>
         <div class="gtm-search__wrap --hotels">
 
           <select class="gtm-state-select"></select>

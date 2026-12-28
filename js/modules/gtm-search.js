@@ -424,6 +424,18 @@ export const gtmSearch = async () => {
       childAges: "",
     };
 
+    /* Прошлый поиск в этой вкладке браузера: поиск уводит на другую страницу,
+       и форма там должна остаться заполненной. */
+    const SAVED_KEY = "bsi-hotels-search";
+    let saved = {};
+    try {
+      saved = JSON.parse(sessionStorage.getItem(SAVED_KEY)) || {};
+    } catch (error) {
+      saved = {};
+    }
+    if (saved.dates && saved.dates.checkInStart < formatDateYYYYMMDD(new Date())) saved.dates = null;
+    Object.assign(searchParams, saved.dates);
+
     let hotelLink = "";
 
     /* Страны, у которых есть наш каталог (bsi_hotels_search_catalogs()).
@@ -439,7 +451,8 @@ export const gtmSearch = async () => {
     /* Даты в форме стоят всегда. В каталог передаём только выбранные человеком:
        иначе страница отеля откроется на случайный заезд через два дня. */
     let untouched = "";
-    const datesKey = () => [searchParams.checkInStart, searchParams.nightsFrom].join();
+    const datesKey = () =>
+      [searchParams.checkInStart, searchParams.checkInEnd, searchParams.nightsFrom, searchParams.nightsTill].join();
 
     const catalogLink = ({ url }) => {
       const link = new URL(url);
@@ -513,7 +526,9 @@ export const gtmSearch = async () => {
       states.sort((a, b) => a.label.localeCompare(b.label, "ru"));
       states.forEach(({ value, catalog }) => catalog && catalogByValue.set(value, catalog));
 
-      const picked = states.find((state) => key(state.label) === "китай") || states[0];
+      const findState = (name) =>
+        name && states.find(({ label, catalog }) => [label, ...(catalog?.names || [])].some((item) => key(item) === key(name)));
+      const picked = findState(rootEl.dataset.country) || findState(saved.country) || findState("Китай") || states[0];
       stateSelect.setChoices(states.map(({ value, label }) => ({ value, label })), "value", "label", true);
       stateSelect.setChoiceByValue(picked.value);
       updateLink({ activeState: picked.value });
@@ -524,12 +539,23 @@ export const gtmSearch = async () => {
     });
 
     submitBtn.addEventListener("click", () => {
-      const catalog = catalogByValue.get(searchParams.activeState);
-      if (catalog) {
-        window.location.href = catalogLink(catalog);
-        return;
+      const { checkInStart, checkInEnd, nightsFrom, nightsTill, adultsCount, childAges } = searchParams;
+      try {
+        sessionStorage.setItem(
+          SAVED_KEY,
+          JSON.stringify({
+            country: stateSelect.getValue()?.label || "",
+            dates: datesKey() !== untouched ? { checkInStart, checkInEnd, nightsFrom, nightsTill } : null,
+            adults: Number(adultsCount),
+            ages: childAges ? childAges.split("%2C").map(Number) : [],
+          })
+        );
+      } catch (error) {
+        // Хранилище закрыто настройками браузера — форма откроется с обычными значениями.
       }
-      window.open(hotelLink, "_blank");
+
+      const catalog = catalogByValue.get(searchParams.activeState);
+      window.location.href = catalog ? catalogLink(catalog) : hotelLink;
     });
 
     const dayRange = createDayRange({
@@ -565,6 +591,7 @@ export const gtmSearch = async () => {
       outputSelector: '[data-tab="hotels"] .gtm-people-total',
       maxAdults: 4,
       maxChildren: 3,
+      initial: saved.adults ? { adults: saved.adults, children: saved.ages.length, ages: saved.ages } : null,
       onChange: ({ adults, children, ages }) => {
         const encodedAges = ages.length ? ages.join("%2C") : "";
         updateLink({
@@ -612,6 +639,11 @@ export const gtmSearch = async () => {
         defaultEnd.setDate(defaultEnd.getDate() + 7);
       }
 
+      if (saved.dates) {
+        defaultStart = startDate;
+        defaultEnd = endDate;
+      }
+
       const fp = flatpickr(datepick, {
         mode: "range",
         minDate: "today",
@@ -636,7 +668,7 @@ export const gtmSearch = async () => {
       });
     }
 
-    untouched = datesKey();
+    untouched = saved.dates ? "" : datesKey();
     await loadHotelStates();
   }
 
