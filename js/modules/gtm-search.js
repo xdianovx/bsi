@@ -406,7 +406,6 @@ export const gtmSearch = async () => {
   async function initHotelsTab() {
     const rootEl = section.querySelector('.gtm-search__item[data-tab="hotels"]');
     if (!rootEl) return;
-    dropdown('[data-tab="hotels"] .gtm-nights-select');
     dropdown('[data-tab="hotels"] .gtm-persons-select');
 
     const stateSelectElement = rootEl.querySelector(".gtm-state-select");
@@ -415,10 +414,9 @@ export const gtmSearch = async () => {
     const searchParams = {
       STATEFROM: "2",
       activeState: "",
-      nightsFrom: 5,
-      nightsTill: 10,
-      checkInStart: "20251210",
-      checkInEnd: "20251219",
+      // Заезд и выезд. Поля «Ночей» нет: ночи считаются из дат, как на странице отеля.
+      dateFrom: "",
+      dateTo: "",
       adultsCount: "2",
       childCount: "0",
       childAges: "",
@@ -433,8 +431,7 @@ export const gtmSearch = async () => {
     } catch (error) {
       saved = {};
     }
-    if (saved.dates && saved.dates.checkInStart < formatDateYYYYMMDD(new Date())) saved.dates = null;
-    Object.assign(searchParams, saved.dates);
+    if (!saved.dates?.dateTo || saved.dates.dateFrom < formatDateYYYYMMDD(new Date())) saved.dates = null;
 
     let hotelLink = "";
 
@@ -451,14 +448,15 @@ export const gtmSearch = async () => {
     /* Даты в форме стоят всегда. В каталог передаём только выбранные человеком:
        иначе страница отеля откроется на случайный заезд через два дня. */
     let untouched = "";
-    const datesKey = () =>
-      [searchParams.checkInStart, searchParams.checkInEnd, searchParams.nightsFrom, searchParams.nightsTill].join();
+    const datesKey = () => [searchParams.dateFrom, searchParams.dateTo].join();
+    const nightsCount = () =>
+      Math.round((parseDateYYYYMMDD(searchParams.dateTo) - parseDateYYYYMMDD(searchParams.dateFrom)) / 86400000);
 
     const catalogLink = ({ url }) => {
       const link = new URL(url);
       if (datesKey() !== untouched) {
-        link.searchParams.set("checkin", searchParams.checkInStart.replace(/^(\d{4})(\d{2})(\d{2})$/, "$1-$2-$3"));
-        link.searchParams.set("nights", String(searchParams.nightsFrom));
+        link.searchParams.set("checkin", searchParams.dateFrom.replace(/^(\d{4})(\d{2})(\d{2})$/, "$1-$2-$3"));
+        link.searchParams.set("nights", String(nightsCount()));
       }
       if (searchParams.adultsCount !== "2") link.searchParams.set("adults", searchParams.adultsCount);
       writeAges(link.searchParams, searchParams.childAges ? searchParams.childAges.split("%2C") : []);
@@ -472,28 +470,19 @@ export const gtmSearch = async () => {
     function updateLink(params = {}) {
       Object.assign(searchParams, params);
 
-      if (searchParams.checkInStart instanceof Date) {
-        searchParams.checkInStart = formatDateYYYYMMDD(searchParams.checkInStart);
-      }
-      if (searchParams.checkInEnd instanceof Date) {
-        searchParams.checkInEnd = formatDateYYYYMMDD(searchParams.checkInEnd);
-      }
-
       hotelLink =
         `https://online.bsigroup.ru/default.php?page=search_hotel` +
         `&STATEFROM=${searchParams.STATEFROM}` +
         `&STATEINC=${searchParams.activeState}` +
-        `&CHECKIN_BEG=${searchParams.checkInStart}` +
-        `&CHECKIN_END=${searchParams.checkInEnd}` +
-        `&NIGHTS_FROM=${searchParams.nightsFrom}` +
-        `&NIGHTS_TILL=${searchParams.nightsTill}` +
+        `&CHECKIN_BEG=${searchParams.dateFrom}` +
+        `&CHECKIN_END=${searchParams.dateFrom}` +
+        `&NIGHTS_FROM=${nightsCount()}` +
+        `&NIGHTS_TILL=${nightsCount()}` +
         `&ADULT=${searchParams.adultsCount}` +
         `&CHILD=${searchParams.childCount}` +
         `&AGES=${searchParams.childAges}` +
         `&DOLOAD=1`;
     }
-
-    updateLink();
 
     const stateSelect = new Choices(stateSelectElement, {
       searchEnabled: true,
@@ -539,13 +528,13 @@ export const gtmSearch = async () => {
     });
 
     submitBtn.addEventListener("click", () => {
-      const { checkInStart, checkInEnd, nightsFrom, nightsTill, adultsCount, childAges } = searchParams;
+      const { dateFrom, dateTo, adultsCount, childAges } = searchParams;
       try {
         sessionStorage.setItem(
           SAVED_KEY,
           JSON.stringify({
             country: stateSelect.getValue()?.label || "",
-            dates: datesKey() !== untouched ? { checkInStart, checkInEnd, nightsFrom, nightsTill } : null,
+            dates: datesKey() !== untouched ? { dateFrom, dateTo } : null,
             adults: Number(adultsCount),
             ages: childAges ? childAges.split("%2C").map(Number) : [],
           })
@@ -557,34 +546,6 @@ export const gtmSearch = async () => {
       const catalog = catalogByValue.get(searchParams.activeState);
       window.location.href = catalog ? catalogLink(catalog) : hotelLink;
     });
-
-    const dayRange = createDayRange({
-      rootEl,
-      gridSelector: ".day-grid",
-      defaultStartDay: searchParams.nightsFrom,
-      defaultEndDay: searchParams.nightsTill,
-      onChange: ({ startDay, endDay }) => {
-        if (startDay) {
-          const nightsTill = endDay || startDay;
-          updateLink({ nightsFrom: startDay, nightsTill: nightsTill });
-          const nightsValue = rootEl.querySelector(".gtm-nights-select-value");
-          if (nightsValue) {
-            nightsValue.textContent = formatNightsText(startDay, nightsTill);
-          }
-        }
-      },
-    });
-
-    if (dayRange) {
-      const state = dayRange.getState();
-      if (state.startDay) {
-        const nightsTill = state.endDay || state.startDay;
-        const nightsValue = rootEl.querySelector(".gtm-nights-select-value");
-        if (nightsValue) {
-          nightsValue.textContent = formatNightsText(state.startDay, nightsTill);
-        }
-      }
-    }
 
     peopleCounter({
       rootSelector: '[data-tab="hotels"] .gtm-persons-select',
@@ -602,71 +563,32 @@ export const gtmSearch = async () => {
       },
     });
 
-    const datepick = rootEl.querySelector(".gtm-datepicker");
-    if (datepick) {
-      const startDate = parseDateYYYYMMDD(searchParams.checkInStart);
-      const endDate = parseDateYYYYMMDD(searchParams.checkInEnd);
+    const addDays = (date, days) => new Date(date.getFullYear(), date.getMonth(), date.getDate() + days);
+    const setDates = ([from, to]) => updateLink({ dateFrom: formatDateYYYYMMDD(from), dateTo: formatDateYYYYMMDD(to) });
 
-      let defaultStart, defaultEnd;
+    // По умолчанию — заезд через два дня на неделю.
+    const start = addDays(new Date(), 2);
+    const dates = saved.dates
+      ? [parseDateYYYYMMDD(saved.dates.dateFrom), parseDateYYYYMMDD(saved.dates.dateTo)]
+      : [start, addDays(start, 7)];
+    setDates(dates);
 
-      if (startDate) {
-        defaultStart = new Date(startDate);
-        defaultStart.setDate(defaultStart.getDate() + 2);
-      } else {
-        defaultStart = new Date();
-        defaultStart.setDate(defaultStart.getDate() + 2);
-      }
-
-      if (endDate) {
-        defaultEnd = new Date(endDate);
-        defaultEnd.setDate(defaultEnd.getDate() + 7);
-      } else {
-        defaultEnd = new Date();
-        defaultEnd.setDate(defaultEnd.getDate() + 7);
-      }
-
-      if (defaultEnd <= defaultStart) {
-        defaultEnd = new Date(defaultStart);
-        defaultEnd.setDate(defaultEnd.getDate() + 7);
-      }
-
-      const today = new Date();
-      today.setHours(0, 0, 0, 0);
-      if (defaultStart < today) {
-        defaultStart = new Date(today);
-        defaultStart.setDate(defaultStart.getDate() + 2);
-        defaultEnd = new Date(defaultStart);
-        defaultEnd.setDate(defaultEnd.getDate() + 7);
-      }
-
-      if (saved.dates) {
-        defaultStart = startDate;
-        defaultEnd = endDate;
-      }
-
-      const fp = flatpickr(datepick, {
-        mode: "range",
-        minDate: "today",
-        locale: Russian,
-        dateFormat: "d.m",
-        defaultDate: [defaultStart, defaultEnd],
-        onChange: (selectedDates, dateStr, instance) => {
-          const normalizedDates = clampDateRangeToMaxDays(selectedDates, instance);
-          if (normalizedDates.length === 2) {
-            updateLink({ checkInStart: normalizedDates[0], checkInEnd: normalizedDates[1] });
-          }
-        },
-        onReady: (selectedDates, dateStr, instance) => {
-          if (!selectedDates || selectedDates.length !== 2) {
-            setTimeout(() => {
-              instance.setDate([defaultStart, defaultEnd], true);
-            }, 10);
-          } else {
-            updateLink({ checkInStart: selectedDates[0], checkInEnd: selectedDates[1] });
-          }
-        },
-      });
-    }
+    flatpickr(rootEl.querySelector(".gtm-datepicker"), {
+      mode: "range",
+      minDate: "today",
+      locale: Russian,
+      dateFormat: "d.m",
+      defaultDate: dates,
+      onChange: (selectedDates, dateStr, instance) => {
+        const range = clampDateRangeToMaxDays(selectedDates, instance);
+        if (range.length === 2 && range[1] > range[0]) setDates(range);
+      },
+      // Выбран один день — это одна ночь: без выезда искать нечего.
+      onClose: (selectedDates, dateStr, instance) => {
+        const [from, to] = selectedDates;
+        if (from && !(to > from)) instance.setDate([from, addDays(from, 1)], true);
+      },
+    });
 
     untouched = saved.dates ? "" : datesKey();
     await loadHotelStates();
