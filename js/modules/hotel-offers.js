@@ -13,7 +13,7 @@
  */
 
 import { ADULTS, AGE_MAX, CHILDREN_MAX, HOME_TOWN, agesReady, partyParams, readAges, writeAges } from "./hotel-guests.js";
-import { isSoldOut, nightsToAsk } from "./hotel-days.js";
+import { isFree, isSoldOut, nightsToAsk } from "./hotel-days.js";
 
 /* Сколько ночей можно выбрать: предел хаба. */
 const NIGHTS_MIN = 1;
@@ -779,10 +779,12 @@ export const initHotelOffers = () => {
     syncControls();
     syncBuybar(list, state, "Выберите даты");
     showMessage("Эта дата уже прошла, выберите новые");
+    calendar?.prefetch();
     return;
   }
 
-  apply();
+  // Цены номеров важнее: даты календаря спрашиваем после них.
+  apply().finally(() => calendar?.prefetch());
 };
 
 /** Карточка номера: выбор тарифа и панель «О номере». */
@@ -1030,10 +1032,11 @@ const initCalendar = (form, state, { change, min, onPick, hotel }) => {
 
   const arrow = (path) => `<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="${path}"/></svg>`;
 
-  /* Дни без мест: месяц за месяцем, только пока календарь открыт. Ключ —
-     ночи, гости и перелёт: сменились — прежние ответы не подходят. */
+  /* Свободные и занятые дни, по месяцам. Ближайшие месяцы спрашиваем заранее,
+     остальные — при листании. Ключ — ночи, гости и перелёт: сменились —
+     прежние ответы не подходят. */
   const months = new Map();
-  let loading = null;
+  const pending = new Map(); // ключ → AbortController
   let timer = 0;
   const askNights = () => nightsToAsk({
     nights: state.nights,
@@ -1042,39 +1045,64 @@ const initCalendar = (form, state, { change, min, onPick, hotel }) => {
   });
   const monthKey = (iso) => [iso.slice(0, 7), askNights(), JSON.stringify(partyParams(state))].join("|");
 
-  const stopLoading = () => {
-    window.clearTimeout(timer);
-    loading?.abort();
-    loading = null;
+  /** Месяцы на экране. На телефоне виден один. */
+  const visibleMonths = () =>
+    (window.innerWidth > 768 ? [0, 1] : [0]).map((step) => new Date(view.getFullYear(), view.getMonth() + step, 1));
+
+  const loadMonth = async (first, key) => {
+    const abort = new AbortController();
+    pending.set(key, abort);
+    const payload = await post({
+      action: "bsi_hotels_api_search",
+      hotel,
+      check_in_from: isoDate(first < today ? today : first),
+      check_in_to: isoDate(new Date(first.getFullYear(), first.getMonth() + 1, 0)),
+      nights: String(askNights()),
+      ...partyParams(state),
+    }, abort);
+    if (pending.get(key) === abort) pending.delete(key);
+    if (payload?.success) months.set(key, payload.data);
+    paint();
   };
-  const loadMonths = () => {
-    stopLoading();
-    if (box.hidden || !agesReady(state.ages)) return;
-    // На телефоне виден один месяц.
-    const visible = window.innerWidth > 768 ? [0, 1] : [0];
+
+  const loadMonths = (delay = 300) => {
+    window.clearTimeout(timer);
+    if (!agesReady(state.ages)) return;
+    const wanted = new Map(visibleMonths().map((first) => [monthKey(isoDate(first)), first]));
+    // Пролистали или сменили гостей: ненужные ответы не ждём.
+    pending.forEach((abort, key) => {
+      if (wanted.has(key)) return;
+      pending.delete(key);
+      abort.abort();
+    });
     // Пауза: при быстром листании промежуточные месяцы не спрашиваем.
-    timer = window.setTimeout(async () => {
-      const abort = new AbortController();
-      loading = abort;
-      for (const step of visible) {
-        const first = new Date(view.getFullYear(), view.getMonth() + step, 1);
-        const last = new Date(first.getFullYear(), first.getMonth() + 1, 0);
-        const key = monthKey(isoDate(first));
-        if (months.has(key)) continue;
-        const payload = await post({
-          action: "bsi_hotels_api_search",
-          hotel,
-          check_in_from: isoDate(first < today ? today : first),
-          check_in_to: isoDate(last),
-          nights: String(askNights()),
-          ...partyParams(state),
-        }, abort);
-        if (abort.signal.aborted) return;
-        if (!payload?.success) continue;
-        months.set(key, payload.data);
-        paint();
-      }
-    }, 300);
+    timer = window.setTimeout(() => {
+      wanted.forEach((first, key) => {
+        if (!months.has(key) && !pending.has(key)) loadMonth(first, key);
+      });
+      paint();
+    }, delay);
+  };
+
+  const showStart = () => {
+    const from = state.date ? toDate(state.date) : today;
+    view = new Date(from.getFullYear(), from.getMonth(), 1);
+  };
+
+  /** Заранее, пока календарь закрыт: когда человек дошёл до выбора дат. */
+  const prefetch = () => {
+    const load = () => {
+      if (!box.hidden) return;
+      showStart();
+      loadMonths(0);
+    };
+    if (!("IntersectionObserver" in window)) return load();
+    const observer = new IntersectionObserver((entries) => {
+      if (!entries.some((entry) => entry.isIntersecting)) return;
+      observer.disconnect();
+      load();
+    }, { rootMargin: "300px 0px" });
+    observer.observe(field);
   };
 
   /** Отметки дней без перерисовки: мышь водит конец периода. */
@@ -1088,8 +1116,19 @@ const initCalendar = (form, state, { change, min, onPick, hotel }) => {
       const iso = day.dataset.date;
       day.classList.toggle("is-edge", iso === a || iso === b);
       day.classList.toggle("is-range", Boolean(a && b) && iso > a && iso < b);
-      day.classList.toggle("is-soldout", marks && !day.disabled && isSoldOut(iso, months.get(monthKey(iso))));
+      const known = marks && !day.disabled ? months.get(monthKey(iso)) : null;
+      day.classList.toggle("is-soldout", isSoldOut(iso, known));
+      day.classList.toggle("is-free", isFree(iso, known));
     });
+
+    const legend = box.querySelector(".js-cal-legend");
+    if (!legend) return;
+    const free = marks && Boolean(box.querySelector(".js-cal-day.is-free"));
+    legend.classList.toggle("is-free", free);
+    // Хаб отдал не все даты: без пометки они выглядели бы занятыми.
+    const partial = visibleMonths().some((first) => months.get(monthKey(isoDate(first)))?.complete === false);
+    if (free) legend.textContent = partial ? "Есть места, остальные даты не проверены" : "Есть места";
+    else legend.textContent = marks && pending.size ? "Проверяем даты…" : "";
   };
 
   const render = () => {
@@ -1105,6 +1144,7 @@ const initCalendar = (form, state, { change, min, onPick, hotel }) => {
       <div class="hp-cal__months">${month(view)}${month(new Date(view.getFullYear(), view.getMonth() + 1, 1))}</div>
       <div class="hp-cal__foot">
         <span class="${error ? "hp-cal__error" : "hp-cal__text"}">${error || text}</span>
+        <span class="hp-cal__legend js-cal-legend"></span>
         ${start && state.date ? `<button type="button" class="hp-search__reset js-cal-back">Вернуть ${shortDate(toDate(state.date))} – ${shortDate(checkOut(state.date, state.nights))}</button>` : ""}
       </div>`;
     paint();
@@ -1126,16 +1166,15 @@ const initCalendar = (form, state, { change, min, onPick, hotel }) => {
   const close = () => {
     if (box.hidden) return;
     restore();
-    stopLoading();
+    window.clearTimeout(timer);
     box.hidden = true;
   };
   const open = () => {
     if (!box.hidden) return;
-    const from = state.date ? toDate(state.date) : today;
-    view = new Date(from.getFullYear(), from.getMonth(), 1);
+    showStart();
     box.hidden = false;
     render();
-    loadMonths();
+    loadMonths(0);
   };
 
   field.querySelector(".js-hotel-dates-toggle").addEventListener("click", () => (box.hidden ? open() : close()));
@@ -1202,6 +1241,7 @@ const initCalendar = (form, state, { change, min, onPick, hotel }) => {
 
   return {
     open,
+    prefetch,
     sync: () => {
       showValue();
       if (box.hidden) return;

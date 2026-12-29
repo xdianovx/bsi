@@ -1323,6 +1323,7 @@ $hp-nav-offset: 56px;
 }
 
 .hp-cal__day {
+  position: relative;
   height: 44px;
   padding: 0;
   border: 0;
@@ -1348,6 +1349,19 @@ $hp-nav-offset: 56px;
   &.is-soldout:not(.is-edge) {
     color: $gray-light;
     text-decoration: line-through;
+  }
+
+  /* Места есть: точка под числом. */
+  &.is-free::after {
+    content: "";
+    position: absolute;
+    bottom: 5px;
+    left: 50%;
+    width: 4px;
+    height: 4px;
+    margin-left: -2px;
+    border-radius: 50%;
+    background: $green;
   }
 
   &.is-range {
@@ -1378,6 +1392,25 @@ $hp-nav-offset: 56px;
 
 .hp-cal__error {
   color: $red;
+}
+
+.hp-cal__legend {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  color: $text-gray;
+
+  &:empty {
+    display: none;
+  }
+
+  &.is-free::before {
+    content: "";
+    width: 4px;
+    height: 4px;
+    border-radius: 50%;
+    background: $green;
+  }
 }
 
 /* ── Карточка номера: фото | описание и даты | тарифы ── */
