@@ -3997,15 +3997,22 @@ get_template_part('template-parts/hotels/room-card');
           карточек списка хаба.
         </p>
 
-        <div style="position: relative; height: 120px; background: var(--uikit-muted-bg, #f4f4f6); border-radius: 12px">
-          <a class="hotels-map__pin" href="#" style="position: absolute; top: 70px; left: 80px">
-            <span class="hotels-map__pin-dot"></span>
+        <div style="position: relative; height: 320px; background: var(--uikit-muted-bg, #f4f4f6); border-radius: 12px">
+          <a class="hotels-map__pin hotels-map__pin--price" href="#" style="position: absolute; top: 280px; left: 160px">
+            <span class="hotels-map__pin-label">от 7 291 ₽</span>
             <span class="hotels-map__pin-card" style="display: flex">
-              <b>Adagio Doha 4*</b>
-              <span>Аль Мунтаза</span>
-              <span class="hotels-map__pin-price">от 94 $ за ночь</span>
+              <span class="hotels-map__pin-photo"></span>
+              <span class="hotels-map__pin-text">
+                <span class="hotels-map__pin-name">Adagio Doha</span>
+                <span class="hotels-map__pin-city">Доха</span>
+                <span class="hotels-map__pin-price">от 7 291 ₽ <span class="hotels-map__pin-night">за ночь</span></span>
+              </span>
             </span>
           </a>
+          <div class="hotels-map__cluster" style="position: absolute; top: 280px; left: 380px">
+            <span class="hotels-map__cluster-count">12</span>
+            <span class="hotels-map__cluster-price">от 9 198 ₽</span>
+          </div>
         </div>
       </section>
 

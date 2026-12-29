@@ -51,15 +51,50 @@ const boundsOf = (points) => {
 /** Короткая цена для метки: «от 94 $ за ночь» → «от 94 $». */
 const shortPrice = (price) => String(price || "").replace(/\s*за ночь$/, "");
 
+/** Самая низкая цена группы. Рубли с валютой не сравниваем: есть рубли — берём только их. */
+const lowestPrice = (points) => {
+  const prices = points.map((point) => shortPrice(point.price)).filter(Boolean);
+  const rub = prices.filter((price) => price.includes("₽"));
+  const amount = (price) => Number(price.replace(/\D/g, ""));
+
+  return (rub.length ? rub : prices).sort((a, b) => amount(a) - amount(b))[0] || "";
+};
+
 /**
  * Снимок отеля в карточке метки. Сразу он есть только у отелей текущей
  * страницы каталога, остальным подгружаем при наведении. Нет фото — значок.
  */
 const NO_PHOTO = '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M14.564 14.558a3 3 0 1 1-4.122-4.121"/><path d="m2 2 20 20"/><path d="M20 20H4a2 2 0 0 1-2-2V9a2 2 0 0 1 2-2h1.997a2 2 0 0 0 .819-.175"/><path d="M9.695 4.024A2 2 0 0 1 10.004 4h3.993a2 2 0 0 1 1.76 1.05l.486.9A2 2 0 0 0 18.003 7H20a2 2 0 0 1 2 2v7.344"/></svg>';
 
-const photo = (point) => (point.photo
-  ? `<img src="${escapeHtml(point.photo)}" alt="" loading="lazy" decoding="async">`
-  : NO_PHOTO);
+const SPINNER = '<span class="hotels-map__pin-spinner"></span>';
+
+/** Показывает снимок в карточке: пока грузится — лоадер, не загрузился — значок. */
+const showPhoto = async (box, point) => {
+  if (box.dataset.state) return;
+
+  box.dataset.state = "loading";
+  box.innerHTML = SPINNER;
+  await loadPhoto(point);
+
+  // Хаб не ответил — при следующем наведении спросим снова.
+  const retry = !point.photo && !point.photoRequest;
+
+  if (point.photo) {
+    const img = new Image();
+    img.alt = "";
+    img.src = point.photo;
+    const loaded = await new Promise((resolve) => {
+      img.onload = () => resolve(true);
+      img.onerror = () => resolve(false);
+    });
+    if (loaded) box.replaceChildren(img);
+    else box.innerHTML = NO_PHOTO;
+  } else {
+    box.innerHTML = NO_PHOTO;
+  }
+
+  box.dataset.state = retry ? "" : "ready";
+};
 
 /** Спрашивает снимок один раз на отель и запоминает в точке: метки пересоздаются при зуме. */
 const loadPhoto = async (point) => {
@@ -80,6 +115,34 @@ const loadPhoto = async (point) => {
   }
 };
 
+const STAR = '<svg width="12" height="12" viewBox="0 0 24 24" fill="currentColor"><path d="M11.525 2.295a.53.53 0 0 1 .95 0l2.31 4.679a2.123 2.123 0 0 0 1.595 1.16l5.166.756a.53.53 0 0 1 .294.904l-3.736 3.638a2.123 2.123 0 0 0-.611 1.878l.882 5.14a.53.53 0 0 1-.771.56l-4.618-2.428a2.122 2.122 0 0 0-1.973 0L6.396 21.01a.53.53 0 0 1-.77-.56l.881-5.139a2.122 2.122 0 0 0-.611-1.879L2.16 9.795a.53.53 0 0 1 .294-.906l5.165-.755a2.122 2.122 0 0 0 1.597-1.16z"/></svg>';
+
+/**
+ * Ставит карточку так, чтобы она не уходила за край карты: сверху тесно — под
+ * меткой, тесно с обеих сторон (низкая карта на странице отеля) — фото сбоку.
+ */
+const placeCard = (el) => {
+  const card = el.querySelector(".hotels-map__pin-card");
+  let box = el.closest("ymaps3");
+  while (box?.parentElement?.closest("ymaps3")) box = box.parentElement.closest("ymaps3");
+  if (!card || !box) return;
+
+  const map = box.getBoundingClientRect();
+  const pin = el.getBoundingClientRect();
+  const above = pin.top - Math.max(map.top, 0);
+  const below = Math.min(map.bottom, window.innerHeight) - pin.bottom;
+
+  card.classList.remove("is-compact");
+  card.classList.toggle("is-compact", Math.max(above, below) < card.offsetHeight + 16);
+
+  const { offsetWidth: width, offsetHeight: height } = card;
+  const center = pin.left + pin.width / 2;
+  const left = Math.min(Math.max(center - width / 2, map.left + 8), map.right - width - 8);
+
+  card.classList.toggle("is-below", above < height + 16 && below > above);
+  card.style.marginLeft = `${left - (center - width / 2)}px`;
+};
+
 export const markerElement = (point) => {
   const el = document.createElement("a");
   el.className = point.price ? "hotels-map__pin hotels-map__pin--price" : "hotels-map__pin";
@@ -94,20 +157,19 @@ export const markerElement = (point) => {
   el.innerHTML = `
     ${label}
     <span class="hotels-map__pin-card">
-      <span class="hotels-map__pin-photo">${photo(point)}</span>
+      <span class="hotels-map__pin-photo">${SPINNER}</span>
       <span class="hotels-map__pin-text">
-        <b>${escapeHtml(point.name)}${point.stars ? ` ${point.stars}*` : ""}</b>
-        ${point.city ? `<span>${escapeHtml(point.city)}</span>` : ""}
-        ${point.price ? `<span class="hotels-map__pin-price">${escapeHtml(point.price)}</span>` : ""}
+        ${point.stars ? `<span class="hotels-map__pin-stars">${STAR.repeat(point.stars)}</span>` : ""}
+        <span class="hotels-map__pin-name">${escapeHtml(point.name)}</span>
+        ${point.city ? `<span class="hotels-map__pin-city">${escapeHtml(point.city)}</span>` : ""}
+        ${point.price ? `<span class="hotels-map__pin-price">${escapeHtml(shortPrice(point.price))} <span class="hotels-map__pin-night">за ночь</span></span>` : ""}
       </span>
     </span>
   `;
 
-  el.addEventListener("mouseenter", async () => {
-    if (point.photo) return;
-
-    await loadPhoto(point);
-    if (point.photo) el.querySelector(".hotels-map__pin-photo").innerHTML = photo(point);
+  el.addEventListener("mouseenter", () => {
+    placeCard(el);
+    showPhoto(el.querySelector(".hotels-map__pin-photo"), point);
   });
 
   return el;
@@ -134,8 +196,105 @@ export const liftOnHover = (marker, element, signal) => {
   element.addEventListener("mouseleave", () => lift(false), { signal });
 };
 
-/** Начиная со скольких точек метки группируются в кластеры. */
-const CLUSTER_FROM = 40;
+/** Просвет между соседними метками, px. */
+const GAP = 4;
+
+/** Высота метки и ширина знака при кегле 12px — с запасом, чтобы метки не касались. */
+const PIN_HEIGHT = 28;
+const CHAR_WIDTH = 7.5;
+
+/** Ширина метки на экране: у группы — кружок с числом и цена, у отеля — цена. */
+const widthOf = ({ features, price }) => {
+  const text = price.length * CHAR_WIDTH;
+  if (features.length === 1) return price ? text + 20 : 14;
+
+  return Math.max(20, 10 + String(features.length).length * CHAR_WIDTH) + 8 + (price ? text + 10 : 0);
+};
+
+const merge = (a, b) => {
+  const features = a.features.concat(b.features);
+  const part = b.features.length / features.length;
+
+  return {
+    x: a.x + (b.x - a.x) * part,
+    y: a.y + (b.y - a.y) * part,
+    features,
+    price: lowestPrice(features.map((feature) => feature.properties)),
+  };
+};
+
+const overlap = (a, b) =>
+  Math.abs(a.y - b.y) < PIN_HEIGHT + GAP && Math.abs(a.x - b.x) < (widthOf(a) + widthOf(b)) / 2 + GAP;
+
+/**
+ * Группировка для YMapClusterer: объединяет только метки, которые на экране
+ * задевают друг друга. Штатная clusterByGrid делит карту на квадраты и ширины
+ * метки не знает — широкие капсулы с ценой ложились одна на другую.
+ *
+ * Считаем сразу по всем точкам и запоминаем на каждый масштаб: при сдвиге
+ * карты группы не меняются. Рисуем только то, что попадает в окно.
+ */
+const clusterByOverlap = (features) => {
+  const byZoom = new Map();
+
+  const build = (projection, scale) => {
+    // Сначала по мелкой сетке: сравнивать тысячу точек каждую с каждой долго.
+    const cells = new Map();
+    features.forEach((feature) => {
+      const world = projection.toWorldCoordinates(feature.geometry.coordinates);
+      const item = {
+        x: world.x * scale,
+        y: world.y * scale,
+        features: [feature],
+        price: shortPrice(feature.properties.price),
+      };
+      const key = `${Math.floor(item.x / PIN_HEIGHT)}:${Math.floor(item.y / PIN_HEIGHT)}`;
+      const cell = cells.get(key);
+      cells.set(key, cell ? merge(cell, item) : item);
+    });
+
+    // Объединённая метка шире и стоит в новом месте — сверяем её с остальными заново.
+    const queue = [...cells.values()].sort((a, b) => a.features.length - b.features.length);
+    const done = [];
+    while (queue.length) {
+      const item = queue.pop();
+      const hit = done.findIndex((other) => overlap(item, other));
+      if (hit === -1) done.push(item);
+      else queue.push(merge(done.splice(hit, 1)[0], item));
+    }
+
+    return done.map((item) => {
+      const world = { x: item.x / scale, y: item.y / scale };
+
+      return {
+        world,
+        lnglat: item.features.length === 1
+          ? item.features[0].geometry.coordinates
+          : projection.fromWorldCoordinates(world),
+        clusterId: item.features.map((feature) => feature.id).join("-"),
+        features: item.features,
+      };
+    });
+  };
+
+  return {
+    // `features` из аргументов не берём: туда приходят только точки в окне карты.
+    render({ map }) {
+      const zoom = Math.floor(map.zoom * 2) / 2;
+      // Мир Яндекса — от −1 до 1, на экране это 256px на нулевом масштабе.
+      if (!byZoom.has(zoom)) byZoom.set(zoom, build(map.projection, 128 * 2 ** zoom));
+
+      const scale = 128 * 2 ** map.zoom;
+      const center = map.projection.toWorldCoordinates(map.center);
+
+      return byZoom.get(zoom).filter(
+        ({ world }) =>
+          Math.abs(world.x - center.x) * scale < map.size.x / 2 + 100 &&
+          Math.abs(world.y - center.y) * scale < map.size.y / 2 + 100,
+      );
+    },
+  };
+};
 
 /** Слушатели прошлой карты: каталог перерисовывается, старые надо снимать. */
 let listeners = null;
@@ -155,10 +314,10 @@ const locationOf = (points) => {
     : { bounds: boundsOf(points), padding: { top: 48, bottom: 48, left: 48, right: 48 } };
 };
 
-/* Точек бывает больше тысячи: без группировки они сливаются в пятно.
+/* Без группировки метки ложатся друг на друга даже у пары десятков отелей.
    Пакет внешний — не загрузился, рисуем метки поштучно. */
 const loadClusterer = async (points) => {
-  if (points.length <= CLUSTER_FROM) return null;
+  if (points.length < 2) return null;
 
   try {
     if (typeof ymaps3.import.registerCdn === "function") {
@@ -287,8 +446,34 @@ export const initHotelsMap = async () => {
       { signal },
     );
 
+    /* Наведение на карточку в списке подсвечивает метку отеля, а если он
+       в группе — всю группу. Метки пересоздаются при зуме, поэтому помним
+       выбранный отель и сверяем с ним каждую новую. */
+    let marks = [];
+    let hovered = "";
+
+    const paint = ({ element, ids }) => element.classList.toggle("is-active", hovered !== "" && ids.has(hovered));
+    const remember = (element, points) => {
+      const mark = { element, ids: new Set(points.map((point) => String(point.id))) };
+      marks.push(mark);
+      paint(mark);
+    };
+    const highlight = (id) => {
+      if (id === hovered) return;
+      hovered = id;
+      marks.forEach(paint);
+    };
+
+    document.addEventListener(
+      "mouseover",
+      (event) => highlight(event.target.closest?.(".api-row[data-hotel]")?.dataset.hotel || ""),
+      { signal },
+    );
+    document.documentElement.addEventListener("mouseleave", () => highlight(""), { signal });
+
     const createMarker = (point) => {
       const element = markerElement(point);
+      remember(element, [point]);
       const marker = new YMapMarker(
         { coordinates: [point.lng, point.lat], mapFollowsOnClick: false, zIndex: BASE_Z },
         element,
@@ -307,20 +492,29 @@ export const initHotelsMap = async () => {
 
     const draw = (points, clusterer) => {
       if (clusterer) {
+        const features = points.map((point, index) => ({
+          type: "Feature",
+          id: String(index),
+          geometry: { type: "Point", coordinates: [point.lng, point.lat] },
+          properties: point,
+        }));
+
         add(
           new clusterer.YMapClusterer({
-            method: clusterer.clusterByGrid({ gridSize: 64 }),
-            features: points.map((point, index) => ({
-              type: "Feature",
-              id: String(index),
-              geometry: { type: "Point", coordinates: [point.lng, point.lat] },
-              properties: point,
-            })),
+            method: clusterByOverlap(features),
+            features,
             marker: (feature) => createMarker(feature.properties),
             cluster: (coordinates, features) => {
               const element = document.createElement("div");
               element.className = "hotels-map__cluster";
-              element.textContent = String(features.length);
+
+              const price = lowestPrice(features.map((feature) => feature.properties));
+              element.innerHTML = `
+                <span class="hotels-map__cluster-count">${features.length}</span>
+                ${price ? `<span class="hotels-map__cluster-price">${escapeHtml(price)}</span>` : ""}
+              `;
+
+              remember(element, features.map((feature) => feature.properties));
 
               element.addEventListener("click", () => {
                 /* Отели одного комплекса стоят в одной точке, и увеличение такую
@@ -353,6 +547,7 @@ export const initHotelsMap = async () => {
       popup.hidden = true;
       layers.forEach((layer) => map.removeChild(layer));
       layers = [];
+      marks = [];
       location = locationOf(points);
       draw(points, clusterer);
       fit();
