@@ -145,7 +145,7 @@ function bsi_hotels_api_parse_hotel_request(): ?array
     return null;
   }
 
-  $country = get_page_by_path($parts[1], OBJECT, 'country');
+  $country = bsi_hotels_api_country_by_path($parts[1]);
   if (!$country instanceof WP_Post) {
     return null;
   }
@@ -229,7 +229,7 @@ function bsi_hotels_api_validate_resort(): void
   }
 
   $country_slug = (string) get_query_var('country_hotels');
-  $country = $country_slug !== '' ? get_page_by_path($country_slug, OBJECT, 'country') : null;
+  $country = bsi_hotels_api_country_by_path($country_slug);
 
   if (!$country instanceof WP_Post) {
     return;

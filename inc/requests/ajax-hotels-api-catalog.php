@@ -15,10 +15,10 @@ add_action('wp_ajax_nopriv_bsi_hotels_api_catalog', 'bsi_hotels_api_catalog_ajax
 
 function bsi_hotels_api_catalog_ajax(): void
 {
-  $country_id = isset($_POST['country_id']) ? absint($_POST['country_id']) : 0;
-  $country = $country_id ? get_post($country_id) : null;
+  $country_id = isset($_POST['country_id']) ? (int) $_POST['country_id'] : 0;
+  $country = bsi_hotels_api_country_by_id($country_id);
 
-  if (!$country instanceof WP_Post || $country->post_type !== 'country') {
+  if (!$country) {
     wp_send_json_error(['message' => 'Страна не найдена'], 400);
   }
 

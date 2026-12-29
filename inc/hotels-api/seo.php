@@ -32,7 +32,7 @@ function bsi_hotels_api_seo_resort(): ?array
     return null;
   }
 
-  $country = get_page_by_path($country_slug, OBJECT, 'country');
+  $country = bsi_hotels_api_country_by_path($country_slug);
   if (!$country instanceof WP_Post) {
     return null;
   }
@@ -67,7 +67,7 @@ function bsi_hotels_api_seo_catalog_country(): ?WP_Post
     return null;
   }
 
-  $country = get_page_by_path($slug, OBJECT, 'country');
+  $country = bsi_hotels_api_country_by_path($slug);
 
   return $country instanceof WP_Post && bsi_hotels_api_country_slug((int) $country->ID) !== '' ? $country : null;
 }
@@ -85,7 +85,9 @@ function bsi_hotels_api_seo_catalog_title(WP_Post $country): string
 function bsi_hotels_api_catalog_heading(WP_Post $country): string
 {
   $name = (string) $country->post_title;
-  $where = trim((string) bsi_country_locative_title((int) $country->ID));
+  $where = bsi_hotels_api_is_virtual_country($country)
+    ? (bsi_country_locative_map()[$name] ?? '')
+    : trim((string) bsi_country_locative_title((int) $country->ID));
   if ($where === '' || ($where === $name && !isset(bsi_country_locative_map()[$name]))) {
     return 'Отели: ' . $name;
   }
@@ -139,7 +141,17 @@ function bsi_hotels_api_seo_meta(): array
 
   $country = bsi_hotels_api_seo_catalog_country();
 
-  return $country ? ['title' => bsi_hotels_api_seo_catalog_title($country)] : [];
+  if (!$country) {
+    return [];
+  }
+
+  $meta = ['title' => bsi_hotels_api_seo_catalog_title($country)];
+  // У страны без записи WordPress описание из inc/seo.php не собирается.
+  if (bsi_hotels_api_is_virtual_country($country)) {
+    $meta['description'] = "Отели: {$country->post_title}. Каталог с описаниями, фото и удобствами. Подбор отеля под даты и бюджет, бронирование от туроператора BSI Group.";
+  }
+
+  return $meta;
 }
 
 /* Превью ссылки в мессенджерах берёт те же тексты, что выдача. */
@@ -195,7 +207,9 @@ function bsi_hotels_api_seo_current_url(): string
 
   $resort = bsi_hotels_api_seo_resort();
   if (!$resort) {
-    return '';
+    $country = bsi_hotels_api_seo_catalog_country();
+
+    return $country && bsi_hotels_api_is_virtual_country($country) ? bsi_hotels_api_catalog_url($country) : '';
   }
 
   $url = bsi_hotels_api_resort_url(
@@ -299,13 +313,27 @@ add_filter('wpseo_breadcrumb_links', function (array $links): array {
   $hotel = bsi_hotels_api_seo_hotel();
   $resort = bsi_hotels_api_seo_resort();
 
-  if (!$hotel && !$resort) {
+  $country = $hotel['country'] ?? $resort['country'] ?? bsi_hotels_api_seo_catalog_country();
+
+  if (!$country || (!$hotel && !$resort && !bsi_hotels_api_is_virtual_country($country))) {
     return $links;
   }
 
-  $country = $hotel ? $hotel['country'] : $resort['country'];
-
   $trail = [['url' => home_url('/'), 'text' => 'Главная']];
+
+  // Страницы страны ещё нет: «Главная → Отели → Кения → …».
+  if (bsi_hotels_api_is_virtual_country($country)) {
+    $trail[] = ['url' => home_url('/hotels/'), 'text' => 'Отели'];
+    $trail[] = ['url' => bsi_hotels_api_catalog_url($country), 'text' => $country->post_title];
+    if ($hotel || $resort) {
+      $trail[] = [
+        'url' => bsi_hotels_api_seo_current_url(),
+        'text' => (string) ($hotel['hotel']['name'] ?? $resort['resort']['name']),
+      ];
+    }
+
+    return $trail;
+  }
 
   // «Страны» — как в остальных крошках сайта.
   $countries_archive = get_post_type_archive_link('country');
@@ -349,7 +377,11 @@ add_action('wp_footer', static function (): void {
     return;
   }
 
-  $trail = array_filter([
+  $trail = bsi_hotels_api_is_virtual_country($country) ? [
+    ['Главная', home_url('/')],
+    ['Отели', home_url('/hotels/')],
+    [$country->post_title, bsi_hotels_api_catalog_url($country)],
+  ] : array_filter([
     ['Главная', home_url('/')],
     ['Страны', (string) get_post_type_archive_link('country')],
     [get_the_title($country), (string) get_permalink($country)],
@@ -385,7 +417,7 @@ function bsi_hotels_api_seo_itemlist_schema(): void
   }
 
   $country_slug = (string) get_query_var('country_hotels');
-  $country = get_page_by_path($country_slug, OBJECT, 'country');
+  $country = bsi_hotels_api_country_by_path($country_slug);
   if (!$country instanceof WP_Post) {
     return;
   }

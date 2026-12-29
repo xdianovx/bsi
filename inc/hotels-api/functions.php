@@ -7,6 +7,7 @@ require_once __DIR__ . '/hotel-page.php';
 require_once __DIR__ . '/seo.php';
 require_once __DIR__ . '/sitemap.php';
 require_once __DIR__ . '/landing.php';
+require_once __DIR__ . '/virtual-country.php';
 
 /**
  * Срочное обновление: кнопка «Обновить отели» в верхней панели сайта.
@@ -95,7 +96,10 @@ function bsi_hotels_api(): ?HotelsApiClient
  */
 function bsi_hotels_api_country_slug(int $country_id): string
 {
-  if ($country_id <= 0) {
+  if ($country_id < 0) {
+    return bsi_hotels_api_virtual_slug($country_id);
+  }
+  if ($country_id === 0) {
     return '';
   }
 
@@ -686,7 +690,8 @@ function bsi_hotels_api_resort_city(int $term_id): ?array
 
 /**
  * Страна WordPress по слагу страны в хабе — нужна, чтобы построить адреса
- * каталога и карточек от курорта.
+ * каталога и карточек от курорта. Записи ещё нет — временная страна
+ * (virtual-country.php).
  */
 function bsi_hotels_api_country_post(string $api_country_slug): ?WP_Post
 {
@@ -713,7 +718,7 @@ function bsi_hotels_api_country_post(string $api_country_slug): ?WP_Post
     }
   }
 
-  return $cache[$api_country_slug] = null;
+  return $cache[$api_country_slug] = bsi_hotels_api_virtual_country($api_country_slug);
 }
 
 /**

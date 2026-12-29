@@ -154,7 +154,7 @@ function bsi_country_hotels_template(string $template): string
 {
   if (get_query_var('country_hotels')) {
     $country_slug = get_query_var('country_hotels');
-    $country = get_page_by_path($country_slug, OBJECT, 'country');
+    $country = bsi_hotels_api_country_by_path((string) $country_slug);
 
     if ($country) {
       global $country_hotels_data;

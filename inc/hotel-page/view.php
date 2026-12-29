@@ -71,13 +71,11 @@ function bsi_hotel_view_from_api(array $hotel, WP_Post $country): array
 
   $view['place'][] = [
     'label' => get_the_title($country),
-    'url' => get_permalink($country),
+    'url' => bsi_hotels_api_country_url($country),
   ];
 
   /* Флаг берём у страны в WordPress: хаб его не отдаёт, а в админке он уже есть. */
-  if (function_exists('bsi_get_country_flag_url')) {
-    $view['flag'] = bsi_get_country_flag_url((int) $country->ID);
-  }
+  $view['flag'] = bsi_hotels_api_country_flag($country);
 
   $city = (string) ($hotel['city']['name'] ?? '');
   $city_slug = (string) ($hotel['city']['slug'] ?? '');

@@ -90,7 +90,7 @@ function bsi_hotels_section_country(): string
   }
 
   $slug = (string) (get_query_var('country_hotels') ?: get_query_var('country_hotels_info'));
-  $country = $slug !== '' ? get_page_by_path($slug, OBJECT, 'country') : null;
+  $country = $slug !== '' ? bsi_hotels_api_country_by_path($slug) : null;
 
   if (!$country && is_singular(['hotel', 'hotel_info']) && function_exists('get_field')) {
     $country = get_field(is_singular('hotel') ? 'hotel_country' : 'hotel_info_country', get_queried_object_id(), false);
@@ -190,7 +190,7 @@ function bsi_hotels_landing_links(HotelsApiClient $client): array
       'name' => get_the_title($country),
       'slug' => $slug,
       'url' => $url,
-      'flag' => bsi_get_country_flag_url((int) $country->ID),
+      'flag' => bsi_hotels_api_country_flag($country),
       'hotels' => (int) ($item['hotels'] ?? 0),
       'cities' => array_map(static fn($city) => [
         'name' => (string) ($city['name'] ?? ''),

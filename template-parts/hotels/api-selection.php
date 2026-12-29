@@ -35,7 +35,7 @@ foreach ($hotels as $hotel) {
   $countries[$slug] = [
     'post' => $post,
     'name' => $post ? get_the_title($post) : (string) ($hotel['country']['name'] ?? ''),
-    'flag' => $post ? bsi_get_country_flag_url((int) $post->ID) : '',
+    'flag' => $post ? bsi_hotels_api_country_flag($post) : '',
   ];
 }
 $countries = array_replace(array_intersect_key(array_flip($pinned), $countries), $countries);
