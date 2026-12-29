@@ -96,7 +96,7 @@ $prices_updating = ($hotel['prices_status'] ?? '') === 'updating';
     <?php if ($instant): ?>
       <?php /* На узкой карточке полная подпись не помещается в строку. */ ?>
       <p class="api-row__instant">
-        <?= bsi_lucide_icon('circle-check', ['stroke' => 'currentColor']); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- иконка из темы ?>
+        <?= bsi_lucide_icon('zap', ['stroke' => 'currentColor']); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- иконка из темы ?>
         <span class="api-row__instant-full">Мгновенное подтверждение</span>
         <span class="api-row__instant-short">Подтвердим сразу</span>
       </p>

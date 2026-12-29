@@ -1171,16 +1171,13 @@ body.is-hotels-map-open {
   min-height: 200px;
 }
 
-/* Мгновенное подтверждение: бледно-зелёная плашка, текст и иконка зелёные. */
+/* Мгновенное подтверждение: молния и зелёный текст, без фона. */
 .api-row__instant {
   display: flex;
   align-items: center;
   align-self: flex-start;
   gap: 4px;
   margin: 0 0 8px;
-  padding: 2px 8px 2px 4px;
-  border-radius: $radius-xs;
-  background: $green-light;
   color: $green-dark;
   font-size: 14px;
   line-height: 140%;
