@@ -9,6 +9,7 @@
  * @var WP_Post $args['country']
  * @var array   $args['catalog'] результат bsi_hotels_api_catalog_query()
  * @var int     $args['paged']
+ * @var string  $args['part']    '' — всё; 'results' — без панели фильтров; 'rows' — ещё и без карты
  */
 
 $country = $args['country'] ?? null;
@@ -39,7 +40,8 @@ foreach ($resorts as $city) {
 }
 
 // Карта показывает ту же выборку, что и список.
-$map = bsi_hotels_api_map_points($country, $resort, $list['items'], $filters);
+$part = (string) ($args['part'] ?? '');
+$map = $part === 'rows' ? ['points' => []] : bsi_hotels_api_map_points($country, $resort, $list['items'], $filters);
 $has_more = $paged < (int) $list['pages'];
 ?>
 
@@ -52,14 +54,24 @@ $has_more = $paged < (int) $list['pages'];
      data-instant="<?= in_array('instant', $filters['flags'] ?? [], true) ? '1' : ''; ?>">
   <div class="hotels-catalog__inner">
 
-    <?php get_template_part('template-parts/pages/country/hotels-api-filters', null, [
-      'filters' => $filters,
-      'action' => $base_url,
-      'catalog_url' => $catalog_url,
-      'resorts' => $resorts,
-      'resort' => $resort,
-      'total' => (int) ($list['total'] ?? 0),
-    ]); ?>
+    <?php
+    if ($part === '') {
+      get_template_part('template-parts/pages/country/hotels-api-filters', null, [
+        'filters' => $filters,
+        'action' => $base_url,
+        'catalog_url' => $catalog_url,
+        'resorts' => $resorts,
+        'resort' => $resort,
+        'total' => (int) ($list['total'] ?? 0),
+      ]);
+    } elseif ($part === 'results') {
+      get_template_part('template-parts/pages/country/hotels-api-filters-bar', null, [
+        'action' => $base_url,
+        'active' => bsi_hotels_api_filters_active($filters),
+        'total' => (int) ($list['total'] ?? 0),
+      ]);
+    }
+    ?>
 
     <div class="hotels-catalog__list">
       <?php /* Поле стоит вне панели, но принадлежит форме фильтров через form. */ ?>

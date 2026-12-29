@@ -236,10 +236,10 @@ class HotelsApiClient
     return is_array($data['items'] ?? null) ? $data['items'] : [];
   }
 
-  /** Удобства отеля по категориям: название и иконка категории, внутри слаги для фильтра. */
+  /** Удобства отеля и номера (категория `in-room`): название и иконка категории, внутри слаги для фильтра. */
   public function amenityGroups(): array
   {
-    $data = $this->get('/v1/amenities', ['scope' => 'hotel'], self::CACHE_AMENITIES, self::TIMEOUT_DICT);
+    $data = $this->get('/v1/amenities', [], self::CACHE_AMENITIES, self::TIMEOUT_DICT);
     return is_array($data['groups'] ?? null) ? $data['groups'] : [];
   }
 

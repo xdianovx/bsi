@@ -800,6 +800,18 @@ body.is-hotels-map-open {
   line-height: 120%;
 }
 
+/* Подзаголовок внутри группы: «В отеле», «В номере». */
+.hotels-filters__group-subtitle {
+  margin: 0;
+  font-size: 14px;
+  font-weight: 600;
+  line-height: 120%;
+}
+
+.hotels-filters__group-body+.hotels-filters__group-subtitle {
+  margin-top: 4px;
+}
+
 /* Длинный хвост списка — под раскрытие, чтобы панель не уезжала вниз.
    Триггер стоит под списком и в раскрытом виде остаётся под ним же
    (`order`), иначе «Ещё курорты» зависает посреди строк. */

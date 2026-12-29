@@ -140,11 +140,41 @@ const CLUSTER_FROM = 40;
 /** Слушатели прошлой карты: каталог перерисовывается, старые надо снимать. */
 let listeners = null;
 
+/** Карта на странице. При отборе меняем на ней только метки: создавать её заново долго. */
+let current = null;
+
+/* Карта охватывает все метки выборки: одна точка — крупный план, разбросаны
+   по стране — общий. Отступы, чтобы крайние метки не липли к краю. */
+const locationOf = (points) => {
+  const lngs = points.map((point) => point.lng);
+  const lats = points.map((point) => point.lat);
+  const tight = Math.max(Math.max(...lngs) - Math.min(...lngs), Math.max(...lats) - Math.min(...lats)) < SAME_SPOT;
+
+  return tight
+    ? { center: [points[0].lng, points[0].lat], zoom: 15 }
+    : { bounds: boundsOf(points), padding: { top: 48, bottom: 48, left: 48, right: 48 } };
+};
+
+/* Точек бывает больше тысячи: без группировки они сливаются в пятно.
+   Пакет внешний — не загрузился, рисуем метки поштучно. */
+const loadClusterer = async (points) => {
+  if (points.length <= CLUSTER_FROM) return null;
+
+  try {
+    if (typeof ymaps3.import.registerCdn === "function") {
+      ymaps3.import.registerCdn("https://cdn.jsdelivr.net/npm/{package}", "@yandex/ymaps3-clusterer@0.0");
+    }
+    return await ymaps3.import("@yandex/ymaps3-clusterer");
+  } catch (error) {
+    return null;
+  }
+};
+
 export const initHotelsMap = async () => {
   const container = document.querySelector(".js-hotels-map");
   const data = document.querySelector(".js-hotels-map-data");
 
-  if (!container || !data || container.dataset.ready === "1") return;
+  if (!container || !data) return;
 
   let points;
   try {
@@ -154,6 +184,13 @@ export const initHotelsMap = async () => {
   }
 
   if (!points.length || typeof ymaps3 === "undefined") return;
+
+  if (current?.container === container) {
+    current.show(points);
+    return;
+  }
+
+  current = null;
 
   listeners?.abort();
   listeners = new AbortController();
@@ -167,16 +204,6 @@ export const initHotelsMap = async () => {
 
   const { YMap, YMapDefaultSchemeLayer, YMapDefaultFeaturesLayer, YMapMarker, YMapControls } = ymaps3;
 
-  /* Карта охватывает все метки выборки: одна точка — крупный план, разбросаны
-     по стране — общий. Отступы, чтобы крайние метки не липли к краю. */
-  const lngs = points.map((point) => point.lng);
-  const lats = points.map((point) => point.lat);
-  const tight = Math.max(Math.max(...lngs) - Math.min(...lngs), Math.max(...lats) - Math.min(...lats)) < SAME_SPOT;
-
-  const location = tight
-    ? { center: [points[0].lng, points[0].lat], zoom: 15 }
-    : { bounds: boundsOf(points), padding: { top: 48, bottom: 48, left: 48, right: 48 } };
-
   // Кнопки зума живут в отдельном пакете темы — без них останется только
   // перетаскивание и двойной клик.
   let YMapZoomControl;
@@ -189,21 +216,12 @@ export const initHotelsMap = async () => {
     YMapZoomControl = null;
   }
 
-  /* Точек бывает больше тысячи: без группировки они сливаются в пятно.
-     Пакет внешний — не загрузился, рисуем метки поштучно. */
-  let clusterer = null;
-  if (points.length > CLUSTER_FROM) {
-    try {
-      if (typeof ymaps3.import.registerCdn === "function") {
-        ymaps3.import.registerCdn("https://cdn.jsdelivr.net/npm/{package}", "@yandex/ymaps3-clusterer@0.0");
-      }
-      clusterer = await ymaps3.import("@yandex/ymaps3-clusterer");
-    } catch (error) {
-      clusterer = null;
-    }
-  }
+  const firstClusterer = await loadClusterer(points);
 
-  // Наведённая метка встаёт над соседними — иначе они закрывают её карточку.
+  // Пока грузились пакеты, каталог перерисовали — карту строит новый вызов.
+  if (signal.aborted) return;
+
+  let location = locationOf(points);
 
   // Колесо перехватываем только после клика по карте, иначе страница
   // перестаёт прокручиваться над ней.
@@ -281,42 +299,66 @@ export const initHotelsMap = async () => {
       return marker;
     };
 
-    if (clusterer) {
-      map.addChild(
-        new clusterer.YMapClusterer({
-          method: clusterer.clusterByGrid({ gridSize: 64 }),
-          features: points.map((point, index) => ({
-            type: "Feature",
-            id: String(index),
-            geometry: { type: "Point", coordinates: [point.lng, point.lat] },
-            properties: point,
-          })),
-          marker: (feature) => createMarker(feature.properties),
-          cluster: (coordinates, features) => {
-            const element = document.createElement("div");
-            element.className = "hotels-map__cluster";
-            element.textContent = String(features.length);
+    let layers = [];
+    const add = (layer) => {
+      map.addChild(layer);
+      layers.push(layer);
+    };
 
-            element.addEventListener("click", () => {
-              /* Отели одного комплекса стоят в одной точке, и увеличение такую
-                 группу не разбивает — показываем список прямо на карте. */
-              if (spread(features) < SAME_SPOT) {
-                showList(features.map((feature) => feature.properties));
-                return;
-              }
+    const draw = (points, clusterer) => {
+      if (clusterer) {
+        add(
+          new clusterer.YMapClusterer({
+            method: clusterer.clusterByGrid({ gridSize: 64 }),
+            features: points.map((point, index) => ({
+              type: "Feature",
+              id: String(index),
+              geometry: { type: "Point", coordinates: [point.lng, point.lat] },
+              properties: point,
+            })),
+            marker: (feature) => createMarker(feature.properties),
+            cluster: (coordinates, features) => {
+              const element = document.createElement("div");
+              element.className = "hotels-map__cluster";
+              element.textContent = String(features.length);
 
-              map.setLocation({ center: coordinates, zoom: map.zoom + 2, duration: 300 });
-            });
+              element.addEventListener("click", () => {
+                /* Отели одного комплекса стоят в одной точке, и увеличение такую
+                   группу не разбивает — показываем список прямо на карте. */
+                if (spread(features) < SAME_SPOT) {
+                  showList(features.map((feature) => feature.properties));
+                  return;
+                }
 
-            return new YMapMarker({ coordinates, zIndex: BASE_Z }, element);
-          },
-        }),
-      );
-    } else {
-        points.forEach((point) => map.addChild(createMarker(point)));
-    }
+                map.setLocation({ center: coordinates, zoom: map.zoom + 2, duration: 300 });
+              });
 
-    container.dataset.ready = "1";
+              return new YMapMarker({ coordinates, zIndex: BASE_Z }, element);
+            },
+          }),
+        );
+      } else {
+        points.forEach((point) => add(createMarker(point)));
+      }
+    };
+
+    draw(points, firstClusterer);
+
+    let turn = 0;
+    const show = async (points) => {
+      const ticket = ++turn;
+      const clusterer = await loadClusterer(points);
+      if (ticket !== turn || signal.aborted) return;
+
+      popup.hidden = true;
+      layers.forEach((layer) => map.removeChild(layer));
+      layers = [];
+      location = locationOf(points);
+      draw(points, clusterer);
+      fit();
+    };
+
+    current = { container, show };
   } catch (error) {
     container.remove();
   }

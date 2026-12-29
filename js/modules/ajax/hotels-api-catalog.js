@@ -42,39 +42,39 @@ const keepPanelState = (root) => {
 };
 
 /**
- * Подменяет только результаты: список, счётчик, пагинацию и карту.
+ * Подменяет только выдачу: список, счётчик и метки карты. Панель фильтров,
+ * поле поиска и сама карта остаются прежними.
  *
- * Панель фильтров остаётся прежней — вместе с фокусом и введённым текстом.
- * Возвращает false, если разметки не хватило: тогда зовущий перерисует всё.
+ * Возвращает false, если разметка не сошлась: тогда зовущий перерисует всё.
  */
-const RESULT_PARTS = [
-  ".js-hotels-rows",
-  ".hotels-catalog__counter",
-  ".hotels-catalog__more",
-  ".hotels-catalog__empty",
-  ".js-hotels-map-data",
-];
-
-const swapResults = (root, html) => {
+const swapResults = (root, html, query) => {
   const parsed = new DOMParser().parseFromString(html, "text/html");
-  const list = parsed.querySelector(".js-hotels-rows");
-  const current = root.querySelector(".js-hotels-rows");
+  const find = (selector) => [parsed.querySelector(selector), root.querySelector(selector)];
 
-  if (!list || !current) return false;
+  const [nextCatalog, catalog] = find(".hotels-catalog");
+  const [nextList, list] = find(".hotels-catalog__list");
+  const [nextMap, map] = find(".js-hotels-map-data");
 
-  RESULT_PARTS.forEach((selector) => {
-    const next = parsed.querySelector(selector);
-    const node = root.querySelector(selector);
+  // Карта появилась или пропала — меняется вся сетка каталога.
+  if (!nextList || !list || Boolean(nextMap) !== Boolean(map)) return false;
 
-    if (node && next) {
-      node.replaceWith(next.cloneNode(true));
-      return;
-    }
+  catalog.dataset.instant = nextCatalog.dataset.instant;
 
-    // Блока больше нет в ответе (кончились страницы, ушла заглушка) — убираем.
-    if (node && !next) {
-      node.remove();
-    }
+  // Поле поиска не трогаем: в нём могут печатать.
+  const isSearch = (node) => node.matches(".hotels-catalog__search");
+  [...list.children].filter((node) => !isSearch(node)).forEach((node) => node.remove());
+  list.append(...[...nextList.children].filter((node) => !isSearch(node)));
+
+  if (map) map.textContent = nextMap.textContent;
+
+  const [nextBar, bar] = find(".hotels-filters__bar");
+  if (bar && nextBar) bar.replaceWith(nextBar);
+
+  // Смена курорта сохраняет остальной отбор.
+  root.querySelectorAll(".hotels-filters__resort").forEach((link) => {
+    const url = new URL(link.href);
+    url.search = query;
+    link.href = url.href;
   });
 
   return true;
@@ -154,15 +154,21 @@ export const initHotelsApiCatalog = () => {
   const countryId = root.dataset.country;
   const baseUrl = root.dataset.url;
   let request = 0;
+  let abort = null;
 
-  /** Запрос каталога к серверу; страницу, курорт и фильтры передаём явно. */
-  const fetchCatalog = async (page, resort, query = "") => {
+  /**
+   * Запрос каталога к серверу; страницу, курорт и фильтры передаём явно.
+   *
+   * @param {"" | "results" | "rows"} [part] всё, выдача без панели фильтров или одни карточки
+   */
+  const fetchCatalog = async (page, resort, query = "", part = "", signal = undefined) => {
     const body = new URLSearchParams({
       action: "bsi_hotels_api_catalog",
       country_id: countryId,
       page: String(page),
       resort: resort || "",
       filters: query,
+      part,
     });
 
     const response = await fetch(ajax.url, {
@@ -170,6 +176,7 @@ export const initHotelsApiCatalog = () => {
       headers: { "Content-Type": "application/x-www-form-urlencoded; charset=UTF-8" },
       body: body.toString(),
       credentials: "same-origin",
+      signal,
     });
 
     return response.json();
@@ -230,12 +237,16 @@ export const initHotelsApiCatalog = () => {
    * @param {boolean} [scroll] подвести список под верх окна. Нужно переходу по
    *   страницам, где новые карточки начинаются выше экрана. Смена фильтров
    *   этого не делает: панель и карта должны остаться там, где на них смотрят.
+   * @param {boolean} [partial] менять только выдачу: панель уже показывает выбранное.
    */
   const load = async (href, push, scroll = false, partial = false) => {
     const target = parseUrl(href, baseUrl);
     if (!target) return false;
 
     const ticket = ++request;
+    abort?.abort();
+    abort = new AbortController();
+    const { signal } = abort;
 
     /* Гасим только список карточек: фильтры остаются живыми — по ним
        продолжают кликать, пока грузится выдача. */
@@ -243,7 +254,7 @@ export const initHotelsApiCatalog = () => {
     rows.classList.add("is-loading");
 
     try {
-      const json = await fetchCatalog(target.page, target.resort, target.query);
+      let json = await fetchCatalog(target.page, target.resort, target.query, partial ? "results" : "", signal);
 
       // Пока ждали ответ, пользователь мог кликнуть дальше — старый ответ не нужен.
       if (ticket !== request) return true;
@@ -252,19 +263,20 @@ export const initHotelsApiCatalog = () => {
         throw new Error("empty response");
       }
 
-      /* Набор в поиске меняет только выдачу. Перерисовывать вместе с ней
-         панель фильтров нельзя: поле пересоздаётся, каретка прыгает в начало,
-         и продолжать печатать невозможно. */
-      if (partial && swapResults(root, json.data.html)) {
-        initHotelsMap();
-        initHotelsPrices();
-      } else {
+      if (!partial || !swapResults(root, json.data.html, target.query)) {
+        if (partial) {
+          json = await fetchCatalog(target.page, target.resort, target.query, "", signal);
+          if (ticket !== request) return true;
+          if (!json?.success || !json.data?.html) throw new Error("empty response");
+        }
+
         const restore = keepPanelState(root);
         root.innerHTML = json.data.html;
         restore();
-        initHotelsMap();
-        initHotelsPrices();
       }
+
+      initHotelsMap();
+      initHotelsPrices();
 
       // Сервер вернул заглушки — доспрашиваем каталог тем же путём.
       if (root.querySelector(".js-hotels-retry")) {
@@ -288,8 +300,8 @@ export const initHotelsApiCatalog = () => {
 
       return true;
     } catch (error) {
-      // Не смогли подгрузить — уходим по ссылке обычным переходом.
-      return false;
+      // Запрос сменился новым — не ошибка. Не смогли подгрузить — уходим по ссылке.
+      return ticket !== request;
     } finally {
       if (ticket === request) rows.classList.remove("is-loading");
     }
@@ -312,7 +324,7 @@ export const initHotelsApiCatalog = () => {
     more.classList.add("is-loading");
 
     try {
-      const json = await fetchCatalog(page, current.resort, current.query);
+      const json = await fetchCatalog(page, current.resort, current.query, "rows");
       if (!json?.success || !json.data?.html) throw new Error("empty response");
 
       const parsed = new DOMParser().parseFromString(json.data.html, "text/html");
@@ -373,8 +385,14 @@ export const initHotelsApiCatalog = () => {
     if (!parseUrl(link.href, baseUrl)) return;
 
     event.preventDefault();
-    // Панель и список остаются на месте, меняется только выдача.
-    load(link.href, true).then((ok) => {
+    // Курорт отмечаем сразу; сброс фильтров перерисовывает и панель.
+    const isResort = link.matches(".hotels-filters__resort");
+    if (isResort) {
+      root.querySelectorAll(".hotels-filters__resort").forEach((item) => item.classList.toggle("is-active", item === link));
+      root.querySelector(".js-hotels-filters").action = new URL(link.href).pathname;
+    }
+
+    load(link.href, true, false, isResort).then((ok) => {
       if (!ok) window.location.href = link.href;
     });
   });

@@ -47,7 +47,7 @@ export const filtersUrl = (form) => {
 
 /* Галочки ставят сериями, а в поиске печатают — ждём паузу, чтобы уходил
    один запрос вместо очереди. Для набора текста пауза длиннее. */
-const CLICK_DELAY = 400;
+const CLICK_DELAY = 200;
 const TYPE_DELAY = 700;
 
 /**
@@ -117,22 +117,18 @@ const updateStars = (form, target) => {
 export const initHotelsFilters = (root, load) => {
   let timer = null;
 
-  /**
-   * @param {boolean} [partial] менять только выдачу, не трогая панель фильтров.
-   *   Нужно набору в поиске: иначе поле пересоздаётся на каждой паузе и
-   *   каретка уезжает в начало.
-   */
-  const apply = (form, partial = false) => {
+  // Панель уже показывает выбранное — меняем только выдачу.
+  const apply = (form) => {
     const href = filtersUrl(form);
 
-    load(href, true, false, partial).then((ok) => {
+    load(href, true, false, true).then((ok) => {
       if (!ok) window.location.href = href;
     });
   };
 
-  const applyLater = (form, delay, partial = false) => {
+  const applyLater = (form, delay) => {
     window.clearTimeout(timer);
-    timer = window.setTimeout(() => apply(form, partial), delay);
+    timer = window.setTimeout(() => apply(form), delay);
   };
 
   root.addEventListener("submit", (event) => {
@@ -178,7 +174,7 @@ export const initHotelsFilters = (root, load) => {
     const { form } = event.target;
     if (event.target.type !== "search" || !form?.matches(".js-hotels-filters")) return;
 
-    applyLater(form, TYPE_DELAY, true);
+    applyLater(form, TYPE_DELAY);
   });
 
   root.addEventListener("click", (event) => {

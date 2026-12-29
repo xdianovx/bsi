@@ -40,13 +40,19 @@ function bsi_hotels_api_catalog_ajax(): void
   parse_str((string) ($_POST['filters'] ?? ''), $query);
   $filters = bsi_hotels_api_catalog_filters(is_array($query) ? $query : []);
 
-  $catalog = bsi_hotels_api_catalog_query($country, $paged, $resort, $filters);
+  /* Панель фильтров уже на странице: при отборе шлём только выдачу с картой,
+     а для «Показать ещё» — одни карточки. */
+  $part = (string) ($_POST['part'] ?? '');
+  $part = in_array($part, ['results', 'rows'], true) ? $part : '';
+
+  $catalog = bsi_hotels_api_catalog_query($country, $paged, $resort, $filters, $part !== 'rows');
 
   ob_start();
   get_template_part('template-parts/pages/country/hotels-api-list', null, [
     'country' => $country,
     'catalog' => $catalog,
     'paged' => $paged,
+    'part' => $part,
   ]);
   $html = (string) ob_get_clean();
 
@@ -56,6 +62,11 @@ function bsi_hotels_api_catalog_ajax(): void
     ? 'Отели: ' . $names[$resort] . ', ' . $country->post_title
     : bsi_hotels_api_catalog_heading($country);
 
+  // Веб-сервер прода ответы не сжимает, а выдача с картой весит под 200 КБ.
+  if (!headers_sent() && function_exists('ob_gzhandler') && !ini_get('zlib.output_compression')) {
+    ob_start('ob_gzhandler');
+  }
+
   wp_send_json_success([
     'html' => $html,
     'heading' => $heading,
@@ -64,7 +75,7 @@ function bsi_hotels_api_catalog_ajax(): void
     'pending' => $catalog['error'] !== '',
     'total' => (int) ($catalog['list']['total'] ?? 0),
     'pages' => (int) ($catalog['list']['pages'] ?? 0),
-  ]);
+  ], null, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
 }
 
 /**

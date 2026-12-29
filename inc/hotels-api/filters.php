@@ -40,13 +40,22 @@ const BSI_HOTELS_CENTER_KM_MAX = 30;
  * Удобства в фильтре — только избранные в хабе (`is_popular`). Состав меняют
  * менеджеры в админке хаба, на сайте он обновляется за 10 минут.
  *
- * @return array<string, string> слаг => название
+ * Удобства номера появятся сами, когда хаб начнёт искать по ним: сейчас у всех
+ * ноль отелей, а такие пункты bsi_hotels_api_normalize_amenity_groups() пропускает.
+ *
+ * @return array<string, array<string, string>> подзаголовок => [слаг => название]
  */
 function bsi_hotels_api_filter_amenities(): array
 {
-  $items = array_merge([], ...array_column(bsi_hotels_api_amenity_groups(), 'items'));
+  $sections = ['В отеле' => [], 'В номере' => []];
 
-  return array_column(array_filter($items, static fn(array $item): bool => $item['popular']), 'name', 'slug');
+  foreach (bsi_hotels_api_amenity_groups() as $group) {
+    $title = $group['slug'] === 'in-room' ? 'В номере' : 'В отеле';
+    $popular = array_filter($group['items'], static fn(array $item): bool => $item['popular']);
+    $sections[$title] += array_column($popular, 'name', 'slug');
+  }
+
+  return array_filter($sections);
 }
 
 /** Отбор по пляжу скрыт с 28.12.2026: в хабе линия заполнена не у всех отелей. Заполнят — поставить true. */
@@ -300,7 +309,7 @@ function bsi_hotels_api_normalize_amenity_groups(array $raw): array
 function bsi_hotels_api_known_amenities(array $slugs): array
 {
   return bsi_hotels_api_amenity_groups()
-    ? array_values(array_intersect($slugs, array_keys(bsi_hotels_api_filter_amenities())))
+    ? array_values(array_intersect($slugs, array_keys(array_merge(...array_values(bsi_hotels_api_filter_amenities())))))
     : $slugs;
 }
 

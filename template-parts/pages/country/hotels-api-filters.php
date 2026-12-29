@@ -135,11 +135,14 @@ $render_checkbox = static function (string $name, string $value, string $label, 
     <?php if ($amenities): ?>
       <div class="hotels-filters__group">
         <p class="hotels-filters__group-title">Услуги и удобства</p>
-        <div class="hotels-filters__group-body">
-          <?php foreach ($amenities as $slug => $name) {
-            $render_checkbox('amenities[]', $slug, $name, in_array($slug, $filters['amenities'], true));
-          } ?>
-        </div>
+        <?php foreach ($amenities as $title => $items): ?>
+          <p class="hotels-filters__group-subtitle"><?= esc_html($title); ?></p>
+          <div class="hotels-filters__group-body">
+            <?php foreach ($items as $slug => $name) {
+              $render_checkbox('amenities[]', $slug, $name, in_array($slug, $filters['amenities'], true));
+            } ?>
+          </div>
+        <?php endforeach; ?>
       </div>
     <?php endif; ?>
 
@@ -189,14 +192,10 @@ $render_checkbox = static function (string $name, string $value, string $label, 
       <button class="btn btn-accent sm" type="submit">Показать<?= $total ? ' (' . $total . ')' : ''; ?></button>
     </noscript>
 
-    <?php /* Только на телефоне: там панель закрывает выдачу. */ ?>
-    <div class="hotels-filters__bar">
-      <?php if ($active): ?>
-        <a class="btn btn-gray hotels-filters__reset" href="<?= esc_url($action); ?>">Сбросить</a>
-      <?php endif; ?>
-      <button class="btn btn-accent hotels-filters__show js-hotels-filters-close" type="button">
-        <?= $total ? 'Показать ' . $total . ' ' . esc_html(bsi_plural_ru($total, 'отель', 'отеля', 'отелей')) : 'Отелей не нашлось'; ?>
-      </button>
-    </div>
+    <?php get_template_part('template-parts/pages/country/hotels-api-filters-bar', null, [
+      'action' => $action,
+      'active' => $active,
+      'total' => $total,
+    ]); ?>
   </form>
 </aside>

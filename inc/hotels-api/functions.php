@@ -281,7 +281,8 @@ function bsi_hotels_api_catalog_query(
   WP_Post $country,
   ?int $paged = null,
   ?string $resort = null,
-  ?array $filters = null
+  ?array $filters = null,
+  bool $with_map = true
 ): array {
   static $cache = [];
 
@@ -322,11 +323,11 @@ function bsi_hotels_api_catalog_query(
     bsi_hotels_api_filters_to_params($filters)
   ));
 
-  $client->preload([
+  $client->preload(array_filter([
     ['/v1/hotels', $list_params],
-    ['/v1/hotels/map', bsi_hotels_api_map_params($api_country, $resort, $filters)],
+    $with_map ? ['/v1/hotels/map', bsi_hotels_api_map_params($api_country, $resort, $filters)] : null,
     ['/v1/cities', ['country' => $api_country]],
-  ]);
+  ]));
 
   try {
     $result['list'] = $client->hotels($list_params);
