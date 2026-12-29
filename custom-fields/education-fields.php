@@ -234,6 +234,8 @@ function bsi_register_education_acf_groups(): void
         'name' => 'education_programs',
         'type' => 'repeater',
         'layout' => 'block',
+        // Свёрнутая строка: название и поля с классом -collapsed-target.
+        'collapsed' => 'field_program_title',
         'button_label' => 'Добавить программу',
         'sub_fields' => [
           [
@@ -259,7 +261,7 @@ function bsi_register_education_acf_groups(): void
             'type' => 'number',
             'instructions' => 'Например: 50000, 1500 и т.д.',
             'step' => 0.01,
-            'wrapper' => ['width' => '17'],
+            'wrapper' => ['width' => '17', 'class' => '-collapsed-target'],
           ],
           [
             'key' => 'field_program_price_per_week_currency',
@@ -275,7 +277,7 @@ function bsi_register_education_acf_groups(): void
             ],
             'default_value' => 'USD',
             'allow_null' => 0,
-            'wrapper' => ['width' => '17'],
+            'wrapper' => ['width' => '17', 'class' => '-collapsed-target'],
           ],
           [
             'key' => 'field_program_booking_url',
@@ -310,7 +312,7 @@ function bsi_register_education_acf_groups(): void
             'type' => 'number',
             'min' => 1,
             'step' => 1,
-            'wrapper' => ['width' => '50'],
+            'wrapper' => ['width' => '50', 'class' => '-collapsed-target'],
           ],
           [
             'key' => 'field_program_languages',
