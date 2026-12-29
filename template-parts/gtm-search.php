@@ -1,8 +1,7 @@
 <?php
-/* «Отели» — ссылка на страницу /hotels/. В самом разделе отелей это обычная
-   вкладка, и форма поиска отелей открыта сразу. */
+/* «Отели» — ссылка на страницу /hotels/. В разделе отелей форма поиска отелей открыта
+   сразу, а ссылка работает и вкладкой: с другой вкладки возвращает форму (gtm-search.js). */
 $gtm_hotels = bsi_is_hotels_section();
-$gtm_hotels_tag = $gtm_hotels ? 'div' : 'a';
 ?>
 <section class="gtm-search__section">
   <div class="container">
@@ -27,7 +26,7 @@ $gtm_hotels_tag = $gtm_hotels ? 'div' : 'a';
 
 
 
-      <<?= $gtm_hotels_tag; ?> class="gtm-search__tab-btn<?= $gtm_hotels ? ' active' : ''; ?>" <?= $gtm_hotels ? 'data-tab="hotels"' : 'href="' . esc_url(home_url('/hotels/')) . '"'; ?>>
+      <a href="<?= esc_url(home_url('/hotels/')); ?>" class="gtm-search__tab-btn<?= $gtm_hotels ? ' active' : ''; ?>"<?= $gtm_hotels ? ' data-tab="hotels"' : ''; ?>>
         <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none"
           stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"
           class="lucide lucide-bed-double-icon lucide-bed-double">
@@ -37,10 +36,9 @@ $gtm_hotels_tag = $gtm_hotels ? 'div' : 'a';
           <path d="M2 18h20" />
         </svg>
         <span>Отели</span>
-      </<?= $gtm_hotels_tag; ?>>
+      </a>
 
-      <!-- <div class="gtm-search__tab-btn" data-tab="excursions"> -->
-      <a href="https://bsigroup.ru/tury" class="gtm-search__tab-btn">
+      <div class="gtm-search__tab-btn" data-tab="excursions">
         <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width="24" height="24" color="currentColor"
           fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
           <path
@@ -54,7 +52,7 @@ $gtm_hotels_tag = $gtm_hotels ? 'div' : 'a';
           <path d="M2 22H9" />
         </svg>
         <span>Экскурсионные туры</span>
-      </a>
+      </div>
 
       <?php
       // Событийные туры: ищем страницу по шаблону (надёжнее слага).

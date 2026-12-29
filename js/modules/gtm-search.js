@@ -114,7 +114,7 @@ export const gtmSearch = async () => {
     // Пропускаем элементы <a> - они обрабатываются нативно браузером
     // Это позволяет использовать прямые ссылки для внешних доменов bsigroup.ru
     // и избежать проблем с SSO редиректом через window.open()
-    if (btn?.tagName === "A") {
+    if (btn?.tagName === "A" && !btn.dataset.tab) {
       return;
     }
 
@@ -148,6 +148,13 @@ export const gtmSearch = async () => {
     // Пропускаем элементы <a> - они обрабатываются нативно браузером
     if (btn.tagName !== "A") {
       btn.addEventListener("click", () => setActiveTab(idx));
+    } else if (btn.dataset.tab) {
+      // Ссылка-вкладка («Отели»): открывает свою форму, а на открытой — ведёт на страницу раздела.
+      btn.addEventListener("click", (e) => {
+        if (btn.classList.contains("active") || e.metaKey || e.ctrlKey) return;
+        e.preventDefault();
+        setActiveTab(idx);
+      });
     }
   });
 
