@@ -1091,3 +1091,23 @@ add_filter('wpseo_canonical', function ($canonical) {
 
   return trailingslashit(home_url('/country/' . $country_slug . '/tours/' . $tour_slug));
 });
+
+/** Раздел экскурсионных туров: каталог /tury/, туры страны, страница тура. */
+function bsi_is_tours_section(): bool
+{
+  return is_page_template('page-tours.php') || is_singular('tour') || get_query_var('country_tours');
+}
+
+/** Название страны текущей страницы туров — её поиск выбирает сразу. На /tury/ пусто. */
+function bsi_tours_section_country(): string
+{
+  $slug = (string) get_query_var('country_tours');
+  if ($slug !== '') {
+    $country = get_page_by_path($slug, OBJECT, 'country');
+    return $country ? get_the_title($country) : '';
+  }
+
+  $country_id = is_singular('tour') ? bsi_get_tour_primary_country_id(get_queried_object_id()) : 0;
+
+  return $country_id ? get_the_title($country_id) : '';
+}

@@ -54,7 +54,42 @@ export const gtmSearch = async () => {
     return [startDate, limitedEndDate];
   }
 
+  /* Списки городов, стран и туров одни на всех страницах, а форма строится на каждой заново.
+     Держим их в браузере полчаса: первая страница спрашивает сервер, остальные — нет. */
+  const LISTS_TTL_MS = 30 * 60 * 1000;
+
   async function samoAjax(method, params = {}) {
+    const cacheKey = `bsi-samo:${method}:${new URLSearchParams(params)}`;
+    const cached = readStorage(cacheKey);
+    if (cached?.data && Date.now() - cached.time < LISTS_TTL_MS) return cached.data;
+
+    const data = await samoRequest(method, params);
+    const list = Array.isArray(data) ? data : Object.values(data || {})[0];
+    // Пустой ответ не запоминаем: это чаще сбой, чем правда пустой список.
+    if (list?.length) writeStorage(cacheKey, { time: Date.now(), data });
+    return data;
+  }
+
+  function readStorage(name) {
+    try {
+      return JSON.parse(sessionStorage.getItem(name)) || {};
+    } catch (error) {
+      return {};
+    }
+  }
+
+  function writeStorage(name, value) {
+    try {
+      sessionStorage.setItem(name, JSON.stringify(value));
+    } catch (error) {
+      // Хранилище закрыто настройками браузера — форма работает без памяти.
+    }
+  }
+
+  /** Сравнение названий стран сайта и SamoTour: без регистра, «ё», точек и пробелов. */
+  const nameKey = (text) => String(text || "").toLowerCase().replace(/ё/g, "е").replace(/[^a-zа-я]/g, "");
+
+  async function samoRequest(method, params) {
     const body = new URLSearchParams({
       action: "bsi_samo",
       method,
@@ -432,12 +467,7 @@ export const gtmSearch = async () => {
     /* Прошлый поиск в этой вкладке браузера: поиск уводит на другую страницу,
        и форма там должна остаться заполненной. */
     const SAVED_KEY = "bsi-hotels-search";
-    let saved = {};
-    try {
-      saved = JSON.parse(sessionStorage.getItem(SAVED_KEY)) || {};
-    } catch (error) {
-      saved = {};
-    }
+    const saved = readStorage(SAVED_KEY);
     if (!saved.dates?.dateTo || saved.dates.dateFrom < formatDateYYYYMMDD(new Date())) saved.dates = null;
 
     let hotelLink = "";
@@ -446,10 +476,9 @@ export const gtmSearch = async () => {
        Остальные страны поиск открывает в SamoTour. */
     const catalogs = JSON.parse(rootEl.dataset.catalogs || "[]");
     const catalogByValue = new Map();
-    const key = (text) => String(text || "").toLowerCase().replace(/ё/g, "е").replace(/[^a-zа-я]/g, "");
     const findCatalog = (state) =>
       catalogs.find(({ slug, names }) =>
-        [slug, ...names].some((name) => key(name) === key(state.name) || key(name) === key(state.nameAlt))
+        [slug, ...names].some((name) => nameKey(name) === nameKey(state.name) || nameKey(name) === nameKey(state.nameAlt))
       );
 
     /* Даты в форме стоят всегда. В каталог передаём только выбранные человеком:
@@ -523,7 +552,7 @@ export const gtmSearch = async () => {
       states.forEach(({ value, catalog }) => catalog && catalogByValue.set(value, catalog));
 
       const findState = (name) =>
-        name && states.find(({ label, catalog }) => [label, ...(catalog?.names || [])].some((item) => key(item) === key(name)));
+        name && states.find(({ label, catalog }) => [label, ...(catalog?.names || [])].some((item) => nameKey(item) === nameKey(name)));
       const picked = findState(rootEl.dataset.country) || findState(saved.country) || findState("Китай") || states[0];
       stateSelect.setChoices(states.map(({ value, label }) => ({ value, label })), "value", "label", true);
       stateSelect.setChoiceByValue(picked.value);
@@ -536,19 +565,12 @@ export const gtmSearch = async () => {
 
     submitBtn.addEventListener("click", () => {
       const { dateFrom, dateTo, adultsCount, childAges } = searchParams;
-      try {
-        sessionStorage.setItem(
-          SAVED_KEY,
-          JSON.stringify({
-            country: stateSelect.getValue()?.label || "",
-            dates: datesKey() !== untouched ? { dateFrom, dateTo } : null,
-            adults: Number(adultsCount),
-            ages: childAges ? childAges.split("%2C").map(Number) : [],
-          })
-        );
-      } catch (error) {
-        // Хранилище закрыто настройками браузера — форма откроется с обычными значениями.
-      }
+      writeStorage(SAVED_KEY, {
+        country: stateSelect.getValue()?.label || "",
+        dates: datesKey() !== untouched ? { dateFrom, dateTo } : null,
+        adults: Number(adultsCount),
+        ages: childAges ? childAges.split("%2C").map(Number) : [],
+      });
 
       const catalog = catalogByValue.get(searchParams.activeState);
       window.location.href = catalog ? catalogLink(catalog) : hotelLink;
@@ -613,12 +635,19 @@ export const gtmSearch = async () => {
     const searchParams = {
       activeState: "",
       tours: "",
-      checkInStart: "20251210",
-      checkInEnd: "20251219",
+      checkInStart: "",
+      checkInEnd: "",
       adultsCount: "2",
       childCount: "0",
       childAges: "",
     };
+
+    /* Выбор в форме помним на всех страницах раздела. Пишем его после каждой правки
+       человека, а не после «Найти»: по разделу ходят и без поиска. */
+    const SAVED_KEY = "bsi-excursions-search";
+    const saved = readStorage(SAVED_KEY);
+    if (!saved.dates?.checkInEnd || saved.dates.checkInStart < formatDateYYYYMMDD(new Date())) saved.dates = null;
+    let filled = false;
 
     let excursionLink = "";
 
@@ -657,7 +686,17 @@ export const gtmSearch = async () => {
       excursionLink = `https://online.bsigroup.ru/search_excursion?${paramsArray.join("&")}`;
     }
 
-    updateLink();
+    function saveForm() {
+      if (!filled) return;
+      const { tours, checkInStart, checkInEnd, adultsCount, childAges } = searchParams;
+      writeStorage(SAVED_KEY, {
+        country: stateSelect.getValue()?.label || "",
+        tour: tours,
+        dates: { checkInStart, checkInEnd },
+        adults: Number(adultsCount),
+        ages: childAges ? childAges.split("%2C").map(Number) : [],
+      });
+    }
 
     const stateSelect = new Choices(stateSelectElement, {
       searchEnabled: true,
@@ -690,8 +729,9 @@ export const gtmSearch = async () => {
           states.find((s) => String(s?.nameAlt).toLowerCase() === "china") ||
           states.find((s) => String(s?.name).toLowerCase() === "китай");
 
-        const fallbackState = states[0];
-        const pickedState = defaultState || fallbackState;
+        const findState = (name) =>
+          name && states.find((s) => [s.name, s.nameAlt].some((item) => nameKey(item) === nameKey(name)));
+        const pickedState = findState(rootEl.dataset.country) || findState(saved.country) || defaultState || states[0];
 
         stateSelect.setChoices(
           states.map((s) => ({ value: String(s.id), label: s.name })),
@@ -702,11 +742,11 @@ export const gtmSearch = async () => {
 
         stateSelect.setChoiceByValue(String(pickedState.id));
         updateLink({ activeState: String(pickedState.id), tours: "" });
-        await loadTours(String(pickedState.id));
+        await loadTours(String(pickedState.id), nameKey(saved.country) === nameKey(pickedState.name) ? saved.tour : "");
       }
     }
 
-    async function loadTours(stateId) {
+    async function loadTours(stateId, savedTour = "") {
       toursSelect.clearChoices();
       toursSelect.clearStore();
 
@@ -724,9 +764,10 @@ export const gtmSearch = async () => {
           "label",
           true
         );
-        if (tours.length === 1) {
-          toursSelect.setChoiceByValue(String(tours[0].id));
-          updateLink({ tours: String(tours[0].id) });
+        const picked = tours.length === 1 ? tours[0] : tours.find((t) => String(t.id) === savedTour);
+        if (picked) {
+          toursSelect.setChoiceByValue(String(picked.id));
+          updateLink({ tours: String(picked.id) });
         }
       }
     }
@@ -734,15 +775,18 @@ export const gtmSearch = async () => {
     stateSelect.passedElement.element.addEventListener("choice", async (e) => {
       const stateId = e.detail.value;
       updateLink({ activeState: String(stateId), tours: "" });
+      saveForm();
       await loadTours(stateId);
+      saveForm();
     });
 
     toursSelect.passedElement.element.addEventListener("choice", (e) => {
       updateLink({ tours: String(e.detail.value) });
+      saveForm();
     });
 
     submitBtn.addEventListener("click", () => {
-      window.open(excursionLink, "_blank");
+      window.location.href = excursionLink;
     });
 
     peopleCounter({
@@ -750,6 +794,7 @@ export const gtmSearch = async () => {
       outputSelector: '[data-tab="excursions"] .gtm-people-total',
       maxAdults: 4,
       maxChildren: 3,
+      initial: saved.adults ? { adults: saved.adults, children: saved.ages.length, ages: saved.ages } : null,
       onChange: ({ adults, children, ages }) => {
         const encodedAges = ages.length ? ages.join("%2C") : "";
         updateLink({
@@ -757,73 +802,37 @@ export const gtmSearch = async () => {
           childCount: String(children),
           childAges: encodedAges,
         });
+        saveForm();
       },
     });
 
-    const datepick = rootEl.querySelector(".gtm-datepicker");
-    if (datepick) {
-      const startDate = parseDateYYYYMMDD(searchParams.checkInStart);
-      const endDate = parseDateYYYYMMDD(searchParams.checkInEnd);
+    // По умолчанию — заезды на неделю, начиная с послезавтра.
+    const today = new Date();
+    const day = (shift) => new Date(today.getFullYear(), today.getMonth(), today.getDate() + shift);
+    const dates = saved.dates
+      ? [parseDateYYYYMMDD(saved.dates.checkInStart), parseDateYYYYMMDD(saved.dates.checkInEnd)]
+      : [day(2), day(9)];
+    updateLink({ checkInStart: dates[0], checkInEnd: dates[1] });
 
-      let defaultStart, defaultEnd;
-
-      if (startDate) {
-        defaultStart = new Date(startDate);
-        defaultStart.setDate(defaultStart.getDate() + 2);
-      } else {
-        defaultStart = new Date();
-        defaultStart.setDate(defaultStart.getDate() + 2);
-      }
-
-      if (endDate) {
-        defaultEnd = new Date(endDate);
-        defaultEnd.setDate(defaultEnd.getDate() + 7);
-      } else {
-        defaultEnd = new Date();
-        defaultEnd.setDate(defaultEnd.getDate() + 7);
-      }
-
-      if (defaultEnd <= defaultStart) {
-        defaultEnd = new Date(defaultStart);
-        defaultEnd.setDate(defaultEnd.getDate() + 7);
-      }
-
-      const today = new Date();
-      today.setHours(0, 0, 0, 0);
-      if (defaultStart < today) {
-        defaultStart = new Date(today);
-        defaultStart.setDate(defaultStart.getDate() + 2);
-        defaultEnd = new Date(defaultStart);
-        defaultEnd.setDate(defaultEnd.getDate() + 7);
-      }
-
-      const fp = flatpickr(datepick, {
-        mode: "range",
-        minDate: "today",
-        locale: Russian,
-        dateFormat: "d.m",
-        defaultDate: [defaultStart, defaultEnd],
-        onChange: (selectedDates, dateStr, instance) => {
-          const normalizedDates = clampDateRangeToMaxDays(selectedDates, instance);
-          if (normalizedDates.length === 2) {
-            updateLink({ checkInStart: normalizedDates[0], checkInEnd: normalizedDates[1] });
-          }
-        },
-        onReady: (selectedDates, dateStr, instance) => {
-          if (!selectedDates || selectedDates.length !== 2) {
-            setTimeout(() => {
-              instance.setDate([defaultStart, defaultEnd], true);
-            }, 10);
-          } else {
-            updateLink({ checkInStart: selectedDates[0], checkInEnd: selectedDates[1] });
-          }
-        },
-      });
-    }
+    flatpickr(rootEl.querySelector(".gtm-datepicker"), {
+      mode: "range",
+      minDate: "today",
+      locale: Russian,
+      dateFormat: "d.m",
+      defaultDate: dates,
+      onChange: (selectedDates, dateStr, instance) => {
+        const range = clampDateRangeToMaxDays(selectedDates, instance);
+        if (range.length === 2) {
+          updateLink({ checkInStart: range[0], checkInEnd: range[1] });
+          saveForm();
+        }
+      },
+    });
 
     await loadStates();
+    filled = true;
   }
 
-  const activeIndex = tabPanels.findIndex((p) => p.classList.contains("active"));
+  const activeIndex = tabButtons.findIndex((b) => b.dataset.tab && b.classList.contains("active"));
   setActiveTab(activeIndex >= 0 ? activeIndex : 0);
 };

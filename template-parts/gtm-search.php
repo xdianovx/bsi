@@ -1,13 +1,16 @@
 <?php
-/* «Отели» — ссылка на страницу /hotels/. В разделе отелей форма поиска отелей открыта
-   сразу, а ссылка работает и вкладкой: с другой вкладки возвращает форму (gtm-search.js). */
+/* «Отели» и «Экскурсионные туры» — ссылки на страницы разделов. Внутри своего раздела форма
+   поиска открыта сразу, а ссылка работает и вкладкой: с другой вкладки возвращает форму
+   (gtm-search.js). */
 $gtm_hotels = bsi_is_hotels_section();
+$gtm_excursions = !$gtm_hotels && bsi_is_tours_section();
+$gtm_tours = !$gtm_hotels && !$gtm_excursions;
 ?>
 <section class="gtm-search__section">
   <div class="container">
 
     <div class="gtm-search__tab-btns">
-      <div class="gtm-search__tab-btn<?= $gtm_hotels ? '' : ' active'; ?>" data-tab="tours">
+      <div class="gtm-search__tab-btn<?= $gtm_tours ? ' active' : ''; ?>" data-tab="tours">
         <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none"
           stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"
           class="lucide lucide-tree-palm-icon lucide-tree-palm">
@@ -38,7 +41,7 @@ $gtm_hotels = bsi_is_hotels_section();
         <span>Отели</span>
       </a>
 
-      <div class="gtm-search__tab-btn" data-tab="excursions">
+      <a href="<?= esc_url(home_url('/tury/')); ?>" class="gtm-search__tab-btn<?= $gtm_excursions ? ' active' : ''; ?>"<?= $gtm_excursions ? ' data-tab="excursions"' : ''; ?>>
         <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width="24" height="24" color="currentColor"
           fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
           <path
@@ -52,7 +55,7 @@ $gtm_hotels = bsi_is_hotels_section();
           <path d="M2 22H9" />
         </svg>
         <span>Экскурсионные туры</span>
-      </div>
+      </a>
 
       <?php
       // Событийные туры: ищем страницу по шаблону (надёжнее слага).
@@ -209,7 +212,7 @@ $gtm_hotels = bsi_is_hotels_section();
         </button>
       </div>
 
-      <div class="gtm-search__item<?= $gtm_hotels ? '' : ' active'; ?>" data-tab="tours">
+      <div class="gtm-search__item<?= $gtm_tours ? ' active' : ''; ?>" data-tab="tours">
         <div class="gtm-search__wrap">
 
           <select name="" id="" class="gtm-town-select">
@@ -351,7 +354,7 @@ $gtm_hotels = bsi_is_hotels_section();
       <div class="gtm-search__item" data-tab="tickets" style="display: none;">
       </div>
 
-      <div class="gtm-search__item" data-tab="excursions">
+      <div class="gtm-search__item<?= $gtm_excursions ? ' active' : ''; ?>" data-tab="excursions"<?php if ($gtm_excursions): ?> data-country="<?= esc_attr(bsi_tours_section_country()); ?>"<?php endif; ?>>
         <div class="gtm-search__wrap --excursions">
           <select class="gtm-state-select"></select>
 
