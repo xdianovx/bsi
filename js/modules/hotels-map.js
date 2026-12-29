@@ -223,8 +223,26 @@ const merge = (a, b) => {
   };
 };
 
-const overlap = (a, b) =>
-  Math.abs(a.y - b.y) < PIN_HEIGHT + GAP && Math.abs(a.x - b.x) < (widthOf(a) + widthOf(b)) / 2 + GAP;
+/**
+ * Вблизи отели стоят по отдельности, даже если метки немного заходят друг на
+ * друга. С масштаба улиц распадаются небольшие группы, с масштаба домов — все:
+ * раньше плотный центр города превращался бы в кашу. Вместе остаются только
+ * отели почти в одной точке, где одна метка закрыла бы другую целиком.
+ */
+const STREET_ZOOM = 15;
+const HOUSE_ZOOM = 17;
+const SMALL_GROUP = 4;
+const CLOSE_X = 32;
+const CLOSE_Y = 14;
+
+const overlap = (a, b, close) => {
+  const x = Math.abs(a.x - b.x);
+  const y = Math.abs(a.y - b.y);
+
+  return close
+    ? x < CLOSE_X && y < CLOSE_Y
+    : y < PIN_HEIGHT + GAP && x < (widthOf(a) + widthOf(b)) / 2 + GAP;
+};
 
 /**
  * Группировка для YMapClusterer: объединяет только метки, которые на экране
@@ -237,18 +255,12 @@ const overlap = (a, b) =>
 const clusterByOverlap = (features) => {
   const byZoom = new Map();
 
-  const build = (projection, scale) => {
+  const group = (items, close) => {
     // Сначала по мелкой сетке: сравнивать тысячу точек каждую с каждой долго.
+    const cellSize = close ? CLOSE_Y : PIN_HEIGHT;
     const cells = new Map();
-    features.forEach((feature) => {
-      const world = projection.toWorldCoordinates(feature.geometry.coordinates);
-      const item = {
-        x: world.x * scale,
-        y: world.y * scale,
-        features: [feature],
-        price: shortPrice(feature.properties.price),
-      };
-      const key = `${Math.floor(item.x / PIN_HEIGHT)}:${Math.floor(item.y / PIN_HEIGHT)}`;
+    items.forEach((item) => {
+      const key = `${Math.floor(item.x / cellSize)}:${Math.floor(item.y / cellSize)}`;
       const cell = cells.get(key);
       cells.set(key, cell ? merge(cell, item) : item);
     });
@@ -258,9 +270,30 @@ const clusterByOverlap = (features) => {
     const done = [];
     while (queue.length) {
       const item = queue.pop();
-      const hit = done.findIndex((other) => overlap(item, other));
+      const hit = done.findIndex((other) => overlap(item, other, close));
       if (hit === -1) done.push(item);
       else queue.push(merge(done.splice(hit, 1)[0], item));
+    }
+
+    return done;
+  };
+
+  const build = (projection, zoom) => {
+    // Мир Яндекса — от −1 до 1, на экране это 256px на нулевом масштабе.
+    const scale = 128 * 2 ** zoom;
+    const toItem = (feature) => {
+      const world = projection.toWorldCoordinates(feature.geometry.coordinates);
+
+      return { x: world.x * scale, y: world.y * scale, features: [feature], price: shortPrice(feature.properties.price) };
+    };
+
+    let done = group(features.map(toItem), zoom >= HOUSE_ZOOM);
+    if (zoom >= STREET_ZOOM && zoom < HOUSE_ZOOM) {
+      done = done.flatMap((item) =>
+        item.features.length > 1 && item.features.length <= SMALL_GROUP
+          ? group(item.features.map(toItem), true)
+          : [item],
+      );
     }
 
     return done.map((item) => {
@@ -281,8 +314,7 @@ const clusterByOverlap = (features) => {
     // `features` из аргументов не берём: туда приходят только точки в окне карты.
     render({ map }) {
       const zoom = Math.floor(map.zoom * 2) / 2;
-      // Мир Яндекса — от −1 до 1, на экране это 256px на нулевом масштабе.
-      if (!byZoom.has(zoom)) byZoom.set(zoom, build(map.projection, 128 * 2 ** zoom));
+      if (!byZoom.has(zoom)) byZoom.set(zoom, build(map.projection, zoom));
 
       const scale = 128 * 2 ** map.zoom;
       const center = map.projection.toWorldCoordinates(map.center);
@@ -452,7 +484,14 @@ export const initHotelsMap = async () => {
     let marks = [];
     let hovered = "";
 
-    const paint = ({ element, ids }) => element.classList.toggle("is-active", hovered !== "" && ids.has(hovered));
+    const paint = ({ element, ids }) => {
+      const active = hovered !== "" && ids.has(hovered);
+      if (active === element.classList.contains("is-active")) return;
+
+      element.classList.toggle("is-active", active);
+      // Вблизи метки заходят друг на друга — подсвеченная лежит сверху.
+      if (element.parentElement) element.parentElement.style.zIndex = active ? String(HOVER_Z) : "";
+    };
     const remember = (element, points) => {
       const mark = { element, ids: new Set(points.map((point) => String(point.id))) };
       marks.push(mark);
