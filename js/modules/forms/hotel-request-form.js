@@ -46,49 +46,6 @@ const readFilter = () => {
 const filterText = ({ dates, nights, guests, flight, town }) =>
   [dates, nights, guests, flight.toLowerCase(), town && `вылет: ${town}`].filter(Boolean).join(", ");
 
-/**
- * Общая форма: даты и гости из фильтра — плашками над полями и в письмо.
- * Фильтр меняет hotel-offers.js, здесь только следим за его текстом.
- */
-const syncChosen = (form) => {
-  const box = form.querySelector(".js-hotel-request-chosen");
-  const filter = document.querySelector(".js-hotel-dates-value")?.closest("form");
-  if (!box || !filter) return;
-
-  const comment = form.querySelector('[data-field="comment"]');
-  const placeholder = comment?.placeholder;
-
-  const render = () => {
-    const chosen = readFilter();
-    const value = chosen.dates ? filterText(chosen) : "";
-    const input = form.querySelector(".js-form-offer-dates");
-    if (input.value === value && !box.hidden === Boolean(value)) return;
-
-    input.value = value;
-    box.hidden = !value;
-    if (comment) comment.placeholder = value ? "Пожелания к номеру" : placeholder;
-    box.replaceChildren(
-      ...(value ? [chosen.dates, chosen.nights, chosen.guests, chosen.town && `Вылет: ${chosen.town}`] : [])
-        .filter(Boolean)
-        .map((label) => {
-          const chip = document.createElement("span");
-          chip.className = "ui-chip ui-chip--gray";
-          chip.textContent = label;
-          return chip;
-        })
-    );
-  };
-
-  new MutationObserver(render).observe(filter, {
-    childList: true,
-    characterData: true,
-    subtree: true,
-    attributes: true,
-    attributeFilter: ["class", "hidden"],
-  });
-  render();
-};
-
 /** Номер, питание, даты и цена по кнопке номера. Питание и цена — выбранного тарифа. */
 const readRoom = (button) => {
   const room = button.closest(".hp-room");
@@ -162,8 +119,6 @@ const initForm = (form) => {
   const pageUrl = form.querySelector(".js-form-page-url");
   if (pageUrl) pageUrl.value = window.location.href;
 
-  syncChosen(form);
-
   /* Есть только у общей формы: после отправки встаёт на место полей. */
   const done = form.parentElement.querySelector(".js-hotel-request-done");
 
@@ -173,6 +128,12 @@ const initForm = (form) => {
   form.addEventListener("submit", async (event) => {
     event.preventDefault();
     clearErrors(form);
+
+    /* Общая форма: даты и гости из фильтра на экране не показываем, они уходят в письмо. */
+    if (done) {
+      const filter = readFilter();
+      form.querySelector(".js-form-offer-dates").value = filter.dates ? filterText(filter) : "";
+    }
 
     const button = form.querySelector('button[type="submit"]');
     button.disabled = true;

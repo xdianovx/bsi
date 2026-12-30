@@ -4690,7 +4690,7 @@ get_template_part('template-parts/hotels/room-card');
         <h3>Заявка на отель (hp-request)</h3>
         <p class="uikit-section__hint">
           <code>template-parts/hotel-page/request.php</code>, JS <code>js/modules/forms/hotel-request-form.js</code>, action
-          <code>hotel_request</code>. Даты и гостей из фильтра номеров JS пишет плашками в <code>.hp-request__chosen</code>.
+          <code>hotel_request</code>. Даты и гости из фильтра номеров на экране не показываются, уходят в письмо.
           После отправки вместо формы — <code>.hp-request__done</code>. Ошибки —
           <code>.form-error.js-field-error</code>.
         </p>
@@ -4705,11 +4705,6 @@ get_template_part('template-parts/hotels/room-card');
               </div>
             </div>
             <form class="hp-request__form" novalidate>
-              <div class="hp-request__chosen">
-                <span class="ui-chip ui-chip--gray">15.02.2027 – 22.02.2027</span>
-                <span class="ui-chip ui-chip--gray">7 ночей</span>
-                <span class="ui-chip ui-chip--gray">2 взрослых</span>
-              </div>
               <div class="form-row form-row-2">
                 <div class="input-item input-item--stacked">
                   <label>Имя <span class="hp-request__req">*</span></label>

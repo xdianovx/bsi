@@ -2889,16 +2889,6 @@ a.hp-ta-widget__count {
   line-height: 140%;
 }
 
-.hp-request__chosen {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 8px;
-
-  &[hidden] {
-    display: none;
-  }
-}
-
 .hp-request__done {
   display: flex;
   flex-direction: column;

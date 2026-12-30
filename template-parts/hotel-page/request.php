@@ -48,9 +48,6 @@ $phones = count($phones) > 2 ? [reset($phones), end($phones)] : $phones;
         <input type="hidden" name="offer_dates" class="js-form-offer-dates">
         <input type="hidden" name="offer_price" class="js-form-offer-price">
 
-        <?php /* Даты и гости из фильтра номеров, заполняет JS. */ ?>
-        <div class="hp-request__chosen js-hotel-request-chosen" hidden></div>
-
         <div class="form-row form-row-2">
           <div class="input-item input-item--stacked">
             <label for="hotel-request-name">Имя <span class="hp-request__req">*</span></label>
