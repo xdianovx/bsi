@@ -12,6 +12,3 @@ export const nightsToAsk = ({ nights, chosen, min }) => (chosen ? nights : Math.
 
 /** Мест точно нет. Месяц не загружен или ответ неполный — неизвестно, не помечаем. */
 export const isSoldOut = (iso, month) => Boolean(month?.complete) && !month.days.includes(iso);
-
-/** Места точно есть. Верно и для неполного ответа: дата в нём продаётся. */
-export const isFree = (iso, month) => Boolean(month?.days.includes(iso));

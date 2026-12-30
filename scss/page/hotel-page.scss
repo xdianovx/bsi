@@ -745,14 +745,19 @@ $hp-nav-offset: 56px;
   gap: 8px;
 }
 
-/* Пока хаб считает заезд, список приглушён — видно, что цифры сейчас сменятся.
-   Общий спиннер `.is-loading` тут не нужен: он встал бы по центру всего списка,
-   то есть за экраном. */
-.hp-rooms__list.is-loading,
+/* Выбирают новые даты: цены на экране уже не про них. */
 .hp-rooms__list.is-stale {
   opacity: 0.55;
   pointer-events: none;
   transition: opacity 0.2s ease-in-out;
+}
+
+/* Пока хаб считает заезд, номера видны, а на месте цен и кнопки — скелетон.
+   Общий спиннер `.is-loading` тут не нужен: он встал бы по центру всего списка,
+   то есть за экраном. */
+.hp-rooms__list.is-loading {
+  opacity: 1;
+  pointer-events: none;
 }
 
 .hp-rooms__list.is-loading::before,
@@ -1189,21 +1194,6 @@ $hp-nav-offset: 56px;
   }
 }
 
-.hp-search__reset {
-  padding: 0;
-  border: 0;
-  background: none;
-  font-family: inherit;
-  font-size: 14px;
-  color: $red;
-  cursor: pointer;
-  transition: $trans-text;
-
-  &:hover {
-    color: $red-hover;
-  }
-}
-
 /* Календарь дат: плавающий слой под полем, два месяца рядом, на мобилке один. */
 .hp-cal {
   position: absolute;
@@ -1351,19 +1341,6 @@ $hp-nav-offset: 56px;
     text-decoration: line-through;
   }
 
-  /* Места есть: точка под числом. */
-  &.is-free::after {
-    content: "";
-    position: absolute;
-    bottom: 5px;
-    left: 50%;
-    width: 4px;
-    height: 4px;
-    margin-left: -2px;
-    border-radius: 50%;
-    background: $green;
-  }
-
   &.is-range {
     border-radius: 0;
     background: $bg-gray;
@@ -1375,42 +1352,11 @@ $hp-nav-offset: 56px;
   }
 }
 
-.hp-cal__foot {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: space-between;
-  gap: 8px 16px;
-  margin-top: 12px;
+.hp-cal__error {
+  margin: 12px 0 0;
+  color: $red;
   font-size: 14px;
   line-height: 140%;
-}
-
-.hp-cal__text {
-  color: $text-gray;
-}
-
-.hp-cal__error {
-  color: $red;
-}
-
-.hp-cal__legend {
-  display: inline-flex;
-  align-items: center;
-  gap: 8px;
-  color: $text-gray;
-
-  &:empty {
-    display: none;
-  }
-
-  &.is-free::before {
-    content: "";
-    width: 4px;
-    height: 4px;
-    border-radius: 50%;
-    background: $green;
-  }
 }
 
 /* ── Карточка номера: фото | описание и даты | тарифы ── */
@@ -2107,8 +2053,6 @@ $hp-nav-offset: 56px;
 .hp-offer__skeleton {
   width: 72px;
   height: 20px;
-  border-radius: $radius-xs;
-  background: $bg-gray;
 }
 
 /* Итог выбранного тарифа над кнопкой. */
@@ -2141,10 +2085,31 @@ $hp-nav-offset: 56px;
   }
 }
 
-/* Пока считаем, место кнопки держим: иначе карточка прыгает. */
-.hp-rooms__list.is-loading .hp-room__cta[hidden] {
-  display: flex;
-  visibility: hidden;
+/* Пока считаем, на месте суммы и кнопки скелетон того же размера: карточка не
+   прыгает. Вид — как у .ui-skeleton. */
+.hp-rooms__list.is-loading .hp-room__sum,
+.hp-rooms__list.is-loading .hp-room__cta {
+  border-radius: $radius-sm;
+  background: linear-gradient(90deg, $bg-gray 25%, darken($bg-gray, 4%) 50%, $bg-gray 75%);
+  background-size: 200% 100%;
+  color: transparent;
+  animation: skeleton-shimmer 1.2s ease-in-out infinite;
+
+  @media (prefers-reduced-motion: reduce) {
+    animation: none;
+  }
+}
+
+.hp-rooms__list.is-loading .hp-room__sum {
+  width: 140px;
+}
+
+.hp-rooms__list.is-loading .hp-room__cta {
+  color: transparent !important; /* у .btn-accent цвет с !important */
+
+  &[hidden] {
+    display: flex;
+  }
 }
 
 /* Все варианты номера на стопе: карточка в конце списка, бронировать нечего. */

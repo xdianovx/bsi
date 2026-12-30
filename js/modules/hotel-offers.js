@@ -13,7 +13,7 @@
  */
 
 import { ADULTS, AGE_MAX, CHILDREN_MAX, HOME_TOWN, agesReady, partyParams, readAges, writeAges } from "./hotel-guests.js";
-import { isFree, isSoldOut, nightsToAsk } from "./hotel-days.js";
+import { isSoldOut, nightsToAsk } from "./hotel-days.js";
 
 /* Сколько ночей можно выбрать: предел хаба. */
 const NIGHTS_MIN = 1;
@@ -167,7 +167,7 @@ const offerRow = ({ meal, price, booking, waiting, stopped }, active) => `
     <span class="hp-offer__terms">
       <span class="hp-offer__meal">${escapeHtml(meal)}</span>
     </span>
-    ${waiting ? '<span class="hp-offer__skeleton"></span>' : ""}
+    ${waiting ? '<span class="ui-skeleton hp-offer__skeleton"></span>' : ""}
     ${stopped ? '<span class="hp-offer__original">нет мест</span>' : ""}
     ${price && !stopped ? `<span class="hp-offer__price">${escapeHtml(price)}</span>` : ""}
   </button>
@@ -430,7 +430,9 @@ export const initHotelOffers = () => {
     const meals = Array.from(new Map((room?.meals || []).map((meal) => [meal.label, meal])).values());
 
     if (!meals.length) {
-      container.innerHTML = waiting ? "" : '<p class="hp-room__empty">Цены уточняются</p>';
+      container.innerHTML = waiting
+        ? '<div class="hp-offer"><span class="ui-skeleton hp-offer__skeleton"></span></div>'
+        : '<p class="hp-room__empty">Цены уточняются</p>';
     } else {
       container.innerHTML = meals
         .map((meal, index) => offerRow({ meal: meal.label, waiting }, index === 0))
@@ -1118,35 +1120,15 @@ const initCalendar = (form, state, { change, min, onPick, hotel }) => {
       day.classList.toggle("is-range", Boolean(a && b) && iso > a && iso < b);
       const known = marks && !day.disabled ? months.get(monthKey(iso)) : null;
       day.classList.toggle("is-soldout", isSoldOut(iso, known));
-      day.classList.toggle("is-free", isFree(iso, known));
     });
-
-    const legend = box.querySelector(".js-cal-legend");
-    if (!legend) return;
-    const free = marks && Boolean(box.querySelector(".js-cal-day.is-free"));
-    legend.classList.toggle("is-free", free);
-    // Хаб отдал не все даты: без пометки они выглядели бы занятыми.
-    const partial = visibleMonths().some((first) => months.get(monthKey(isoDate(first)))?.complete === false);
-    if (free) legend.textContent = partial ? "Есть места, остальные даты не проверены" : "Есть места";
-    else legend.textContent = marks && pending.size ? "Проверяем даты…" : "";
   };
 
   const render = () => {
-    const [from] = range();
-    const names = state.flight ? ["вылета", "возвращения"] : ["заезда", "выезда"];
-    let text = `Выберите день ${names[0]}`;
-    if (start) text = `${state.flight ? "Вылет" : "Заезд"} ${shortDate(start)}. Выберите день ${names[1]}`;
-    else if (from) text = `${fullDate(from)} – ${fullDate(checkOut(state.date, state.nights))}, ${state.flight ? "тур на " : ""}${nightsLabel(state.nights)}`;
-
     box.innerHTML = `
       <button type="button" class="hp-cal__nav hp-cal__nav--prev js-cal-nav" data-step="-1"${view <= firstMonth ? " disabled" : ""}>${arrow("m15 18-6-6 6-6")}</button>
       <button type="button" class="hp-cal__nav hp-cal__nav--next js-cal-nav" data-step="1"${view >= lastMonth ? " disabled" : ""}>${arrow("m9 18 6-6-6-6")}</button>
       <div class="hp-cal__months">${month(view)}${month(new Date(view.getFullYear(), view.getMonth() + 1, 1))}</div>
-      <div class="hp-cal__foot">
-        <span class="${error ? "hp-cal__error" : "hp-cal__text"}">${error || text}</span>
-        <span class="hp-cal__legend js-cal-legend"></span>
-        ${start && state.date ? `<button type="button" class="hp-search__reset js-cal-back">Вернуть ${shortDate(toDate(state.date))} – ${shortDate(checkOut(state.date, state.nights))}</button>` : ""}
-      </div>`;
+      ${error ? `<p class="hp-cal__error">${error}</p>` : ""}`;
     paint();
   };
 
@@ -1188,12 +1170,6 @@ const initCalendar = (form, state, { change, min, onPick, hotel }) => {
       view = new Date(view.getFullYear(), view.getMonth() + Number(nav.dataset.step), 1);
       render();
       loadMonths();
-      return;
-    }
-
-    if (event.target.closest(".js-cal-back")) {
-      restore();
-      render();
       return;
     }
 

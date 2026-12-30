@@ -35,6 +35,22 @@ $default_nights = 3;
 $reset_date = $default_date;
 $reset_nights = $default_nights;
 
+/* Даты из ссылки (?checkin=2026-12-20&nights=5) — так приходят со страницы
+   «Отели», где даты выбраны в поиске. Прошлое и дальше года не принимаем. */
+$asked_date = sanitize_text_field(wp_unslash((string) ($_GET['checkin'] ?? '')));
+$asked_time = preg_match('/^\d{4}-\d{2}-\d{2}$/', $asked_date) ? strtotime($asked_date . ' 00:00:00') : false;
+if ($asked_time && $asked_time >= strtotime('today') && $asked_time <= strtotime('+1 year')) {
+  $default_date = $asked_date;
+  if (!in_array($asked_date, $filters['dates'], true)) {
+    $filters['dates'][] = $asked_date;
+    sort($filters['dates']);
+  }
+}
+$asked_nights = absint($_GET['nights'] ?? 0);
+if ($asked_nights >= 1 && $asked_nights <= 21) {
+  $default_nights = $asked_nights;
+}
+
 /* Номера от дешёвых к дорогим, без цены — в конце. Цены на даты JS пересортирует сам. */
 $room_price = static function (array $room): float {
   $price = $room['meals'][0]['price_from'] ?? $room['price_from'];
