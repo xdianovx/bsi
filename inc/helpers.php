@@ -1021,8 +1021,11 @@ function bsi_tour_checkin_dates(int $tour_id): array
   }
   ksort($dates);
 
-  // Просто список дат.
-  if (!preg_match('/[а-яё]{3,}/ui', $raw)) {
+  // Просто список дат. Случайное слово в длинном списке фразой его не делает:
+  // фраза — это день недели, «ежедневно/еженедельно» или текст максимум с двумя датами.
+  $has_words = (bool) preg_match('/[а-яё]{3,}/ui', $raw);
+  $has_schedule = (bool) preg_match('/ежедневн|еженедельн|кажд|понедельник|вторник|сред|четверг|пятниц|суббот|воскресень/ui', $raw);
+  if (!$has_words || (!$has_schedule && count($dates) > 2)) {
     return [
       'dates' => array_values(array_filter($dates, static fn($date) => $date >= $today)),
       'text' => '',
