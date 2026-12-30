@@ -46,6 +46,33 @@ add_action('acf/init', function () {
         'max' => 30,
         'wrapper' => ['width' => '100'],
       ],
+      [
+        'key' => 'field_resort_tours_faq',
+        'label' => 'Вопросы о турах',
+        'name' => 'resort_tours_faq',
+        'type' => 'repeater',
+        'layout' => 'block',
+        'button_label' => 'Добавить вопрос',
+        'instructions' => 'Блок «Вопросы о турах» на странице города. Пусто — блока на странице нет.',
+        'sub_fields' => [
+          [
+            'key' => 'field_resort_tours_faq_question',
+            'label' => 'Вопрос',
+            'name' => 'question',
+            'type' => 'text',
+            'placeholder' => 'Сколько дней нужно на Пекин?',
+          ],
+          [
+            'key' => 'field_resort_tours_faq_answer',
+            'label' => 'Ответ',
+            'name' => 'answer',
+            'type' => 'wysiwyg',
+            'tabs' => 'visual',
+            'toolbar' => 'basic',
+            'media_upload' => 0,
+          ],
+        ],
+      ],
 
     ],
 

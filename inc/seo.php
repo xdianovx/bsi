@@ -92,6 +92,28 @@ function bsi_seo_detect_virtual_page(): ?array
     return $result;
 }
 
+/**
+ * Свои title и description каталога туров: slug страны → тексты.
+ * Обкатываем на Китае (issue #193), дальше — по результату в выдаче.
+ *
+ * @return array{title: string, description: string}|null
+ */
+function bsi_seo_country_tours_meta(array $vp): ?array
+{
+    if ($vp['qv'] !== 'country_tours' || !$vp['country']) {
+        return null;
+    }
+
+    $map = [
+        'kitaj' => [
+            'title'       => 'Туры в Китай: цены и даты',
+            'description' => 'Экскурсионные туры в Китай от туроператора BSI Group: Пекин, Шанхай, Сиань, Чжанцзяцзе. Маршруты, даты заездов, цены и что включено. Бронирование онлайн.',
+        ],
+    ];
+
+    return $map[$vp['country']->post_name] ?? null;
+}
+
 function bsi_seo_virtual_title(?array $vp): string
 {
     if (!$vp || !$vp['country']) {
@@ -112,7 +134,10 @@ function bsi_seo_virtual_title(?array $vp): string
         }
     }
 
-    $title = $vp['country']->post_title . ' — ' . $vp['label'];
+    $tours_meta = bsi_seo_country_tours_meta($vp);
+    $title = $tours_meta
+        ? $tours_meta['title']
+        : $vp['country']->post_title . ' — ' . $vp['label'];
 
     /* Страницы пагинации с одинаковым title поисковик считает дублями. */
     $paged = (int) get_query_var('paged');
@@ -149,6 +174,11 @@ function bsi_seo_virtual_description(?array $vp): string
 {
     if (!$vp || !$vp['country']) {
         return '';
+    }
+
+    $tours_meta = bsi_seo_country_tours_meta($vp);
+    if ($tours_meta) {
+        return $tours_meta['description'];
     }
 
     $n = $vp['country']->post_title;
@@ -634,6 +664,60 @@ add_filter('wpseo_breadcrumb_links', function ($links) {
     return $links;
 }, 20);
 
+/**
+ * CollectionPage и BreadcrumbList для каталога туров страны.
+ *
+ * Маршрут /country/{slug}/tours/ не задаёт запись (inc/post-types/tour.php),
+ * для WordPress это лента блога. Yoast такую страницу не опознаёт и обоих
+ * узлов не выводит — собираем сами, крошки те же, что видны на странице.
+ */
+function bsi_seo_country_tours_graph(array $graph, array $vp): array
+{
+    foreach ($graph as $piece) {
+        $types = (array) ($piece['@type'] ?? []);
+        if (array_intersect($types, ['WebPage', 'CollectionPage', 'BreadcrumbList'])) {
+            return $graph;
+        }
+    }
+
+    $url = bsi_seo_virtual_canonical($vp);
+    $crumbs = [
+        ['Главная', home_url('/')],
+        ['Страны', (string) get_post_type_archive_link('country')],
+        [$vp['country']->post_title, (string) get_permalink($vp['country']->ID)],
+        [$vp['label'], ''],
+    ];
+
+    $items = [];
+    foreach ($crumbs as $index => [$name, $link]) {
+        $item = ['@type' => 'ListItem', 'position' => $index + 1, 'name' => $name];
+        // Последняя крошка — текущая страница, ссылка ей не нужна.
+        if ($link !== '') {
+            $item['item'] = $link;
+        }
+        $items[] = $item;
+    }
+
+    $site_suffix = ' | ' . get_bloginfo('name');
+    $graph[] = [
+        '@type'       => 'CollectionPage',
+        '@id'         => $url,
+        'url'         => $url,
+        'name'        => str_replace($site_suffix, '', bsi_seo_virtual_title($vp)),
+        'description' => bsi_seo_virtual_description($vp),
+        'isPartOf'    => ['@id' => home_url('/#website')],
+        'breadcrumb'  => ['@id' => $url . '#breadcrumb'],
+        'inLanguage'  => get_bloginfo('language'),
+    ];
+    $graph[] = [
+        '@type'           => 'BreadcrumbList',
+        '@id'             => $url . '#breadcrumb',
+        'itemListElement' => $items,
+    ];
+
+    return $graph;
+}
+
 // ── Yoast: schema-граф виртуальных разделов ─────────────────
 // Yoast строит граф по запрошенной записи — странице страны. В итоге
 // на /country/singapur/sobytiynye-tury/ WebPage@id, url, name и
@@ -644,6 +728,10 @@ add_filter('wpseo_schema_graph', function (array $graph): array {
     $vp = bsi_seo_detect_virtual_page();
     if (!$vp || !$vp['country']) {
         return $graph;
+    }
+
+    if ($vp['qv'] === 'country_tours') {
+        return bsi_seo_country_tours_graph($graph, $vp);
     }
 
     $new_url = bsi_seo_virtual_canonical($vp);

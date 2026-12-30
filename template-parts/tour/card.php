@@ -10,7 +10,6 @@ $tour_image = '';
 $tour_title = '';
 $price_value = '';
 $nights = 0;
-$checkin_dates = '';
 $excursions_count = 0;
 $booking_url = '';
 
@@ -103,26 +102,16 @@ if (function_exists('get_field')) {
     $nights = (int) $nights_val;
   }
 
-  $checkin_dates_val = get_field('tour_checkin_dates', $tour_id);
-  $checkin_dates = '';
-  $checkin_dates_formatted = '';
+  /* Только будущие заезды, с годом; «еженедельно по субботам…» — как написано в админке */
+  $checkin = bsi_tour_checkin_dates($tour_id);
+  $checkin_dates_formatted = $checkin['text'];
   $checkin_dates_remaining = 0;
-  if (is_string($checkin_dates_val) && $checkin_dates_val !== '') {
-    $dates_array = array_map('trim', explode(',', $checkin_dates_val));
-    $dates_array = array_filter($dates_array);
-    $total_dates = count($dates_array);
-    
-    if ($total_dates > 0) {
-      $first_two_dates = array_slice($dates_array, 0, 2);
-      $formatted_dates = [];
-      foreach ($first_two_dates as $date) {
-        $formatted = format_date_russian($date);
-        $formatted_dates[] = $formatted;
-      }
-      $checkin_dates_formatted = implode(', ', $formatted_dates);
-      $checkin_dates_remaining = max(0, $total_dates - 2);
-      $checkin_dates = $checkin_dates_val; // Сохраняем для проверки наличия дат
-    }
+  if ($checkin_dates_formatted === '' && $checkin['dates']) {
+    $checkin_dates_formatted = implode(', ', array_map(
+      static fn($date) => $date->format('d.m.Y'),
+      array_slice($checkin['dates'], 0, 2)
+    ));
+    $checkin_dates_remaining = max(0, count($checkin['dates']) - 2);
   }
 
   $excursions_count_val = get_field('tour_excursions_count', $tour_id);
@@ -238,14 +227,13 @@ if (function_exists('get_field')) {
       </div>
     <?php endif; ?>
 
-    <?php if ($checkin_dates_formatted): ?>
+    <?php if (!empty($checkin_dates_formatted)): ?>
       <div class="tour-card__checkin-dates">
         <span class="tour-card__checkin-label">Заезды:</span>
         <span class="tour-card__checkin-list">
           <?php echo esc_html($checkin_dates_formatted); ?>
           <?php if ($checkin_dates_remaining > 0): ?>
-            <span class="tour-card__checkin-ellipsis">...</span>
-            <span class="tour-card__checkin-more">еще <?php echo esc_html($checkin_dates_remaining); ?></span>
+            <span class="tour-card__checkin-more">ещё <?php echo esc_html($checkin_dates_remaining); ?></span>
           <?php endif; ?>
         </span>
       </div>

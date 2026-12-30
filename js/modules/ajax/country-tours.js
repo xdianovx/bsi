@@ -35,7 +35,10 @@ export const initCountryToursFilters = () => {
 
   const regionSelect = root.querySelector('select[name="region"]');
   const resortSelect = root.querySelector('select[name="resort"]');
-  const typeSelect = root.querySelector('select[name="tour_type"]');
+  const typeButtons = [...root.querySelectorAll("[data-tour-type]")];
+  const form = root.querySelector("[data-tours-form]");
+  const moreBtn = root.querySelector("[data-tours-more]");
+  const filtersLabel = root.querySelector("[data-tours-filters-label]");
   const sortContainer = root.querySelector('.country-tours__sort');
   const sortTextEl = sortContainer?.querySelector('.country-tours__sort-text');
   const dateRangeInput = root.querySelector('input[name="date_range"]');
@@ -49,10 +52,35 @@ export const initCountryToursFilters = () => {
 
   let currentPage = 1;
   let currentSortValue = 'price_asc';
+  let currentType = "";
+  let datePicker = null;
+  // Номер последнего запроса: ответ на устаревший фильтр не должен затереть свежий.
+  let requestId = 0;
 
-  const loadTours = async (page = 1) => {
+  // Страница, с которой открыли каталог (/tours/page/2/)
+  const openedPage = window.location.pathname.match(/\/page\/(\d+)/);
+  if (openedPage) currentPage = parseInt(openedPage[1], 10) || 1;
+
+  const setType = (value) => {
+    currentType = String(value || "");
+    typeButtons.forEach((btn) => btn.classList.toggle("is-active", btn.dataset.tourType === currentType));
+  };
+
+  // «Фильтры · 2» на мобильной кнопке
+  const updateFiltersLabel = () => {
+    if (!filtersLabel) return;
+    const active = [regionSelect?.value, resortSelect?.value, currentType, dateFromInput?.value].filter(Boolean).length;
+    filtersLabel.textContent = active ? `Фильтры · ${active}` : "Фильтры";
+  };
+
+  /**
+   * @param {number} page
+   * @param {{append?: boolean}} [options] append — «Показать ещё»: карточки добавляются к списку
+   */
+  const loadTours = async (page = 1, { append = false } = {}) => {
+    const current = ++requestId;
     setLoading(true);
-    currentPage = page;
+    updateFiltersLabel();
 
     try {
       const body = new URLSearchParams();
@@ -66,8 +94,7 @@ export const initCountryToursFilters = () => {
 
       const resortVal = resortSelect ? resortSelect.value || "" : "";
       if (resortVal) body.set("resort", resortVal);
-      const typeVal = typeSelect ? typeSelect.value || "" : "";
-      if (typeVal) body.set("tour_type", typeVal);
+      if (currentType) body.set("tour_type", currentType);
 
       if (dateFromInput?.value) body.set("date_from", dateFromInput.value);
       if (dateToInput?.value) body.set("date_to", dateToInput.value);
@@ -82,8 +109,17 @@ export const initCountryToursFilters = () => {
       const json = await res.json();
       if (!json || !json.success) throw new Error("AJAX error");
 
-      list.innerHTML = json.data.html || "";
-      if (count) count.textContent = `Найдено туров: ${json.data.total || 0}`;
+      if (current !== requestId) return;
+
+      currentPage = page;
+      if (append) list.insertAdjacentHTML("beforeend", json.data.html || "");
+      else list.innerHTML = json.data.html || "";
+
+      if (count) count.textContent = json.data.total ? json.data.count_text || "" : "";
+      if (moreBtn) {
+        moreBtn.textContent = json.data.more_text || "";
+        moreBtn.hidden = !json.data.more_text;
+      }
 
       // Обновляем пагинацию
       if (pagination) {
@@ -103,7 +139,7 @@ export const initCountryToursFilters = () => {
     } catch (e) {
       // Error handling without console output
     } finally {
-      setLoading(false);
+      if (current === requestId) setLoading(false);
     }
   };
 
@@ -158,15 +194,6 @@ export const initCountryToursFilters = () => {
   // resorts (single)
   const resortChoice = resortSelect
     ? new Choices(resortSelect, {
-        ...CHOICES_RU,
-        searchEnabled: true,
-        shouldSort: false,
-      })
-    : null;
-
-  // types (single)
-  const typeChoice = typeSelect
-    ? new Choices(typeSelect, {
         ...CHOICES_RU,
         searchEnabled: true,
         shouldSort: false,
@@ -234,11 +261,7 @@ export const initCountryToursFilters = () => {
       resortSelect.value = resort;
     }
 
-    if (type && typeChoice) {
-      typeChoice.setChoiceByValue(type);
-    } else if (type && typeSelect) {
-      typeSelect.value = type;
-    }
+    if (type) setType(type);
 
     // если в URL есть фильтры — применяем их сразу с учетом пагинации
     if (region || resort || type) {
@@ -270,10 +293,10 @@ export const initCountryToursFilters = () => {
 
   // Flatpickr datepicker initialization
   if (dateRangeInput) {
-    flatpickr(dateRangeInput, {
+    datePicker = flatpickr(dateRangeInput, {
       mode: 'range',
-      locale: Russian,
-      dateFormat: 'd.m',
+      locale: { ...Russian, rangeSeparator: " – " },
+      dateFormat: 'd.m.Y',
       disableMobile: true,
       minDate: 'today',
       onChange(selectedDates) {
@@ -281,11 +304,11 @@ export const initCountryToursFilters = () => {
           dateFromInput.value = toLocalIso(selectedDates[0]);
           dateToInput.value = toLocalIso(selectedDates[1]);
           loadTours(1);
-        } else if (selectedDates.length === 0) {
-          dateFromInput.value = '';
-          dateToInput.value = '';
-          loadTours(1);
         }
+      },
+      // Выбрали один день и закрыли календарь — ищем заезд именно на него.
+      onClose(selectedDates, _str, picker) {
+        if (selectedDates.length === 1) picker.setDate([selectedDates[0], selectedDates[0]], true);
       },
     });
   }
@@ -297,7 +320,42 @@ export const initCountryToursFilters = () => {
     });
   }
   if (resortSelect) resortSelect.addEventListener("change", () => loadTours(1));
-  if (typeSelect) typeSelect.addEventListener("change", () => loadTours(1));
+  typeButtons.forEach((btn) => {
+    btn.addEventListener("click", () => {
+      if (btn.classList.contains("is-active")) return;
+      setType(btn.dataset.tourType);
+      loadTours(1);
+    });
+  });
+
+  if (moreBtn) {
+    moreBtn.addEventListener("click", () => loadTours(currentPage + 1, { append: true }));
+  }
+
+  const resetFilters = async () => {
+    regionChoice?.setChoiceByValue("");
+    setType("");
+    datePicker?.clear(false);
+    if (dateFromInput) dateFromInput.value = "";
+    if (dateToInput) dateToInput.value = "";
+    await loadResorts();
+    await loadTours(1);
+  };
+
+  // Кнопка сброса есть и в панели, и в пустой выдаче, которая приходит AJAX-ом
+  root.addEventListener("click", (e) => {
+    if (e.target.closest("[data-tours-reset]")) resetFilters();
+  });
+
+  // Мобилка: панель фильтров на весь экран
+  const togglePanel = (open) => {
+    form?.classList.toggle("is-open", open);
+    document.documentElement.classList.toggle("tours-panel-open", open);
+  };
+  root.querySelector("[data-tours-panel-open]")?.addEventListener("click", () => togglePanel(true));
+  root.querySelectorAll("[data-tours-panel-close]").forEach((btn) => {
+    btn.addEventListener("click", () => togglePanel(false));
+  });
 
   // Инициализируем обработчики пагинации при загрузке страницы
   if (pagination) {
@@ -315,11 +373,7 @@ export const initCountryToursFilters = () => {
 
       const typeId = link.getAttribute('data-sidebar-tour-type');
 
-      if (typeChoice) {
-        typeChoice.setChoiceByValue(typeId);
-      } else if (typeSelect) {
-        typeSelect.value = typeId;
-      }
+      setType(typeId);
 
       countryAside.querySelectorAll('[data-sidebar-tour-type]').forEach((el) => el.classList.remove('active'));
       link.classList.add('active');

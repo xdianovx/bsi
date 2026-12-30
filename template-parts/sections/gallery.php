@@ -33,6 +33,8 @@ if (!$gallery) {
 
 $id = $args['id'] ?? uniqid('gallery_');
 $title = $args['title'] ?? '';
+/* Кнопка «Все N фото» поверх мозаики вместо затемнённой плитки «Ещё N фото» */
+$show_all = !empty($args['show_all']) && count($gallery) > 5;
 
 /** Крупный слайд занимает две трети сетки, мелкие — по шестой части. */
 $main_sizes = '(max-width: 767px) 100vw, 640px';
@@ -103,7 +105,7 @@ $render_item = static function (array $item, string $size, array $attrs, string 
         );
         ?>
 
-        <?php if ($rest > 0 && $index === count($thumbs) - 1): ?>
+        <?php if (!$show_all && $rest > 0 && $index === count($thumbs) - 1): ?>
           <span class="ui-gallery__more">Ещё <?= esc_html((string) $rest); ?> фото</span>
         <?php endif; ?>
       </div>
@@ -113,6 +115,10 @@ $render_item = static function (array $item, string $size, array $attrs, string 
       <a class="ui-gallery__hidden" href="<?= esc_url($item['url']); ?>" data-fancybox="<?= esc_attr($id); ?>"
         tabindex="-1"></a>
     <?php endforeach; ?>
+
+    <?php if ($show_all): ?>
+      <button type="button" class="btn btn-white sm ui-gallery__all" data-gallery-all>Все <?= count($gallery); ?> фото</button>
+    <?php endif; ?>
   </div>
 
 </div>

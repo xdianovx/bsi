@@ -14,18 +14,16 @@
       </div>
 
       <div class="modal__title">Оформите бланк</div>
-      <p class="modal__subtitle">Lorem ipsum dolor sit amet consectetur adipisicing elit. In eveniet sed debitis earum!
-      </p>
 
       <form action="" class="modal__form">
-        <div class="input-item">
+        <div class="input-item input-item--stacked">
           <label for="name">Агенство</label>
           <input type="text" name="agency" id="agency" placeholder="Название агенства">
 
           <div class="error-message" data-field="agency">
           </div>
         </div>
-        <div class="input-item">
+        <div class="input-item input-item--stacked">
           <label for="name">Имя</label>
           <input type="text" name="name" id="name" placeholder="Почта">
 
@@ -33,7 +31,7 @@
           </div>
         </div>
 
-        <div class="input-item">
+        <div class="input-item input-item--stacked">
           <label for="phone">Телефон *</label>
           <input type="tel" name="phone" id="phone" placeholder="+7 (___) ___-__-__">
 

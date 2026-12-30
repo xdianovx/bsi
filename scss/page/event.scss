@@ -158,12 +158,7 @@
 
   &:hover {
     background: darken($red, 8%);
-    transform: scale(1.02);
     color: #fff;
-  }
-
-  &:active {
-    transform: scale(0.98);
   }
 }
 

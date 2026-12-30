@@ -117,19 +117,11 @@ body.tax-resort {
   transition: $trans-text;
 }
 
-.resort-section-all svg {
-  transition: $trans-text;
-}
-
 /* Белая кнопка на hover — чёрная заливка и белый текст, как у .btn-white.
    Красным подсвечиваются только текстовые ссылки, не кнопки. */
 .resort-section-all:hover {
   color: $text-white;
   background: $bg-black;
-}
-
-.resort-section-all:hover svg {
-  transform: translate(2px, -2px);
 }
 
 /* Стрелки слайдера — в шапке секции, а не поверх карточек */

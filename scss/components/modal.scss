@@ -62,6 +62,11 @@
   margin-bottom: 0;
 }
 
+// Форма сразу под заголовком, без подзаголовка между ними
+.modal__title + .modal__form {
+  margin-top: 16px;
+}
+
 @keyframes mmfadeIn {
   from {
     opacity: 0;

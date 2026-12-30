@@ -98,6 +98,25 @@
   }
 }
 
+/* «Все N фото» поверх мозаики (аргумент show_all) */
+.ui-gallery__grid {
+  position: relative;
+}
+
+.ui-gallery__all {
+  position: absolute;
+  right: 16px;
+  bottom: 16px;
+  z-index: 1;
+
+  @media (max-width: 767px) {
+    right: 8px;
+    bottom: 8px;
+    padding: 12px;
+    font-size: 14px;
+  }
+}
+
 .ui-gallery__hidden {
   display: none;
 }

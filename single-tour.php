@@ -1,72 +1,103 @@
 <?php
-$post_id = get_the_ID();
+/**
+ * Страница тура — /country/{страна}/tours/{тур}/.
+ *
+ * Содержимое берётся из полей тура (inc/post-types/tour.php); пустое поле — блока нет.
+ * Даты и цены подгружает js/modules/tour-prices.js из Самотура.
+ * Стили — scss/page/single-tour.scss, макет — Figma «Страна — туры».
+ */
 
-$country_id = function_exists('bsi_get_tour_primary_country_id') ? bsi_get_tour_primary_country_id((int) $post_id) : 0;
+$post_id = (int) get_the_ID();
+$tour_title = get_the_title($post_id);
+$country_id = bsi_get_tour_primary_country_id($post_id);
 
-$country_title = '';
-$country_permalink = '';
-$country_flag = '';
-$include_terms = get_the_terms(get_the_ID(), 'tour_include');
-$tour_booking_url = trim((string) (function_exists('get_field') ? get_field('tour_booking_url', get_the_ID()) : ''));
+$tour_field = static fn(string $name): string => trim((string) get_field($name, $post_id));
+$tour_html = static fn(string $name): string => bsi_html_has_text($tour_field($name)) ? $tour_field($name) : '';
 
-$is_old_site_url = false;
-if (!empty($tour_booking_url)) {
-  $parsed_url = parse_url($tour_booking_url);
-  $host = $parsed_url['host'] ?? '';
-  if (!empty($host) && stripos($host, 'past.') === 0) {
-    $is_old_site_url = true;
+$tour_booking_url = $tour_field('tour_booking_url');
+$tour_duration = $tour_field('tour_duration');
+$tour_route = $tour_field('tour_route');
+$tour_included = $tour_html('tour_included');
+$tour_not_included = $tour_html('tour_not_included');
+$tour_extra = $tour_html('tour_extra');
+$tour_gallery = array_filter((array) get_field('tour_gallery', $post_id));
+$tour_content = trim((string) apply_filters('the_content', get_post_field('post_content', $post_id)));
+$tour_excerpt = has_excerpt($post_id) ? get_the_excerpt($post_id) : '';
+$tour_include_line = bsi_tour_included_line($post_id);
+$checkin = bsi_tour_checkin_dates($post_id);
+
+$tour_program = [];
+foreach ((array) get_field('tour_program', $post_id) as $day) {
+  $day_title = trim((string) ($day['day_title'] ?? ''));
+  $day_text = (string) ($day['day_content'] ?? '');
+  $day_text = bsi_html_has_text($day_text) ? $day_text : '';
+  if ($day_title !== '' || $day_text !== '') {
+    $tour_program[] = ['title' => $day_title, 'text' => $day_text];
   }
 }
 
-if ($country_id) {
-  $country_title = get_the_title($country_id);
-  $country_permalink = get_permalink($country_id);
-
-  $flag = function_exists('get_field') ? get_field('flag', $country_id) : '';
-  $country_flag = (is_array($flag) && !empty($flag['url'])) ? $flag['url'] : (string) $flag;
-}
-
-$region_terms = get_the_terms($post_id, 'region');
-$region_term = (!empty($region_terms) && !is_wp_error($region_terms)) ? $region_terms[0] : null;
-
-$resort_terms = get_the_terms($post_id, 'resort');
-$resort_term = (!empty($resort_terms) && !is_wp_error($resort_terms)) ? $resort_terms[0] : null;
-
-$tour_gallery = function_exists('get_field') ? get_field('tour_gallery', $post_id) : [];
-$tour_duration = function_exists('get_field') ? trim((string) get_field('tour_duration', $post_id)) : '';
-$tour_route = function_exists('get_field') ? trim((string) get_field('tour_route', $post_id)) : '';
-$tour_checkin_dates = function_exists('get_field') ? trim((string) get_field('tour_checkin_dates', $post_id)) : '';
-$tour_price_from = function_exists('get_field') ? trim((string) get_field('price_from', $post_id)) : '';
-$tour_program = function_exists('get_field') ? get_field('tour_program', $post_id) : [];
-$tour_included = function_exists('get_field') ? (string) get_field('tour_included', $post_id) : '';
-$tour_not_inc = function_exists('get_field') ? (string) get_field('tour_not_included', $post_id) : '';
-$tour_extra = function_exists('get_field') ? (string) get_field('tour_extra', $post_id) : '';
+/* Даты и цены на странице есть только у ссылки на поиск экскурсии нового сайта Само */
 $excursion_params = [];
-if (!empty($tour_booking_url)) {
-  if (stripos($tour_booking_url, 'search_excursion') !== false) {
-    $excursion_params = parse_excursion_url($tour_booking_url);
-  }
+$booking_host = (string) wp_parse_url($tour_booking_url, PHP_URL_HOST);
+if (stripos($tour_booking_url, 'search_excursion') !== false && stripos($booking_host, 'past.') !== 0) {
+  $excursion_params = parse_excursion_url($tour_booking_url);
 }
+$has_prices = !empty($excursion_params['TOWNFROMINC'])
+  && !empty($excursion_params['STATEINC'])
+  && !empty($excursion_params['TOURS']);
 
-// Crosstour-ссылка (событийный/переездной тур) — мин. цена через crosstour API.
-$crosstour_price_rub = null;
-if (!empty($tour_booking_url)
-  && stripos($tour_booking_url, 'search_crosstour') !== false
+/* Цена в виджете до ответа Само. Crosstour-ссылка — мин. цена через свой API. */
+$price = bsi_tour_price_plain($post_id);
+if (stripos($tour_booking_url, 'search_crosstour') !== false
   && function_exists('bsi_crosstour_ref_from_url')
   && function_exists('bsi_crosstour_quick_price')
 ) {
-  $ct_ref = bsi_crosstour_ref_from_url($tour_booking_url);
-  if ($ct_ref) {
-    $crosstour_price_rub = bsi_crosstour_quick_price($ct_ref);
+  $crosstour_ref = bsi_crosstour_ref_from_url($tour_booking_url);
+  $crosstour_price = $crosstour_ref ? (int) bsi_crosstour_quick_price($crosstour_ref) : 0;
+  if ($crosstour_price > 0) {
+    $price = 'от ' . number_format($crosstour_price, 0, '.', ' ') . ' ₽';
   }
 }
 
-$excerpt = has_excerpt($post_id) ? get_the_excerpt($post_id) : '';
+/* Строка локации: страна и остальные страны тура, у тура по одной стране — регион и курорт */
+$location_parts = [];
+foreach (bsi_get_tour_country_entries($post_id) as $entry) {
+  if ($entry['id'] !== $country_id) {
+    $location_parts[] = ['label' => $entry['title'], 'url' => get_permalink($entry['id'])];
+  }
+}
+if (!$location_parts) {
+  foreach (['region', 'resort'] as $taxonomy) {
+    $terms = get_the_terms($post_id, $taxonomy);
+    if (is_array($terms) && count($terms) === 1) {
+      $term_link = get_term_link($terms[0]);
+      $location_parts[] = ['label' => $terms[0]->name, 'url' => is_wp_error($term_link) ? '' : $term_link];
+    }
+  }
+}
+
+$facts = [];
+if ($tour_duration !== '') {
+  $facts['Продолжительность'] = $tour_duration;
+}
+/* Даты списком — только если ниже нет выбора даты */
+if ($checkin['text'] !== '') {
+  $facts['Заезды'] = $checkin['text'];
+} elseif (!$has_prices && $checkin['dates']) {
+  $facts['Даты заездов'] = implode(', ', array_map(static fn($date) => $date->format('d.m.Y'), $checkin['dates']));
+}
+if ($tour_route !== '') {
+  $facts['Маршрут'] = $tour_route;
+}
+
+$similar_ids = bsi_similar_tour_ids($post_id, 3);
+
+bsi_enqueue_tour_booking_modal();
 
 get_header();
 ?>
 
-<main>
+<main class="site-main tour-page">
 
   <?php
   if (function_exists('yoast_breadcrumb')) {
@@ -77,386 +108,240 @@ get_header();
   }
   ?>
 
-  <section class="">
-    <div class="container">
-      <div class="single-hotel__title-wrap">
-        <div class="title-rating__wrap">
-          <h1 class="h1 single-hotel__title"><?php the_title(); ?></h1>
-        </div>
-      </div>
+  <div class="container">
+
+    <div class="tour-page__head">
+      <h1 class="h1 tour-page__title"><?= esc_html($tour_title); ?></h1>
+      <?php get_template_part('template-parts/ui/location-line', null, [
+        'country_id' => $country_id,
+        'parts' => $location_parts,
+      ]); ?>
     </div>
-  </section>
 
-  <?php if (!empty($tour_gallery) && is_array($tour_gallery)): ?>
-    <section class="tour-gallery-section">
-      <div class="container">
-        <div class="country-page__gallery">
-          <?php
-          get_template_part('template-parts/sections/gallery', null, [
-            'gallery' => $tour_gallery,
-            'id' => 'tour_' . $post_id,
-          ]);
-          ?>
-
-          <?php if (!empty($excerpt)): ?>
-            <div class="page-country__descr">
-              <?= wp_kses_post(wpautop($excerpt)); ?>
-            </div>
-          <?php endif; ?>
-        </div>
+    <?php if ($tour_gallery): ?>
+      <div class="tour-page__gallery">
+        <?php get_template_part('template-parts/sections/gallery', null, [
+          'gallery' => $tour_gallery,
+          'id' => 'tour_' . $post_id,
+          'show_all' => true,
+        ]); ?>
       </div>
-    </section>
-  <?php endif; ?>
+    <?php endif; ?>
 
+    <div class="tour-page__layout">
 
+      <div class="tour-page__top">
 
+        <?php if ($facts): ?>
+          <dl class="tour-block tour-facts">
+            <?php foreach ($facts as $label => $value): ?>
+              <div class="tour-facts__item">
+                <dt class="tour-facts__label"><?= esc_html($label); ?></dt>
+                <dd class="tour-facts__value"><?= esc_html($value); ?></dd>
+              </div>
+            <?php endforeach; ?>
+          </dl>
+        <?php endif; ?>
 
-  <?php if (!empty($excursion_params) && !empty($excursion_params['TOURS']) && !$is_old_site_url): ?>
-    <?php
-    $show_price_from_field = function_exists('get_field') ? get_field('show_price_from', $post_id) : null;
-    $show_price_from = $show_price_from_field !== false;
-    ?>
-    <section class="tour-prices-section">
-      <div class="container">
-        <div class="tour-prices-gtm">
-          <div class="tour-prices__wrap" data-tour-id="<?= esc_attr($post_id); ?>"
-            data-town-from-inc="<?= esc_attr($excursion_params['TOWNFROMINC'] ?? ''); ?>"
-            data-state-inc="<?= esc_attr($excursion_params['STATEINC'] ?? ''); ?>"
-            data-tours="<?= esc_attr($excursion_params['TOURS'] ?? ''); ?>"
+        <?php if ($has_prices): ?>
+          <section class="tour-block tour-booking" id="dates" data-tour-booking
+            data-tour-id="<?= $post_id; ?>"
+            data-town-from-inc="<?= (int) $excursion_params['TOWNFROMINC']; ?>"
+            data-state-inc="<?= (int) $excursion_params['STATEINC']; ?>"
+            data-tours="<?= (int) $excursion_params['TOURS']; ?>"
             data-check-in-beg="<?= esc_attr($excursion_params['CHECKIN_BEG'] ?? ''); ?>"
-            data-nights-from="<?= esc_attr($excursion_params['NIGHTS_FROM'] ?? ''); ?>"
-            data-nights-till="<?= esc_attr($excursion_params['NIGHTS_TILL'] ?? ''); ?>"
-            data-show-price-from="<?= esc_attr($show_price_from ? '1' : '0'); ?>">
-            <div class="tour-prices__filters-wrap">
-              <!-- Звездность отеля -->
-              <div class="tour-prices__filter">
-                <select id="tour-star-filter" class="tour-prices__select">
-                  <option value="">Все отели</option>
-                </select>
-              </div>
+            data-nights-from="<?= esc_attr((string) ($excursion_params['NIGHTS_FROM'] ?? '')); ?>"
+            data-nights-till="<?= esc_attr((string) ($excursion_params['NIGHTS_TILL'] ?? '')); ?>">
 
-              <!-- Ночи -->
-              <div class="gtm-nights-select js-dropdown">
-                <button class="js-dropdown-trigger gtm-nights-select-value" type="button">7 - 7 ночей</button>
-                <div class="js-dropdown-panel numfont">
-                  <div class="day-grid gtm-daypicker">
-                    <div class="day-item">1</div>
-                    <div class="day-item">2</div>
-                    <div class="day-item">3</div>
-                    <div class="day-item">4</div>
-                    <div class="day-item">5</div>
-                    <div class="day-item">6</div>
-                    <div class="day-item">7</div>
-                    <div class="day-item">8</div>
-                    <div class="day-item">9</div>
-                    <div class="day-item">10</div>
-                    <div class="day-item">11</div>
-                    <div class="day-item">12</div>
-                    <div class="day-item">13</div>
-                    <div class="day-item">14</div>
-                    <div class="day-item">15</div>
-                    <div class="day-item">16</div>
-                    <div class="day-item">17</div>
-                    <div class="day-item">18</div>
-                    <div class="day-item">19</div>
-                    <div class="day-item">20</div>
-                    <div class="day-item">21</div>
-                    <div class="day-item">22</div>
-                    <div class="day-item">23</div>
-                    <div class="day-item">24</div>
-                    <div class="day-item">25</div>
-                    <div class="day-item">26</div>
-                    <div class="day-item">27</div>
-                    <div class="day-item">28</div>
-                    <div class="day-item">29</div>
-                    <div class="day-item">30</div>
-                  </div>
-                </div>
-              </div>
+            <h2 class="tour-block__title">Выберите дату</h2>
 
-              <!-- Даты -->
-              <input type="text" name="tour-daterange" class="gtm-datepicker" placeholder="Выберите даты" />
-
-              <!-- Туристы -->
-              <div class="gtm-persons-select js-dropdown">
-                <button class="js-dropdown-trigger" type="button">
-                  <span class="gtm-people-total">2 человека</span>
+            <?php /* До ответа Само — даты из админки, чтобы блок не прыгал */ ?>
+            <div class="ui-choices tour-booking__dates" data-dates>
+              <?php foreach ($checkin['dates'] as $i => $date): ?>
+                <button type="button" class="ui-choice" data-date="<?= esc_attr($date->format('Ymd')); ?>"<?= $i >= 8 ? ' hidden' : ''; ?>>
+                  <span class="ui-choice__label"><?= esc_html($date->format('d.m.Y')); ?></span>
                 </button>
-                <div class="js-dropdown-panel gtm-persons-dropdown">
-                  <div class="person-counter__wrap">
-                    <div class="person-counter__wrap_top">
-                      <div class="people-counter counter-item__wrap">
-                        <span class="counter-item__title">Взрослые</span>
-                        <div class="people-counter counter-item people-counter--adults">
-                          <button class="people-btn counter-item-minus adults-minus" type="button">−</button>
-                          <span class="people-value counter-item-value adults-value">2</span>
-                          <button class="people-btn counter-item-plus adults-plus" type="button">+</button>
-                        </div>
-                      </div>
-                      <div class="people-row counter-item__wrap">
-                        <span class="counter-item__title">Дети</span>
-                        <div class="people-counter counter-item people-counter--children">
-                          <button class="people-btn counter-item-minus children-minus" type="button">−</button>
-                          <span class="people-value counter-item-value children-value">0</span>
-                          <button class="people-btn counter-item-plus children-plus" type="button">+</button>
-                        </div>
-                      </div>
-                    </div>
-                    <div class="children-ages"></div>
-                  </div>
-                </div>
-              </div>
+              <?php endforeach; ?>
+            </div>
+            <button type="button" class="tour-booking__more" data-dates-more hidden></button>
 
-
+            <div class="tour-booking__field" data-nights-field hidden>
+              <div class="tour-booking__label">Ночей</div>
+              <div class="ui-choices" data-nights></div>
             </div>
 
-            <button class="btn btn-accent tour-prices__book-btn" type="button">
-              Забронировать
-            </button>
+            <div class="tour-booking__people">
+              <?php foreach (['adults' => ['Взрослые', 2], 'children' => ['Дети', 0]] as $kind => [$label, $value]): ?>
+                <div class="tour-booking__field">
+                  <div class="tour-booking__label"><?= esc_html($label); ?></div>
+                  <div class="ui-stepper" data-people="<?= esc_attr($kind); ?>">
+                    <button type="button" class="ui-stepper__btn" data-step="-1">−</button>
+                    <span class="tour-booking__count" data-count><?= (int) $value; ?></span>
+                    <button type="button" class="ui-stepper__btn" data-step="1">+</button>
+                  </div>
+                </div>
+              <?php endforeach; ?>
+            </div>
 
+            <div class="tour-booking__field">
+              <div class="tour-booking__label">Проживание</div>
+              <div class="tour-booking__options" data-options>
+                <div class="tour-booking__skeleton"></div>
+              </div>
+            </div>
+          </section>
+        <?php endif; ?>
+
+        <?php if ($tour_excerpt !== '' || $tour_content !== ''): ?>
+          <section class="tour-block">
+            <h2 class="tour-block__title">О туре</h2>
+            <div class="editor-content">
+              <?= $tour_excerpt !== '' ? wp_kses_post(wpautop($tour_excerpt)) : ''; ?>
+              <?= $tour_content; // уже прошёл the_content ?>
+            </div>
+          </section>
+        <?php endif; ?>
+
+      </div>
+
+      <aside class="tour-page__aside">
+        <div class="tour-block tour-widget" data-tour-widget>
+          <div class="tour-widget__title"><?= esc_html($tour_title); ?></div>
+
+          <dl class="tour-widget__rows">
+            <?php if ($has_prices): ?>
+              <div class="tour-widget__row" data-widget-date-row hidden>
+                <dt>Заезд</dt>
+                <dd data-widget-date></dd>
+              </div>
+            <?php endif; ?>
+            <?php if ($tour_duration !== ''): ?>
+              <div class="tour-widget__row">
+                <dt>Продолжительность</dt>
+                <dd><?= esc_html($tour_duration); ?></dd>
+              </div>
+            <?php endif; ?>
+            <?php if ($has_prices): ?>
+              <div class="tour-widget__row">
+                <dt>Туристы</dt>
+                <dd data-widget-people>2 взрослых</dd>
+              </div>
+            <?php endif; ?>
+            <?php if ($tour_include_line !== ''): ?>
+              <div class="tour-widget__row">
+                <dt>Включено</dt>
+                <dd><?= esc_html($tour_include_line); ?></dd>
+              </div>
+            <?php endif; ?>
+          </dl>
+
+          <div class="tour-widget__price">
+            <span class="tour-widget__price-value" data-price-value><?= esc_html($price !== '' ? $price : ($has_prices ? 'Загружаем цену…' : 'Цена по запросу')); ?></span>
+            <span class="tour-widget__price-note" data-price-note<?= $price === '' ? ' hidden' : ''; ?>>за человека</span>
           </div>
 
-
-          <div class="tour-prices__list is-loading" id="tour-prices-list"></div>
+          <div class="tour-widget__actions">
+            <?php if ($tour_booking_url !== ''): ?>
+              <a class="btn btn-accent" href="<?= esc_url($tour_booking_url); ?>" target="_blank"
+                rel="nofollow noopener" data-book>Забронировать</a>
+            <?php endif; ?>
+            <button type="button"
+              class="btn <?= $tour_booking_url !== '' ? 'btn-gray' : 'btn-accent'; ?> js-tour-booking-btn"
+              data-tour-id="<?= $post_id; ?>"
+              data-tour-title="<?= esc_attr($tour_title); ?>"
+              data-tour-price="<?= esc_attr($price); ?>"><?= $tour_booking_url !== '' ? 'Получить консультацию' : 'Оставить заявку'; ?></button>
+          </div>
         </div>
-    </section>
-  <?php endif; ?>
+      </aside>
 
-  <section class="single-tour__content">
-    <div class="container">
-      <div class="single-hotel__content__wrap">
+      <div class="tour-page__main">
 
-
-        <div class="hotel-content">
-          <?php if ($tour_duration || $tour_route || $tour_checkin_dates): ?>
-            <div class="tour-page__details">
-              <?php if ($tour_checkin_dates): ?>
-                <div class="tour-page-detail">
-                  <div class="tour-page-detail__key">Даты заездов: </div>
-                  <div class="tour-page-detail__value">
-                    <?= esc_html($tour_checkin_dates); ?>
-                  </div>
-                </div>
-              <?php endif; ?>
-
-              <?php if ($tour_duration): ?>
-                <div class="tour-page-detail">
-
-                  <div class="tour-page-detail__key">
-
-                    <span>Продолжительность: </span>
-                  </div>
-
-                  <div class="tour-page-detail__value numfont">
-                    <!-- <img src="<?= get_template_directory_uri() ?>/img/icons/tour/cal.svg"
-                         alt=""> -->
-                    <span><?= esc_html($tour_duration); ?></span>
-                  </div>
-                </div>
-              <?php endif; ?>
-
-
-
-              <?php if ($tour_route): ?>
-                <div class="tour-page-detail">
-
-                  <div class="tour-page-detail__key">Маршрут: </div>
-
-                  <div class="tour-page-detail__value"><?= esc_html($tour_route); ?></div>
-                </div>
+        <?php if ($tour_program): ?>
+          <section class="tour-block accordion tour-days">
+            <div class="tour-days__head">
+              <h2 class="tour-block__title">Программа тура</h2>
+              <?php if (count($tour_program) > 1): ?>
+                <button class="tour-days__toggle accordion__toggle-all" type="button">Раскрыть все</button>
               <?php endif; ?>
             </div>
-          <?php endif; ?>
 
-
-
-
-
-          <div class="single-tour-content editor-content">
-            <?php the_content() ?>
-          </div>
-
-          <?php if (!empty($tour_program) && is_array($tour_program)): ?>
-            <section class="accordion tour-program">
-              <div class="tour-program__acc-head accordion__head">
-                <h2 class="h2 tour-program__title">Программа тура</h2>
-                <button class="btn-expand  accordion__toggle-all" type="button">Раскрыть все</button>
-              </div>
-
-              <div class="accordion__list tour-program__list">
-                <?php foreach ($tour_program as $i => $day): ?>
-                  <?php
-                  $day_title = !empty($day['day_title']) ? (string) $day['day_title'] : '';
-                  $day_text = !empty($day['day_content']) ? (string) $day['day_content'] : '';
-                  if (!$day_title && !$day_text)
-                    continue;
-                  $is_open = false;
-                  ?>
-                  <div class="accordion__item tour-program__day <?= $is_open ? 'is-open' : ''; ?>">
-                    <button class="accordion__btn tour-program__day-btn" type="button">
-                      <span class="accordion__title">
-                        <?= esc_html($day_title ?: ('День ' . ($i + 1))); ?>
-                      </span>
-                      <span class="accordion__icon" aria-hidden="true">
-                        <img src="<?= get_template_directory_uri() ?>/img/icons/chevron-d.svg" alt="">
-                      </span>
+            <div class="tour-days__list">
+              <?php foreach ($tour_program as $i => $day): ?>
+                <?php $day_title = $day['title'] !== '' ? $day['title'] : 'День ' . ($i + 1); ?>
+                <?php if ($day['text'] === ''): ?>
+                  <div class="tour-day"><div class="tour-day__name"><?= esc_html($day_title); ?></div></div>
+                <?php else: ?>
+                  <div class="accordion__item tour-day<?= $i === 0 ? ' is-open' : ''; ?>">
+                    <button class="accordion__btn tour-day__btn" type="button">
+                      <span><?= esc_html($day_title); ?></span>
+                      <svg class="tour-day__icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg>
                     </button>
-
-                    <div class="accordion__panel">
-                      <div class="accordion__content">
-                        <?php if ($day_text): ?>
-                          <div class="editor-content">
-                            <?= wp_kses_post($day_text); ?>
-                          </div>
-                        <?php endif; ?>
-                      </div>
+                    <div class="accordion__panel"<?= $i === 0 ? '' : ' hidden'; ?>>
+                      <div class="tour-day__text editor-content"><?= wp_kses_post($day['text']); ?></div>
                     </div>
                   </div>
-                <?php endforeach; ?>
-              </div>
-            </section>
-          <?php endif; ?>
-
-
-        </div>
-
-
-
-
-        <!-- Виджеты -->
-        <aside class="hotel-aside">
-
-          <div class="hotel-widget">
-            <?php
-            $location_parts = [];
-
-            if ($region_term) {
-              $region_link = get_term_link($region_term);
-              $location_parts[] = [
-                'label' => $region_term->name,
-                'url' => is_wp_error($region_link) ? '' : $region_link,
-              ];
-            }
-
-            if ($resort_term) {
-              $resort_link = get_term_link($resort_term);
-              $location_parts[] = [
-                'label' => $resort_term->name,
-                'url' => is_wp_error($resort_link) ? '' : $resort_link,
-              ];
-            }
-
-            get_template_part('template-parts/ui/location-line', null, [
-              'country_id' => $country_id,
-              'flag_url' => $country_flag,
-              'parts' => $location_parts,
-              'class' => 'hotel-widget-location',
-            ]);
-            ?>
-
-
-
-            <?php if (!empty($include_terms) && !is_wp_error($include_terms)): ?>
-              <div class="sigle-tour-include tour-card-row__included">
-                <?php foreach ($include_terms as $t):
-                  $icon = function_exists('get_field') ? get_field('tour_include_icon', 'term_' . $t->term_id) : null;
-                  $icon_url = (is_array($icon) && !empty($icon['url'])) ? $icon['url'] : '';
-                  ?>
-                  <span class="tour-include__item tour-tag white">
-                    <?php if ($icon_url): ?>
-                      <img class="tour-include__icon" src="<?= esc_url($icon_url); ?>" alt="" loading="lazy">
-                    <?php endif; ?>
-                    <span class="tour-include__text"><?= esc_html($t->name); ?></span>
-                  </span>
-                <?php endforeach; ?>
-              </div>
-            <?php endif; ?>
-
-            <?php
-            $cached_tour_price = class_exists('PriceLoaderService') ? PriceLoaderService::getCachedTourPrice($post_id) : null;
-            $tour_price_display = '';
-            if ($crosstour_price_rub !== null && $crosstour_price_rub > 0) {
-              $tour_price_display = number_format((int) $crosstour_price_rub, 0, '.', ' ') . ' ₽ / чел';
-            } elseif ($cached_tour_price) {
-              $tour_price_display = $cached_tour_price['price_formatted'] . ' ₽ / чел';
-            } elseif ($tour_price_from) {
-              $price_num = preg_replace('/[^\d]/', '', $tour_price_from);
-              $tour_price_display = $price_num !== '' ? number_format((int) $price_num, 0, '.', ' ') . ' ₽ / чел' : trim($tour_price_from) . ' ₽ / чел';
-            }
-            ?>
-            <div class="hotel-widget__price numfont" data-tour-price data-tour-id="<?= esc_attr($post_id); ?>"<?= $tour_price_display ? ' data-price-loaded' : ''; ?>>
-              <?php if ($tour_price_display): ?>
-                <?= esc_html($tour_price_display); ?>
-              <?php else: ?>
-                Загрузка цены...
-              <?php endif; ?>
+                <?php endif; ?>
+              <?php endforeach; ?>
             </div>
+          </section>
+        <?php endif; ?>
 
-
-            <?php if ($tour_booking_url): ?>
-              <a href="<?= esc_url($tour_booking_url); ?>" class="btn btn-accent hotel-widget__btn-book sm"
-                target="_blank" rel="nofollow noopener">
-                Забронировать
-              </a>
-            <?php else: ?>
-              <?php // Само-ссылки нет — онлайн-бронирование недоступно, собираем заявку в модалке.
-              if (function_exists('bsi_enqueue_tour_booking_modal')) {
-                bsi_enqueue_tour_booking_modal();
-              }
-              ?>
-              <button type="button" class="btn btn-accent hotel-widget__btn-book sm js-tour-booking-btn"
-                data-tour-id="<?= esc_attr($post_id); ?>"
-                data-tour-title="<?= esc_attr(get_the_title($post_id)); ?>"
-                data-tour-price="<?= esc_attr($tour_price_display); ?>">
-                Оставить заявку
-              </button>
+        <?php if ($tour_included !== '' || $tour_not_included !== ''): ?>
+          <section class="tour-block tour-costs">
+            <?php if ($tour_included !== ''): ?>
+              <div class="tour-costs__col tour-costs__col--in">
+                <h2 class="tour-block__title">В стоимость входит</h2>
+                <div class="tour-costs__text editor-content"><?= wp_kses_post($tour_included); ?></div>
+              </div>
             <?php endif; ?>
+            <?php if ($tour_not_included !== ''): ?>
+              <div class="tour-costs__col tour-costs__col--out">
+                <h2 class="tour-block__title">Оплачивается отдельно</h2>
+                <div class="tour-costs__text editor-content"><?= wp_kses_post($tour_not_included); ?></div>
+              </div>
+            <?php endif; ?>
+          </section>
+        <?php endif; ?>
 
-          </div>
-
-
-        </aside>
+        <?php if ($tour_extra !== ''): ?>
+          <section class="tour-block">
+            <h2 class="tour-block__title">Важно знать</h2>
+            <div class="editor-content"><?= wp_kses_post($tour_extra); ?></div>
+          </section>
+        <?php endif; ?>
 
       </div>
     </div>
-  </section>
 
-  <?php if (!empty($tour_included) || !empty($tour_not_inc)): ?>
-    <section class="single-education__price-details-section">
-      <div class="container">
-        <div class="single-education__price-details">
-          <?php if (!empty($tour_included)): ?>
-            <div class="single-education__price-included">
-              <h3 class="single-education__price-title">В стоимость входит</h3>
-              <div class="single-education__price-content">
-                <?= wp_kses_post($tour_included); ?>
-              </div>
-            </div>
-          <?php endif; ?>
-
-          <?php if (!empty($tour_not_inc)): ?>
-            <div class="single-education__price-extra">
-              <h3 class="single-education__price-title">Оплачивается дополнительно</h3>
-              <div class="single-education__price-content">
-                <?= wp_kses_post($tour_not_inc); ?>
-              </div>
-            </div>
-          <?php endif; ?>
+    <?php if ($similar_ids): ?>
+      <section class="tour-similar">
+        <h2 class="h2 tour-similar__title">Похожие туры</h2>
+        <div class="tour-similar__grid" data-similar-tours>
+          <?php foreach ($similar_ids as $similar_id) {
+            set_query_var('tour', ['id' => $similar_id, 'lazy_image' => true]);
+            get_template_part('template-parts/tour/card');
+          } ?>
         </div>
-      </div>
-    </section>
-  <?php endif; ?>
+      </section>
+    <?php endif; ?>
 
-  <?php if (!empty($tour_extra)): ?>
-    <section class="tour-extra-section">
-      <div class="container">
-        <h3 class="h3 tour-extra-section__title">Дополнительно</h3>
-        <div class="tour-extra-section__content editor-content">
-          <?= wp_kses_post($tour_extra); ?>
-        </div>
-      </div>
-    </section>
-  <?php endif; ?>
+  </div>
+
+  <?php /* Мобилка: цена и кнопка всегда под рукой */ ?>
+  <div class="tour-bar" data-tour-bar>
+    <div class="tour-bar__price">
+      <span class="tour-bar__value" data-price-value><?= esc_html($price !== '' ? $price : 'Цена по запросу'); ?></span>
+      <span class="tour-bar__note" data-price-note<?= $price === '' ? ' hidden' : ''; ?>>за человека</span>
+    </div>
+    <?php if ($has_prices): ?>
+      <a class="btn btn-accent sm" href="#dates">Выбрать дату</a>
+    <?php elseif ($tour_booking_url !== ''): ?>
+      <a class="btn btn-accent sm" href="<?= esc_url($tour_booking_url); ?>" target="_blank" rel="nofollow noopener">Забронировать</a>
+    <?php else: ?>
+      <button type="button" class="btn btn-accent sm js-tour-booking-btn" data-tour-id="<?= $post_id; ?>"
+        data-tour-title="<?= esc_attr($tour_title); ?>" data-tour-price="<?= esc_attr($price); ?>">Оставить заявку</button>
+    <?php endif; ?>
+  </div>
 
 </main>
 

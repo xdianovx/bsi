@@ -1075,7 +1075,11 @@ function bsi_schema_render_catalog(): void
         return;
     }
 
-    $country_id = (int) get_queried_object_id();
+    // У каталога туров нет queried object — страну берём из раздела.
+    $vp = bsi_seo_detect_virtual_page();
+    $country_id = $vp && $vp['country']
+        ? (int) $vp['country']->ID
+        : (int) get_queried_object_id();
     $country_title = $country_id > 0 ? get_the_title($country_id) : '';
     $name = $store['label'];
     if ($country_title !== '') {

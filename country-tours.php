@@ -109,6 +109,9 @@ $country_tour_ids = function_exists('bsi_schedule_filter_post__in_ids')
   ? bsi_schedule_filter_post__in_ids($tour_candidates)
   : array_values(array_map('intval', $tour_candidates));
 
+// Порядок должен совпадать с подписью сортировки и с AJAX-выдачей
+$country_tour_ids = bsi_sort_tour_ids_by_price($country_tour_ids);
+
 $total_country_tours = count($country_tour_ids);
 $total_pages = ($total_country_tours > 0 && $per_page > 0)
   ? (int) ceil($total_country_tours / $per_page)
@@ -136,6 +139,10 @@ $tours_query = new WP_Query([
   'update_post_meta_cache' => false,
 ]);
 
+if (function_exists('bsi_schema_register_catalog')) {
+  bsi_schema_register_catalog($page_ids, 'Туры');
+}
+
 $tours_query->found_posts = $total_country_tours;
 $tours_query->max_num_pages = $total_pages;
 
@@ -161,32 +168,27 @@ if (!empty($country_tour_ids)) {
   ]);
 }
 
-/**
- * Курорты страны: все регионы страны -> все курорты этих регионов
- */
-$region_ids = [];
-if (!is_wp_error($region_terms) && !empty($region_terms)) {
-  foreach ($region_terms as $rt) {
-    $region_ids[] = (int) $rt->term_id;
-  }
+$region_terms = is_wp_error($region_terms) ? [] : $region_terms;
+$tour_type_terms = is_wp_error($tour_type_terms) ? [] : $tour_type_terms;
+$resort_terms = bsi_country_tour_resort_terms($country_tour_ids);
+
+/* Выбор из одного варианта ничего не фильтрует — такое поле не показываем */
+$show_types = count($tour_type_terms) > 1;
+$show_regions = count($region_terms) > 1;
+$show_resorts = count($resort_terms) > 1;
+
+$tours_left = max(0, $total_country_tours - $paged * $per_page);
+
+/* Заявка открывается прямо из каталога: у тура без онлайн-брони и из пустой выдачи */
+if (function_exists('bsi_enqueue_tour_booking_modal')) {
+  bsi_enqueue_tour_booking_modal();
 }
 
-$resort_terms = [];
-if (!empty($region_ids)) {
-  $resort_terms = get_terms([
-    'taxonomy' => 'resort',
-    'hide_empty' => false,
-    'meta_query' => [
-      [
-        'key' => 'resort_region',
-        'value' => $region_ids,
-        'compare' => 'IN',
-      ],
-    ],
-    'orderby' => 'name',
-    'order' => 'ASC',
-  ]);
-}
+/* Страница виртуальная, своего класса у body нет — нужен для серого фона */
+add_filter('body_class', static function (array $classes): array {
+  $classes[] = 'page-country-tours';
+  return $classes;
+});
 
 get_header(); ?>
 
@@ -215,134 +217,118 @@ get_header(); ?>
                data-tours-filter
                data-country-id="<?= (int) $country_id; ?>">
 
-            <div class="country-tours__head">
-              <div class="country-tours__head-left">
-                <h1 class="h1 country-tours__title">
-                  <?= esc_html($country_tours_h1); ?>
-                </h1>
+            <h1 class="h1 country-tours__title"><?= esc_html($country_tours_h1); ?></h1>
 
-                <div class="country-tours__counter"
-                     data-tours-count>
-                  Найдено туров: <?= (int) $tours_query->found_posts; ?>
-                </div>
-              </div>
+            <?php if ($total_country_tours > 0): ?>
 
-              <div class="country-tours__head-right">
-                <!-- Датапикер -->
-                <div class="country-tours__date-wrap">
-                  <input type="text"
-                         class="country-tours__date-input"
-                         name="date_range"
-                         placeholder="Выбрать дату"
-                         readonly>
-                  <input type="hidden"
-                         name="date_from"
-                         value="">
-                  <input type="hidden"
-                         name="date_to"
-                         value="">
-                </div>
-
-                <!-- Сортировка -->
-                <div class="ui-sort country-tours__sort js-dropdown">
-                  <button type="button"
-                          class="js-dropdown-trigger ui-sort__trigger country-tours__sort-trigger">
-                    <span class="ui-sort__text country-tours__sort-text">По цене (возрастание)</span>
-                    <svg xmlns="http://www.w3.org/2000/svg"
-                         width="20"
-                         height="20"
-                         viewBox="0 0 20 20"
-                         fill="none">
-                      <path d="M2.5 13.3333L5.83333 16.6667M5.83333 16.6667L9.16667 13.3333M5.83333 16.6667V3.33333M9.16667 3.33333H17.5M9.16667 6.66666H15M9.16667 9.99999H12.5"
-                            stroke="black"
-                            stroke-width="1.5"
-                            stroke-linecap="round"
-                            stroke-linejoin="round" />
-                    </svg>
+              <?php /* Мобилка: фильтр открывается панелью на весь экран */ ?>
+              <form class="tours-panel ui-filters" data-tours-form>
+                <div class="tours-panel__head">
+                  <span class="tours-panel__title">Фильтры</span>
+                  <button type="button" class="tours-panel__close" data-tours-panel-close>
+                    <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"><path d="M18 6 6 18M6 6l12 12"/></svg>
                   </button>
-                  <div class="js-dropdown-panel ui-sort__panel country-tours__sort-panel">
-                    <div class="ui-sort__options country-tours__sort-options">
-                      <button type="button"
-                              class="ui-sort__option country-tours__sort-option is-active"
-                              data-value="price_asc">По цене (возрастание)</button>
-                      <button type="button"
-                              class="ui-sort__option country-tours__sort-option"
-                              data-value="price_desc">По цене (убывание)</button>
-                      <button type="button"
-                              class="ui-sort__option country-tours__sort-option"
-                              data-value="title_asc">По названию (А-Я)</button>
-                      <button type="button"
-                              class="ui-sort__option country-tours__sort-option"
-                              data-value="title_desc">По названию (Я-А)</button>
+                </div>
+
+                <div class="tours-panel__body">
+                  <?php if ($show_types): ?>
+                    <div class="ui-choices tours-panel__types" data-tours-types>
+                      <button type="button" class="ui-choice is-active" data-tour-type="">
+                        <span class="ui-choice__label">Все туры</span>
+                      </button>
+                      <?php foreach ($tour_type_terms as $t): ?>
+                        <button type="button" class="ui-choice" data-tour-type="<?= (int) $t->term_id; ?>">
+                          <span class="ui-choice__label"><?= esc_html($t->name); ?></span>
+                        </button>
+                      <?php endforeach; ?>
+                    </div>
+                  <?php endif; ?>
+
+                  <div class="tours-panel__fields">
+                    <?php if ($show_regions): ?>
+                      <div class="tours-panel__field">
+                        <div class="tours-filter__label">Регион</div>
+                        <select name="region" data-choice="single">
+                          <option value="">Все регионы</option>
+                          <?php foreach ($region_terms as $t): ?>
+                            <option value="<?= (int) $t->term_id; ?>"><?= esc_html($t->name); ?></option>
+                          <?php endforeach; ?>
+                        </select>
+                      </div>
+                    <?php endif; ?>
+
+                    <?php if ($show_resorts): ?>
+                      <div class="tours-panel__field">
+                        <div class="tours-filter__label">Город или курорт</div>
+                        <select name="resort" data-choice="single">
+                          <option value="">Все курорты</option>
+                          <?php foreach ($resort_terms as $t): ?>
+                            <option value="<?= (int) $t->term_id; ?>"><?= esc_html($t->name); ?></option>
+                          <?php endforeach; ?>
+                        </select>
+                      </div>
+                    <?php endif; ?>
+
+                    <div class="tours-panel__field">
+                      <div class="tours-filter__label">Дата заезда</div>
+                      <input type="text" name="date_range" placeholder="Любые даты" readonly>
+                      <input type="hidden" name="date_from" value="">
+                      <input type="hidden" name="date_to" value="">
+                    </div>
+                  </div>
+                </div>
+
+                <div class="tours-panel__foot">
+                  <button type="button" class="btn btn-gray sm" data-tours-reset>Сбросить</button>
+                  <button type="button" class="btn btn-accent sm" data-tours-panel-close>Показать туры</button>
+                </div>
+              </form>
+
+              <div class="tours-toolbar">
+                <div class="tours-toolbar__count" data-tours-count><?= esc_html(bsi_tours_count_text($total_country_tours)); ?></div>
+
+                <button type="button" class="btn btn-white sm tours-toolbar__filters" data-tours-panel-open>
+                  <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"><path d="M4 8h9M17 8h3M4 16h3M11 16h9"/><circle cx="15" cy="8" r="2"/><circle cx="9" cy="16" r="2"/></svg>
+                  <span data-tours-filters-label>Фильтры</span>
+                </button>
+
+                <div class="ui-sort country-tours__sort js-dropdown">
+                  <button type="button" class="js-dropdown-trigger ui-sort__trigger tours-toolbar__sort">
+                    <span class="ui-sort__text country-tours__sort-text">Сначала дешевле</span>
+                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg>
+                  </button>
+                  <div class="js-dropdown-panel ui-sort__panel">
+                    <div class="ui-sort__options">
+                      <button type="button" class="ui-sort__option country-tours__sort-option is-active" data-value="price_asc">Сначала дешевле</button>
+                      <button type="button" class="ui-sort__option country-tours__sort-option" data-value="price_desc">Сначала дороже</button>
+                      <button type="button" class="ui-sort__option country-tours__sort-option" data-value="title_asc">По названию (А–Я)</button>
+                      <button type="button" class="ui-sort__option country-tours__sort-option" data-value="title_desc">По названию (Я–А)</button>
                     </div>
                   </div>
                 </div>
               </div>
-            </div>
 
-            <form class="country-tours__filters ui-filters"
-                  data-tours-form>
-              <div class="country-tours__filters-row">
+            <?php endif; ?>
 
-                <div class="tours-filter__field">
-                  <div class="tours-filter__label">Регион</div>
-                  <select class="tours-filter__select"
-                          name="region"
-                          data-choice="single">
-                    <option value="">Все регионы</option>
-                    <?php if (!is_wp_error($region_terms) && !empty($region_terms)): ?>
-                      <?php foreach ($region_terms as $t): ?>
-                        <option value="<?= (int) $t->term_id; ?>"><?= esc_html($t->name); ?></option>
-                      <?php endforeach; ?>
-                    <?php endif; ?>
-                  </select>
-                </div>
-
-                <div class="tours-filter__field">
-                  <div class="tours-filter__label">Курорты</div>
-                  <select class="tours-filter__select"
-                          name="resort"
-                          data-choice="single">
-                    <option value="">Все курорты</option>
-                    <?php if (!is_wp_error($resort_terms) && !empty($resort_terms)): ?>
-                      <?php foreach ($resort_terms as $t): ?>
-                        <option value="<?= (int) $t->term_id; ?>"><?= esc_html($t->name); ?></option>
-                      <?php endforeach; ?>
-                    <?php endif; ?>
-                  </select>
-                </div>
-
-                <div class="tours-filter__field">
-                  <div class="tours-filter__label">Типы туров</div>
-                  <select class="tours-filter__select"
-                          name="tour_type"
-                          data-choice="single">
-                    <option value="">Все типы</option>
-                    <?php if (!is_wp_error($tour_type_terms) && !empty($tour_type_terms)): ?>
-                      <?php foreach ($tour_type_terms as $t): ?>
-                        <option value="<?= (int) $t->term_id; ?>"><?= esc_html($t->name); ?></option>
-                      <?php endforeach; ?>
-                    <?php endif; ?>
-                  </select>
-                </div>
-
-              </div>
-            </form>
-
-            <div class="country-tours__list"
-                 data-tours-list>
+            <div class="tour-rows" data-tours-list>
               <?php if ($tours_query->have_posts()): ?>
                 <?php while ($tours_query->have_posts()):
                   $tours_query->the_post(); ?>
                   <?php get_template_part('template-parts/tour/card-row', null, ['post_id' => get_the_ID()]); ?>
                 <?php endwhile; ?>
               <?php else: ?>
-                <div class="country-tours__empty">
-                  Пока нет туров для этой страны.
+                <div class="tour-empty">
+                  <h2 class="tour-empty__title">Сейчас туров нет</h2>
+                  <div class="tour-empty__actions">
+                    <button type="button" class="btn btn-accent sm js-tour-booking-btn"
+                      data-tour-title="<?= esc_attr($country_tours_h1); ?>">Оставить заявку</button>
+                  </div>
                 </div>
               <?php endif; ?>
               <?php wp_reset_postdata(); ?>
             </div>
+
+            <button type="button" class="btn btn-white tour-rows-more" data-tours-more<?= $tours_left > 0 ? '' : ' hidden'; ?>><?= esc_html(bsi_tours_more_text($tours_left, $per_page)); ?></button>
 
             <?php bsi_pagination([
               'total'   => $tours_query->max_num_pages,

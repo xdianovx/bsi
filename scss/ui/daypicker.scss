@@ -1,7 +1,7 @@
 .day-grid {
   display: grid;
   grid-template-columns: repeat(10, 1fr);
-  gap: 8px;
+  gap: 4px;
 
   @media screen and (max-width: 768px) {
     grid-template-columns: repeat(auto-fill, minmax(44px, 1fr));
@@ -18,7 +18,7 @@
   // color: #b7b7b7;
   width: 42px;
   font-size: 14px;
-  font-weight: 500;
+  font-weight: 400;
   user-select: none;
 
   @media screen and (max-width: 768px) {

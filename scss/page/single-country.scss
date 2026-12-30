@@ -91,8 +91,19 @@
     gap: 8px;
   }
 
+  /* На телефоне — одна строка с прокруткой вбок: чипы в пять рядов
+     отодвигали содержимое раздела за первый экран */
   @media screen and (max-width: 768px) {
+    flex-wrap: nowrap;
     gap: 4px;
+    margin: 0 (-$container-padding);
+    padding: 0 $container-padding;
+    overflow-x: auto;
+    scrollbar-width: none;
+
+    &::-webkit-scrollbar {
+      display: none;
+    }
   }
 }
 
@@ -102,7 +113,7 @@
       background: $bg-gray;
 
       &.active {
-        background: $red;
+        background: $black;
         color: #fff;
       }
     }
@@ -214,8 +225,9 @@
     }
   }
 
+  /* Текущий раздел — чёрный, как любой выбранный вариант (DESIGN.md, чипы) */
   &.active {
-    background: $red;
+    background: $black;
     color: #fff;
 
     &:hover {
@@ -235,9 +247,11 @@
   }
 
   @media screen and (max-width: 768px) {
+    flex-shrink: 0;
     background: $bg-gray;
     line-height: 100%;
     padding: 6px 10px;
+    white-space: nowrap;
     border-radius: $radius-sm;
   }
 }
@@ -401,7 +415,7 @@ body.single-country {
 }
 
 /* На сером фоне страницы чипы меню должны быть белыми: базовый $bg-gray
-   сливается с подложкой. Активный чип остаётся красным. */
+   сливается с подложкой. Активный чип чёрный. */
 @media screen and (max-width: 768px) {
   body.single-country .child-page-item:not(.active) {
     background: $bg-color;

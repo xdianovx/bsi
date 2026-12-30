@@ -172,9 +172,25 @@ async function fetchBatchTourPricesFromServer(tourIds) {
 function markPriceFailed(el) {
   el.classList.remove("is-loading");
   if (!el.hasAttribute("data-price-loaded")) {
-    el.textContent = "По запросу";
+    el.textContent = isPlain(el) ? "Цена по запросу" : "По запросу";
     el.classList.add("price-unavailable");
   }
+}
+
+/**
+ * Цена отдельной строкой (data-price-plain, карточка-строка тура): без «/ чел» —
+ * подпись «за человека» лежит рядом в [data-tour-price-note] и ждёт цену.
+ */
+const isPlain = (el) => el.hasAttribute("data-price-plain");
+
+function showPrice(el, text) {
+  if (!isPlain(el)) {
+    el.textContent = text;
+    return;
+  }
+  el.textContent = text.replace(/\s*\/\s*чел\.?$/, "");
+  const note = el.parentElement?.querySelector("[data-tour-price-note]");
+  if (note) note.hidden = false;
 }
 
 /**
@@ -232,7 +248,7 @@ export async function loadTourPricesBatch(container) {
       const data = merged[id] ?? merged[String(id)] ?? null;
       const text = formatServerPriceRow(data);
       if (text) {
-        el.textContent = text;
+        showPrice(el, text);
         el.classList.add("price-loaded");
         el.setAttribute("data-price-loaded", "");
         el.classList.remove("is-loading");

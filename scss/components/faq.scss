@@ -12,6 +12,11 @@
   }
 }
 
+// Внутри колонки страницы (город): отступ как у соседних секций
+.faq-section--embedded {
+  margin-top: 40px;
+}
+
 .faq__inner {
   display: flex;
   flex-direction: column;

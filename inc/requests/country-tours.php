@@ -1,5 +1,51 @@
 <?php
 
+/**
+ * «Нашли 17 туров» — строка над списком каталога.
+ */
+function bsi_tours_count_text(int $total): string
+{
+  return 'Нашли ' . $total . ' ' . bsi_plural_ru($total, 'тур', 'тура', 'туров');
+}
+
+/**
+ * «Показать ещё 5 туров» — кнопка под списком: сколько догрузит одно нажатие.
+ */
+function bsi_tours_more_text(int $left, int $per_page): string
+{
+  $next = min($left, $per_page);
+
+  return $next > 0 ? 'Показать ещё ' . $next . ' ' . bsi_plural_ru($next, 'тур', 'тура', 'туров') : '';
+}
+
+/**
+ * Курорты для фильтра: только те, по которым у страны есть активные туры.
+ * Раньше выводились все курорты регионов — большинство давало пустую выдачу.
+ *
+ * @param int[] $tour_ids
+ * @return WP_Term[]
+ */
+function bsi_country_tour_resort_terms(array $tour_ids, int $region_id = 0): array
+{
+  if (empty($tour_ids)) {
+    return [];
+  }
+
+  $terms = wp_get_object_terms($tour_ids, 'resort', ['orderby' => 'name', 'order' => 'ASC']);
+  if (is_wp_error($terms)) {
+    return [];
+  }
+
+  if ($region_id > 0) {
+    $terms = array_filter(
+      $terms,
+      static fn($term) => (int) get_term_meta($term->term_id, 'resort_region', true) === $region_id
+    );
+  }
+
+  return array_values($terms);
+}
+
 add_action('wp_ajax_country_tours_filter', 'country_tours_filter');
 add_action('wp_ajax_nopriv_country_tours_filter', 'country_tours_filter');
 
@@ -89,40 +135,7 @@ function country_tours_filter()
         ? bsi_get_tour_sort_price($post_id)
         : null;
 
-      // Проверяем диапазон дат (если фильтр активен)
-      $dates_match = true;
-      if ($date_from && $date_to && function_exists('get_field')) {
-        $checkin_dates_str = get_field('tour_checkin_dates', $post_id);
-        if ($checkin_dates_str) {
-          $checkin_dates = array_filter(array_map('trim', preg_split('/[,;\n]/', $checkin_dates_str)));
-          $has_matching_date = false;
-
-          foreach ($checkin_dates as $date_str) {
-            // Пытаемся распарсить дату в формате YYYY-MM-DD или DD.MM.YYYY
-            $date_obj = DateTime::createFromFormat('Y-m-d', $date_str);
-            if (!$date_obj) {
-              $date_obj = DateTime::createFromFormat('d.m.Y', $date_str);
-            }
-
-            if ($date_obj) {
-              $date_str_normalized = $date_obj->format('Y-m-d');
-              if ($date_str_normalized >= $date_from && $date_str_normalized <= $date_to) {
-                $has_matching_date = true;
-                break;
-              }
-            }
-          }
-
-          if (!$has_matching_date) {
-            $dates_match = false;
-          }
-        } else {
-          // Если дат нет и фильтр по датам активен - пропускаем
-          $dates_match = false;
-        }
-      }
-
-      if (!$dates_match) {
+      if ($date_from && $date_to && !bsi_tour_has_checkin_between($post_id, $date_from, $date_to)) {
         continue;
       }
 
@@ -191,6 +204,11 @@ function country_tours_filter()
       $final_query->the_post();
       get_template_part('template-parts/tour/card-row', null, ['post_id' => get_the_ID()]);
     }
+  } else {
+    get_template_part('template-parts/tour/empty', null, [
+      'title' => $date_from && $date_to ? 'На эти даты туров нет' : 'Туров по этим фильтрам нет',
+      'request_title' => 'Подбор тура: ' . get_the_title($country_id),
+    ]);
   }
   wp_reset_postdata();
   $html = ob_get_clean();
@@ -208,6 +226,8 @@ function country_tours_filter()
   wp_send_json_success([
     'html' => $html,
     'total' => (int) $total_filtered,
+    'count_text' => bsi_tours_count_text((int) $total_filtered),
+    'more_text' => bsi_tours_more_text(max(0, (int) $total_filtered - $paged * $per_page), $per_page),
     'pagination' => $pagination,
   ]);
 }
@@ -226,61 +246,12 @@ function country_tours_resorts()
     wp_send_json_error(['message' => 'no_country']);
   }
 
-  // если выбран регион — курорты по нему
-  if ($region_id) {
+  $terms = bsi_country_tour_resort_terms(
+    bsi_schedule_filter_post__in_ids(bsi_get_country_tour_candidate_ids_cached($country_id)),
+    $region_id
+  );
 
-    $terms = get_terms([
-      'taxonomy' => 'resort',
-      'hide_empty' => false,
-      'orderby' => 'name',
-      'order' => 'ASC',
-      'meta_query' => [
-        [
-          'key' => 'resort_region',
-          'value' => $region_id,
-          'compare' => '=',
-        ],
-      ],
-    ]);
-
-  } else {
-
-    // иначе: все курорты страны через регионы страны
-    $region_ids = get_terms([
-      'taxonomy' => 'region',
-      'hide_empty' => false,
-      'fields' => 'ids',
-      'meta_query' => [
-        [
-          'key' => 'region_country',
-          'value' => $country_id,
-          'compare' => '=',
-        ],
-      ],
-    ]);
-
-    $region_ids = is_array($region_ids) ? array_values(array_filter(array_map('absint', $region_ids))) : [];
-
-    if (empty($region_ids)) {
-      wp_send_json_success(['items' => []]);
-    }
-
-    $terms = get_terms([
-      'taxonomy' => 'resort',
-      'hide_empty' => false,
-      'orderby' => 'name',
-      'order' => 'ASC',
-      'meta_query' => [
-        [
-          'key' => 'resort_region',
-          'value' => $region_ids,
-          'compare' => 'IN',
-        ],
-      ],
-    ]);
-  }
-
-  if (is_wp_error($terms) || empty($terms)) {
+  if (empty($terms)) {
     wp_send_json_success(['items' => []]);
   }
 

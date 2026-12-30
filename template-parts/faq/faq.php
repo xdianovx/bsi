@@ -8,6 +8,7 @@
  *   - title    (string)  — заголовок секции
  *   - items    (array)   — массив вопросов: [ ['question' => '', 'answer' => ''], ... ]
  *   - on_white (bool)    — секция на белом фоне: пункты серые, а не белые
+ *   - embedded (bool)    — внутри колонки страницы: без своего .container и с меньшим отступом
  */
 
 $section_id = isset($args['id']) ? (string) $args['id'] : '';
@@ -16,13 +17,15 @@ $title   = isset($args['title'])   ? (string) $args['title']   : '';
 $items   = isset($args['items']) && is_array($args['items']) ? $args['items'] : [];
 $item_mod = !empty($args['on_white']) ? ' faq__item--on-white' : '';
 
+$embedded = !empty($args['embedded']);
+
 if (empty($items)) {
     return;
 }
 ?>
 
-<section class="faq-section"<?= $section_id !== '' ? ' id="' . esc_attr($section_id) . '"' : '' ?>>
-    <div class="container">
+<section class="faq-section<?= $embedded ? ' faq-section--embedded' : '' ?>"<?= $section_id !== '' ? ' id="' . esc_attr($section_id) . '"' : '' ?>>
+    <div<?= $embedded ? '' : ' class="container"' ?>>
         <div class="faq__inner">
 
             <div class="faq__head">

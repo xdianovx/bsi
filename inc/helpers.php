@@ -245,6 +245,35 @@ function bsi_compare_price_values(?int $price_a, ?int $price_b, string $sort): i
 }
 
 /**
+ * Туры по возрастанию цены, без цены — в конце.
+ * Порядок по умолчанию для каталога страны: тот же, что у AJAX-выдачи
+ * (inc/requests/country-tours.php), иначе страницы списка не сходятся.
+ *
+ * @param int[] $tour_ids
+ * @return int[]
+ */
+function bsi_sort_tour_ids_by_price(array $tour_ids): array
+{
+  $tour_ids = array_values(array_map('intval', $tour_ids));
+  if (count($tour_ids) < 2) {
+    return $tour_ids;
+  }
+
+  update_meta_cache('post', $tour_ids);
+
+  $prices = [];
+  foreach ($tour_ids as $tour_id) {
+    $prices[$tour_id] = bsi_get_tour_sort_price($tour_id);
+  }
+
+  usort($tour_ids, static function (int $a, int $b) use ($prices): int {
+    return bsi_compare_price_values($prices[$a], $prices[$b], 'price_asc');
+  });
+
+  return $tour_ids;
+}
+
+/**
  * Locale-aware сравнение строк для русской сортировки с fallback.
  */
 function bsi_compare_titles_ru(string $title_a, string $title_b): int
@@ -942,6 +971,167 @@ function bsi_tour_card_price_text(int $tour_id): string
   $suffix = $has_currency ? ' / чел' : ' ₽ / чел';
 
   return $prefix . $price_value . $suffix;
+}
+
+/**
+ * Цена тура для крупной строки: «от 230 017 ₽», без «/ чел» (подпись «за человека» стоит рядом).
+ * «от» — по флагу «Показывать "от" перед ценой» в админке, как в батч-загрузке цен.
+ */
+function bsi_tour_price_plain(int $tour_id): string
+{
+  $price = trim((string) preg_replace('~\s*/\s*чел\.?\s*$~u', '', bsi_tour_card_price_text($tour_id)));
+
+  if ($price === '' || preg_match('/^от\b/ui', $price)) {
+    return $price;
+  }
+
+  $show_from = !function_exists('get_field') || get_field('show_price_from', $tour_id) !== false;
+
+  return $show_from ? 'от ' . $price : $price;
+}
+
+/**
+ * Даты заездов тура из поля `tour_checkin_dates`: только будущие, по порядку.
+ *
+ * В админке встречаются два вида записи:
+ * - список: «21.01.2027, 04.03.2027» → в `dates`;
+ * - фраза: «еженедельно по субботам с 03.04.2027 по 30.10.2027» → фраза в `text`,
+ *   а в `dates` — посчитанные по ней дни, чтобы работал фильтр по датам.
+ *
+ * @return array{dates: DateTimeImmutable[], text: string}
+ */
+function bsi_tour_checkin_dates(int $tour_id): array
+{
+  $empty = ['dates' => [], 'text' => ''];
+  $raw = function_exists('get_field') ? trim((string) get_field('tour_checkin_dates', $tour_id)) : '';
+  if ($raw === '') {
+    return $empty;
+  }
+
+  $today = new DateTimeImmutable('today', wp_timezone());
+  $dates = [];
+
+  preg_match_all('/\b(\d{1,2})\.(\d{1,2})\.(\d{4})\b|\b(\d{4})-(\d{2})-(\d{2})\b/', preg_replace('/([а-яё])(?=\d)/ui', '$1 ', $raw), $found, PREG_SET_ORDER);
+  foreach ($found as $m) {
+    [$day, $month, $year] = $m[1] !== '' ? [$m[1], $m[2], $m[3]] : [$m[6], $m[5], $m[4]];
+    if (checkdate((int) $month, (int) $day, (int) $year)) {
+      $date = $today->setDate((int) $year, (int) $month, (int) $day);
+      $dates[$date->format('Ymd')] = $date;
+    }
+  }
+  ksort($dates);
+
+  // Просто список дат.
+  if (!preg_match('/[а-яё]{3,}/ui', $raw)) {
+    return [
+      'dates' => array_values(array_filter($dates, static fn($date) => $date >= $today)),
+      'text' => '',
+    ];
+  }
+
+  // Фраза. Последняя дата в ней — конец сезона: прошёл — не показываем.
+  $last = $dates ? end($dates) : null;
+  if ($last && $last < $today) {
+    return $empty;
+  }
+
+  $text = (string) preg_replace('/([а-яё])(?=\d)/ui', '$1 ', $raw);
+  $text = mb_strtoupper(mb_substr($text, 0, 1)) . mb_substr($text, 1);
+
+  $weekdays = ['понедельник' => 1, 'вторник' => 2, 'сред' => 3, 'четверг' => 4, 'пятниц' => 5, 'суббот' => 6, 'воскресень' => 7];
+  $days = [];
+  foreach ($weekdays as $stem => $number) {
+    if (mb_stripos($raw, $stem) !== false) {
+      $days[] = $number;
+    }
+  }
+
+  $by_week = [];
+  if ($last && $days) {
+    $first = count($dates) > 1 ? reset($dates) : $today;
+    for ($date = max($first, $today); $date <= $last; $date = $date->modify('+1 day')) {
+      if (in_array((int) $date->format('N'), $days, true)) {
+        $by_week[] = $date;
+      }
+    }
+  }
+
+  return ['dates' => $by_week, 'text' => $text];
+}
+
+/**
+ * Попадает ли хотя бы один заезд тура в период (границы — «Y-m-d»).
+ */
+function bsi_tour_has_checkin_between(int $tour_id, string $from, string $to): bool
+{
+  foreach (bsi_tour_checkin_dates($tour_id)['dates'] as $date) {
+    $ymd = $date->format('Y-m-d');
+    if ($ymd >= $from && $ymd <= $to) {
+      return true;
+    }
+  }
+
+  return false;
+}
+
+/**
+ * Есть ли в HTML из редактора видимый текст. «Пустое» поле часто хранит <p>&nbsp;</p>.
+ */
+function bsi_html_has_text(string $html): bool
+{
+  return trim(str_replace("\xC2\xA0", ' ', html_entity_decode(wp_strip_all_tags($html)))) !== '';
+}
+
+/**
+ * Похожие туры: та же страна, сначала с общими регионами и типами, при равенстве — дешевле.
+ *
+ * @return int[]
+ */
+function bsi_similar_tour_ids(int $tour_id, int $limit): array
+{
+  $country_id = bsi_get_tour_primary_country_id($tour_id);
+  if ($country_id <= 0) {
+    return [];
+  }
+
+  $ids = bsi_schedule_filter_post__in_ids(bsi_get_country_tour_candidate_ids_cached($country_id));
+  $ids = bsi_sort_tour_ids_by_price(array_values(array_diff($ids, [$tour_id])));
+
+  $terms_of = static function (int $id): array {
+    $terms = wp_get_object_terms($id, ['region', 'tour_type'], ['fields' => 'ids']);
+    return is_wp_error($terms) ? [] : $terms;
+  };
+  $own = $terms_of($tour_id);
+
+  $score = [];
+  foreach ($ids as $id) {
+    $score[$id] = count(array_intersect($own, $terms_of($id)));
+  }
+  // usort в PHP 8 стабильный: при равном счёте остаётся порядок по цене.
+  usort($ids, static fn($a, $b) => $score[$b] <=> $score[$a]);
+
+  return array_slice($ids, 0, $limit);
+}
+
+/**
+ * «Включено в тур» одной строкой: «Перелёт, отель, экскурсии». Пусто — термины не заданы.
+ */
+function bsi_tour_included_line(int $tour_id): string
+{
+  $terms = get_the_terms($tour_id, 'tour_include');
+  if (!is_array($terms)) {
+    return '';
+  }
+
+  $names = [];
+  foreach (array_values($terms) as $i => $term) {
+    $name = trim((string) $term->name);
+    // Аббревиатуры (ВИП, ЖД) не трогаем: вторая буква тоже заглавная.
+    $is_abbr = mb_strlen($name) > 1 && mb_strtoupper(mb_substr($name, 0, 2)) === mb_substr($name, 0, 2);
+    $names[] = ($i === 0 || $is_abbr) ? $name : mb_strtolower(mb_substr($name, 0, 1)) . mb_substr($name, 1);
+  }
+
+  return implode(', ', array_filter($names));
 }
 
 /**

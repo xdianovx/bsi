@@ -1,291 +1,474 @@
+/* Карточка тура — строка каталога (template-parts/tour/card-row.php).
+   Макет — Figma «Страна — туры», компонент tour-card-row. */
 .tour-card-row {
   display: grid;
-  grid-template-columns: 2fr 3fr 2fr;
-  position: relative;
-  width: 100%;
+  grid-template-columns: 288px minmax(0, 1fr) 216px;
   gap: 16px;
-  /* Белая плитка: фон страниц переводится на серый $bg-page (см. design-guidelines) */
+  width: 100%;
   padding: 8px;
-  background: $bg-color;
   border-radius: $radius-md;
+  background: $bg-color;
 
   @media screen and (max-width: 1024px) {
-    grid-template-columns: 2fr 4fr 1fr;
+    grid-template-columns: 240px minmax(0, 1fr) 176px;
   }
 
   @media screen and (max-width: 768px) {
-    display: flex;
-    flex-direction: column;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 12px;
   }
 }
 
-.tour-card__checkin-dates {
-  font-size: 14px;
-  color: #5c5c5c;
-}
-
-.tour-card-row__location-link {
-  line-height: 140%;
-}
-
-.tour-card-row__tags {
-  position: absolute;
-  top: 8px;
-  display: flex;
-  flex-wrap: wrap;
-  gap: 4px;
-  left: 8px;
-  font-size: 14px;
-  z-index: 2;
-  pointer-events: none;
-}
-
-.tour-card-row__tag {
-  background: #fff;
-  line-height: 100%;
-  padding: 4px 8px;
+/* Фото тянется на высоту карточки, но не ниже 224px */
+.tour-card-row__poster {
+  position: relative;
+  display: block;
+  min-height: 224px;
   border-radius: $radius-sm;
+  background: $bg-gray;
+  overflow: hidden;
+
+  @media screen and (max-width: 768px) {
+    min-height: 208px;
+  }
+}
+
+.tour-card-row__img {
+  position: absolute;
+  inset: 0;
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  transition: transform 0.4s ease-in-out;
+}
+
+@media (hover: hover) {
+  .tour-card-row__poster:hover .tour-card-row__img {
+    transform: scale(1.04);
+  }
+}
+
+.tour-card-row__content {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  min-width: 0;
+  padding: 8px 0;
+
+  @media screen and (max-width: 768px) {
+    padding: 0 4px;
+  }
 }
 
 .tour-card-row__location {
   display: flex;
-  align-items: center;
   flex-wrap: wrap;
-  gap: 4px 8px;
+  gap: 4px 6px;
   font-size: 14px;
-  line-height: 120%;
-  font-weight: 400;
+  line-height: 140%;
   color: $text-gray;
-
-  @media screen and (max-width: 768px) {
-    margin-top: 12px;
-  }
 }
 
-.tour-card-row__flags {
-  display: inline-flex;
+.location-line.tour-card-row__country {
   align-items: center;
-  gap: 4px;
-  flex-shrink: 0;
+  font-size: 14px;
 }
 
-.tour-card-row__flag {
-  width: 18px;
-  height: 18px;
-  border-radius: $radius-full;
-  overflow: hidden;
-  flex-shrink: 0;
-  position: relative;
-  isolation: isolate;
-  backface-visibility: hidden;
-  -webkit-backface-visibility: hidden;
-
-  img {
-    width: 18px;
-    height: 18px;
-    max-width: none;
-    display: block;
-    object-fit: cover;
-    border-radius: inherit;
-    transform: translateZ(0);
-    -webkit-transform: translateZ(0);
-    clip-path: circle(50% at 50% 50%);
-    -webkit-clip-path: circle(50% at 50% 50%);
-  }
+.tour-card-row__country .location-line-text {
+  margin-top: 0;
 }
 
-.tour-card-row__country-name {
-  line-height: 130%;
-  white-space: normal;
+/* Точка держится за страну: при переносе типа не остаётся в начале строки */
+.tour-card-row__country:not(:last-child)::after {
+  content: "·";
+  margin-left: -2px;
 }
 
 .tour-card-row__title {
-  font-size: 18px;
+  margin: 0;
+  font-size: 20px;
   font-weight: 700;
-  line-height: 130%;
-  margin-top: 8px;
+  line-height: 120%;
+  overflow-wrap: anywhere;
 
   a,
   a:hover {
     color: $text-black;
     text-decoration: none;
   }
-}
-
-.tour-card-row__btns {
-  margin-top: auto;
-  display: flex;
-  flex-direction: column;
-  margin-top: 16px;
-  gap: 8px;
-
-  * {
-    width: 100%;
-  }
 
   @media screen and (max-width: 768px) {
-    margin-top: 16px;
+    font-size: 18px;
   }
 }
 
-.tour-card-row__actions {
+.tour-card-row__facts {
   display: flex;
   flex-direction: column;
-  justify-content: center;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.tour-card-row__fact {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  font-size: 16px;
+  line-height: 120%;
+  color: $text-black;
+  overflow-wrap: anywhere;
+}
+
+.tour-card-row__icon {
+  flex-shrink: 0;
+  width: 20px;
+  height: 20px;
+}
+
+.tour-card-row__icon--included {
+  color: $green;
 }
 
 .tour-card-row__dates {
-  font-size: 14px;
-  line-height: 120%;
-  font-weight: 400;
-  color: $text-gray;
-
-  @media screen and (max-width: 768px) {
-    margin-top: 12px;
-  }
-}
-
-.tour-card-row__dates-list {
   display: flex;
-  gap: 8px;
   flex-wrap: wrap;
   align-items: center;
+  gap: 4px;
+  margin-top: auto;
 }
 
 .tour-card-row__date {
-  font-size: 14px;
-  color: $text-black;
-  line-height: 120%;
-}
-
-.tour-card-row__date-more {
-  color: $text-gray;
-  font-size: 13px;
-  font-weight: 400;
-  line-height: 120%;
-  padding: 6px 4px;
-}
-
-.tour-card-row__poster {
-  position: relative;
-  width: 100%;
-  aspect-ratio: 16/10;
-  overflow: hidden;
+  padding: 8px;
   border-radius: $radius-sm;
+  background: $bg-gray;
+  font-size: 14px;
+  line-height: 120%;
+  color: $text-black;
+}
 
-  .tour-card-row__img {
-    display: block;
+.tour-card-row__more {
+  padding: 8px 4px;
+  font-size: 14px;
+  line-height: 120%;
+  color: $text-gray;
+}
+
+/* На мобилке влезают две даты с годом: третья прячется, счётчик свой */
+.tour-card-row__more--mobile {
+  display: none;
+}
+
+@media screen and (max-width: 768px) {
+  .tour-card-row__date:nth-child(3),
+  .tour-card-row__more--desktop {
+    display: none;
+  }
+
+  .tour-card-row__more--mobile {
+    display: inline;
   }
 }
 
-.tour-card-row__poster-link {
-  display: block;
-  width: 100%;
-  height: 100%;
-  color: inherit;
-  text-decoration: none;
-  position: relative;
-  z-index: 1;
+/* Цена и кнопка прижаты к низу карточки */
+.tour-card-row__actions {
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  gap: 12px;
+  min-width: 0;
+  padding: 8px 8px 8px 0;
+
+  @media screen and (max-width: 768px) {
+    flex-direction: row;
+    align-items: flex-end;
+    justify-content: space-between;
+    padding: 0 4px 4px;
+  }
 }
 
-.tour-card-row__img-placeholder {
-  width: 100%;
-  height: 100%;
-  min-height: 100%;
-  background: $bg-gray;
+.tour-card-row__price {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
 }
 
-.tour-card-row__img {
-  display: block;
-  width: 100%;
-  height: 100%;
-  object-fit: cover;
+.tour-card-row__price-value {
+  font-size: 24px;
+  font-weight: 700;
+  line-height: 110%;
+  color: $text-black;
+
+  @media screen and (max-width: 768px) {
+    font-size: 20px;
+  }
 }
 
-.tour-card-row__duration {
+/* Цены нет или ещё грузится — обычный текст, не крупная сумма */
+.tour-card-row__price-value.is-request,
+.tour-card-row__price-value.is-loading,
+.tour-card-row__price-value.price-unavailable {
+  font-size: 16px;
+  font-weight: 400;
+  line-height: 120%;
+  color: $text-gray;
+}
+
+.tour-card-row__price-note {
+  font-size: 14px;
+  line-height: 120%;
+  color: $text-gray;
+}
+
+.tour-card-row__price-note[hidden] {
+  display: none;
+}
+
+.tour-card-row__book {
+  flex-shrink: 0;
+  min-height: 44px;
+  align-items: center;
+}
+
+/* ── Каталог туров страны (country-tours.php) ───────────────────── */
+
+body.page-country-tours {
+  background: $bg-page;
+}
+
+/* На сером фоне меню страны — белая панель, на мобилке — белые чипы */
+@media screen and (min-width: 1201px) {
+  body.page-country-tours .coutry-page__aside {
+    padding: 8px;
+    border-radius: $radius-md;
+    background: $bg-color;
+  }
+}
+
+@media screen and (max-width: 768px) {
+  body.page-country-tours .child-page-item:not(.active) {
+    background: $bg-color;
+  }
+}
+
+.tour-rows {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  margin-top: 12px;
+  scroll-margin-top: 16px;
+  transition: opacity 0.2s ease;
+}
+
+.tour-rows.is-loading {
+  opacity: 0.5;
+  pointer-events: none;
+}
+
+.tour-rows-more {
+  display: flex;
+  width: 100%;
   margin-top: 12px;
 }
 
-.tour-card-row__route {
-  margin-top: 8px;
+.tour-rows-more[hidden] {
+  display: none;
 }
 
-.tour-card-row__route-value {
-  font-size: 14px;
-}
-
-.tour-card-row__duration,
-.tour-card-row__route {
+.tour-empty {
   display: flex;
-  gap: 8px;
+  flex-direction: column;
+  align-items: center;
+  gap: 16px;
+  padding: 48px 16px;
+  border-radius: $radius-md;
+  background: $bg-color;
+  text-align: center;
+}
+
+.tour-empty__title {
+  margin: 0;
+  font-size: 20px;
+  font-weight: 700;
   line-height: 120%;
 }
 
-.tour-card-row__duration-label,
-.tour-card-row__route-label {
-  width: 20px;
-  display: block;
-  height: 20px;
-  flex-shrink: 0;
+.tour-empty__actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 8px;
+}
 
-  img {
-    display: block;
-    width: 100%;
-    height: 100%;
+/* Строка над списком: «Нашли N туров» и сортировка */
+.tours-toolbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-top: 16px;
+}
+
+.tours-toolbar__count {
+  font-size: 16px;
+  line-height: 120%;
+  color: $text-black;
+
+  &:empty {
+    display: none;
   }
 }
 
-.tour-card-row__duration-value {
-  margin-top: 2px;
-  font-size: 14px;
+.tours-toolbar__filters {
+  display: none;
 }
 
+/* Фильтр: на десктопе белая карточка, на мобилке панель на весь экран */
+.tours-panel {
+  margin-top: 16px;
+  padding: 16px;
+  border-radius: $radius-md;
+  background: $bg-color;
+}
+
+.tours-panel__head,
+.tours-panel__foot {
+  display: none;
+}
+
+.tours-panel__body {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.tours-panel__fields {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+  gap: 8px;
+}
+
+.tours-panel__field {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  min-width: 0;
+}
+
+@media screen and (max-width: 768px) {
+  .tours-toolbar {
+    flex-wrap: wrap;
+    margin-top: 8px;
+  }
+
+  .tours-toolbar__count {
+    flex-basis: 100%;
+    font-size: 14px;
+    line-height: 140%;
+    color: $text-gray;
+  }
+
+  .tours-toolbar__filters {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    min-height: 44px;
+    padding: 12px 16px;
+  }
+
+  .ui-sort__trigger.tours-toolbar__sort {
+    padding: 12px 16px;
+    border-radius: $radius-sm;
+    background: $bg-color;
+  }
+
+  .tours-toolbar .ui-sort__panel {
+    right: 0;
+    left: auto;
+  }
+
+  .tours-panel {
+    position: fixed;
+    inset: 0;
+    z-index: 99991; // выше плашки cookie: иначе она закрывает кнопки панели
+    display: none;
+    flex-direction: column;
+    margin: 0;
+    padding: 0;
+    border-radius: 0;
+  }
+
+  .tours-panel.is-open {
+    display: flex;
+  }
+
+  .tours-panel__head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 8px 8px 8px 16px;
+  }
+
+  .tours-panel__title {
+    font-size: 20px;
+    font-weight: 700;
+    line-height: 120%;
+  }
+
+  .tours-panel__close {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 44px;
+    height: 44px;
+    color: $text-black;
+  }
+
+  .tours-panel__body {
+    flex: 1 1 auto;
+    gap: 24px;
+    padding: 8px 16px 24px;
+    overflow-y: auto;
+  }
+
+  .tours-panel__fields {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 16px;
+  }
+
+  .tours-panel__foot {
+    display: grid;
+    grid-template-columns: auto 1fr;
+    gap: 8px;
+    padding: 12px 16px;
+  }
+
+  .tours-panel__foot .btn {
+    min-height: 48px;
+    align-items: center;
+  }
+
+  /* Под открытой панелью страница не прокручивается */
+  .tours-panel-open body {
+    overflow: hidden;
+  }
+}
+
+/* Дата заезда в карточке отеля-плитки (template-parts/tour/card.php) */
+.tour-card__checkin-dates {
+  font-size: 14px;
+  color: $text-gray;
+}
+
+/* Сетка событийных каталогов */
 .country-tours__list {
   margin-top: 32px;
   display: flex;
   flex-direction: column;
   gap: 24px;
-}
-
-.tour-card-row__included {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 4px;
-}
-
-.tour-tag {
-  display: inline-flex;
-  align-items: center;
-  background: $bg-gray;
-  border-radius: $radius-sm;
-  padding: 6px 8px;
-  font-size: 14px;
-  line-height: 100%;
-
-  &.white {
-    background: #fff;
-  }
-
-  img {
-    width: 18px;
-    height: 18px;
-    display: block;
-    margin-right: 4px;
-  }
-}
-
-.tour-card-row__actions_title {
-  font-size: 14px;
-  font-weight: 500;
-  color: $text-gray;
-  line-height: 100%;
-  margin-bottom: 8px;
-}
-
-.tour-gallery-section {
-  .single-hotel__gallery-section {
-    margin-top: 0;
-  }
 }
 
 .tour-program__title {
@@ -354,41 +537,6 @@
   }
 }
 
-.tour-included {
-  margin-top: 64px;
-  @media screen and (max-width: 1024px) {
-    margin-top: 40px;
-  }
-}
-
-.tour-not-included {
-  margin-top: 64px;
-  @media screen and (max-width: 1024px) {
-    margin-top: 40px;
-  }
-}
-
-.tour-extra {
-  margin-top: 64px;
-
-  .editor-content {
-    margin-top: 16px;
-  }
-  @media screen and (max-width: 1024px) {
-    margin-top: 40px;
-  }
-}
-
-.sigle-tour-include {
-  margin-top: 12px;
-}
-
-.single-tour-content {
-  @media screen and (max-width: 1024px) {
-    margin-top: 40px;
-  }
-}
-
 /* Панель фильтров белая: поля внутри различаются серой заливкой
    (.ui-filters), на сером фоне панели они бы слились. */
 .country-tours__filters {
@@ -433,535 +581,6 @@
 .tours-filter__field {
   .choices__inner {
     border-radius: $radius-sm;
-  }
-}
-
-.tour-prices-section {
-  margin-top: 20px;
-
-  @media screen and (max-width: 1024px) {
-    padding: 32px 0;
-  }
-
-  @media screen and (max-width: 768px) {
-    padding: 24px 0;
-  }
-}
-
-.tour-prices-gtm {
-  > *:not(:last-child) {
-    border-right: 1px solid rgba(255, 255, 255, 0.2);
-  }
-}
-
-.tour-prices__wrap {
-  display: flex;
-  gap: 16px;
-  padding: 8px;
-  background: $red;
-  border-radius: $radius-sm;
-
-  @media screen and (max-width: 1024px) {
-    flex-direction: column;
-    gap: 8px;
-  }
-
-  > *:first-child {
-    border-top-left-radius: 8px;
-    border-bottom-left-radius: 8px;
-
-    .choices__inner {
-      border-top-left-radius: 8px;
-      border-bottom-left-radius: 8px;
-
-      @media screen and (max-width: 768px) {
-        border-radius: 0;
-        border-top-right-radius: 8px;
-        border-top-left-radius: 8px;
-      }
-    }
-    &.is-open .choices__inner {
-      border-top-left-radius: 8px;
-      border-bottom-left-radius: 8px;
-      border-top-right-radius: 0px;
-      border-bottom-right-radius: 0px;
-    }
-  }
-
-  .tour-prices__book-btn {
-    margin-top: 0;
-    height: 50px;
-  }
-
-  > *:last-child {
-    border-top-right-radius: 8px;
-    border-bottom-right-radius: 8px;
-  }
-  .tour-prices__book-btn {
-    margin-top: 0;
-    background: #000;
-    color: #fff;
-
-    @media screen and (max-width: 1024px) {
-      width: 100%;
-    }
-  }
-}
-
-.tour-prices__book-btn {
-  align-self: flex-start;
-  margin-top: 8px;
-
-  @media screen and (max-width: 768px) {
-    width: 100%;
-    align-self: stretch;
-  }
-}
-
-.tour-prices__filter {
-  display: flex;
-  align-items: center;
-  height: 100%;
-  border-right: 1px solid #dfdfdf;
-
-  .tour-prices__select {
-    width: 100%;
-    height: 100%;
-    padding: 0 16px;
-    padding-right: 40px;
-    border: none;
-    border-radius: 0;
-    background: #fff;
-    font-size: 16px;
-    font-weight: 500;
-    color: $text-black;
-    cursor: pointer;
-    appearance: none;
-    background-image: url("data:image/svg+xml,%3Csvg width='12' height='8' viewBox='0 0 12 8' fill='none' xmlns='http://www.w3.org/2000/svg'%3E%3Cpath d='M1 1L6 6L11 1' stroke='%23000' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
-    background-repeat: no-repeat;
-    background-position: right 16px center;
-
-    &:hover {
-      background-color: #f9f9f9;
-    }
-
-    &:focus {
-      outline: none;
-      background-color: #f9f9f9;
-    }
-  }
-}
-
-.tour-prices__filter {
-  display: flex;
-  align-items: center;
-  height: 100%;
-
-  .tour-prices__select {
-    width: 100%;
-    height: 100%;
-    padding: 0 16px;
-    padding-right: 40px;
-    border: none;
-    border-radius: 0;
-    background: #fff;
-    font-size: 16px;
-    font-weight: 500;
-    color: $text-black;
-    cursor: pointer;
-    appearance: none;
-    background-image: url("data:image/svg+xml,%3Csvg width='12' height='8' viewBox='0 0 12 8' fill='none' xmlns='http://www.w3.org/2000/svg'%3E%3Cpath d='M1 1L6 6L11 1' stroke='%23000' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
-    background-repeat: no-repeat;
-    background-position: right 16px center;
-
-    &:hover {
-      background-color: #f9f9f9;
-    }
-
-    &:focus {
-      outline: none;
-      background-color: #f9f9f9;
-    }
-  }
-}
-
-.tour-prices__filters-wrap {
-  display: grid;
-  grid-template-columns: 1fr 1fr 1fr 1fr;
-  border-radius: $radius-sm;
-  align-items: stretch;
-  width: 100%;
-  background: #fff;
-  border: 1px solid #dfdfdf;
-  overflow: visible; // Изменено с hidden на visible, чтобы панели dropdown были видны
-  box-shadow: 0 2px 4px rgba(0, 0, 0, 0.05);
-
-  > *:first-child {
-    border-top-left-radius: 8px;
-    border-bottom-left-radius: 8px;
-
-    &.is-open .choices__inner {
-      border-top-left-radius: 8px;
-      border-bottom-left-radius: 8px;
-      border-top-right-radius: 0px;
-      border-bottom-right-radius: 0px;
-    }
-  }
-
-  .tour-prices__book-btn {
-    margin-top: 0;
-  }
-
-  > *:last-child {
-    border-top-right-radius: 8px;
-    border-bottom-right-radius: 8px;
-  }
-
-  @media screen and (max-width: 768px) {
-    grid-template-columns: repeat(1, 1fr);
-    gap: 0;
-    border-radius: $radius-sm;
-
-    > * {
-      border-radius: $radius-sm;
-      width: 100%;
-      border-right: none !important;
-      border-bottom: 1px solid #dfdfdf;
-
-      &:last-child {
-        border-bottom: none;
-      }
-    }
-  }
-
-  .choices {
-    flex-grow: 1;
-    width: 100%;
-  }
-
-  > *:first-child {
-    border-top-left-radius: 8px;
-    border-bottom-left-radius: 8px;
-
-    &.is-open .choices__inner {
-      border-top-left-radius: 8px;
-      border-bottom-left-radius: 8px;
-      border-top-right-radius: 0px;
-      border-bottom-right-radius: 0px;
-    }
-  }
-
-  .tour-prices__book-btn {
-    margin-top: 0;
-  }
-
-  > *:last-child {
-    border-top-right-radius: 8px;
-    border-bottom-right-radius: 8px;
-  }
-
-  // .is-open .choices__inner {
-  //   border-top-left-radius: 0px;
-  //   border-bottom-left-radius: 0px;
-  //   border-top-right-radius: 0px;
-  //   border-bottom-right-radius: 0px;
-  // }
-
-  .gtm-nights-select {
-    align-self: stretch;
-    display: flex;
-    width: 520px;
-    align-items: center;
-    justify-content: center;
-    border-right: 1px solid #dfdfdf;
-    width: 100%;
-    flex-grow: 1;
-    position: relative;
-    background: #fff;
-    padding: 0 16px;
-
-    @media screen and (max-width: 768px) {
-      justify-content: flex-start;
-      border-radius: 0;
-    }
-
-    .js-dropdown-panel {
-      position: absolute;
-      top: 100%;
-      right: 0;
-      width: auto;
-      min-width: 100%;
-      margin-top: 8px;
-      background: #fff;
-      border: 1px solid #dfdfdf;
-      border-radius: $radius-sm;
-      box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15);
-      padding: 16px;
-      z-index: 1000;
-      display: none;
-    }
-
-    &.is-open .js-dropdown-panel {
-      display: block;
-    }
-  }
-
-  .gtm-datepicker {
-    border-right: 1px solid #dfdfdf;
-    text-align: center;
-    border: none;
-    background: #fff;
-    padding: 0 16px;
-    height: 100%;
-    width: 100%;
-
-    @media screen and (max-width: 768px) {
-      height: 48px;
-      text-align: left;
-    }
-  }
-
-  .gtm-persons-select {
-    border-left: 1px solid #dfdfdf;
-    align-self: stretch;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    width: 100%;
-    flex-grow: 1;
-    position: relative;
-    background: #fff;
-    padding: 0 16px;
-
-    @media screen and (max-width: 768px) {
-      height: 48px;
-      text-align: left;
-      border-left: none;
-      border-top: 1px solid #dfdfdf;
-      border-radius: 0;
-      border-bottom-left-radius: 8px;
-      border-bottom-right-radius: 8px;
-    }
-
-    .js-dropdown-panel {
-      position: absolute;
-      top: 100%;
-      left: 0;
-      right: 0;
-      margin-top: 8px;
-      background: #fff;
-      border: 1px solid #dfdfdf;
-      border-radius: $radius-sm;
-      box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15);
-      padding: 16px;
-      z-index: 1000;
-      display: none;
-    }
-
-    &.is-open .js-dropdown-panel {
-      display: block;
-    }
-  }
-}
-
-.tour-prices__price-block {
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-  align-items: flex-end;
-
-  @media screen and (max-width: 768px) {
-    align-items: flex-start;
-    width: 100%;
-  }
-}
-
-.tour-prices__price-label {
-  font-size: 14px;
-  font-weight: 500;
-  color: $text-gray;
-  line-height: 100%;
-}
-
-.tour-prices__price-value {
-  font-size: 32px;
-  font-weight: 700;
-  line-height: 100%;
-  color: $text-black;
-
-  @media screen and (max-width: 768px) {
-    font-size: 28px;
-  }
-}
-
-.tour-prices__price {
-  color: $red;
-}
-
-.tour-prices__list {
-  position: relative;
-  min-height: 60px;
-}
-
-.tour-prices__error {
-  color: $red;
-  font-size: 16px;
-  font-weight: 500;
-}
-
-.tour-prices__no-price {
-  font-size: 16px;
-  font-weight: 500;
-  text-align: center;
-  padding-top: 32px;
-}
-
-.tour-prices__list {
-  width: 100%;
-  min-height: 60px;
-  position: relative;
-}
-
-.tour-prices__stars-list {
-  margin-top: 16px;
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-  width: 100%;
-}
-
-.tour-prices__star-item {
-  display: flex;
-  gap: 16px;
-  padding: 12px;
-  background: #fff;
-  justify-content: space-between;
-  border-radius: $radius-sm;
-  border: 1px solid #dbdbdb;
-  transition: border-color 0.2s, box-shadow 0.2s;
-  width: 100%;
-
-  @media screen and (max-width: 1024px) {
-    flex-direction: column;
-    align-items: flex-start;
-    gap: 12px;
-  }
-
-  @media screen and (max-width: 768px) {
-    padding: 12px;
-    gap: 8px;
-  }
-}
-
-.tour-prices__star-header {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 16px;
-
-  @media screen and (max-width: 768px) {
-    flex-direction: column;
-    align-items: flex-start;
-    gap: 12px;
-  }
-}
-
-.tour-prices__star-title {
-  font-size: 18px;
-  font-weight: 700;
-  color: #000000;
-  line-height: 130%;
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  flex-grow: 1;
-
-  @media screen and (max-width: 768px) {
-    font-size: 16px;
-  }
-}
-
-.tour-prices__star-stars {
-  display: inline-flex;
-  align-items: center;
-  flex-shrink: 0;
-
-  .stars-rating {
-    color: #ffd700;
-    display: flex;
-    align-items: center;
-    gap: 2px;
-
-    svg {
-      display: block;
-      width: 18px;
-      height: 18px;
-    }
-  }
-}
-
-.tour-prices__star-body {
-  display: flex;
-  gap: 32px;
-
-  @media screen and (max-width: 768px) {
-    flex-wrap: wrap;
-    gap: 8px;
-  }
-}
-
-.tour-prices__star-field {
-  display: flex;
-  gap: 8px;
-  align-items: center;
-  font-size: 14px;
-  @media screen and (max-width: 768px) {
-    line-height: 120%;
-  }
-}
-
-.tour-prices__star-label {
-  font-weight: 500;
-  color: #000;
-}
-
-.tour-prices__star-value {
-  color: $text-black;
-}
-
-.tour-prices__star-footer {
-  display: flex;
-  align-items: center;
-  justify-content: flex-end;
-  gap: 16px;
-
-  @media screen and (max-width: 1024px) {
-    width: 100%;
-  }
-
-  @media screen and (max-width: 768px) {
-    flex-direction: column;
-    align-items: flex-start;
-    gap: 8px;
-  }
-}
-
-.tour-prices__card-book-btn {
-  @media screen and (max-width: 768px) {
-    width: 100%;
-  }
-}
-.tour-prices__star-price {
-  // font-size: 20px;
-  font-weight: 500;
-  line-height: 100%;
-  white-space: nowrap;
-  flex-shrink: 0;
-
-  @media screen and (max-width: 768px) {
-    font-size: 16px;
-    width: 100%;
-    text-align: right;
   }
 }
 
@@ -1025,19 +644,6 @@
   white-space: normal;
   overflow: visible;
   text-overflow: unset;
-}
-
-.hotel-widget__price {
-  font-weight: 700;
-  font-size: 18px;
-  margin-top: 12px;
-  margin-bottom: 12px;
-  text-align: right;
-
-  @media screen and (max-width: 768px) {
-    font-size: 16px;
-    margin-top: 14px;
-  }
 }
 
 .country-tours__controls {
@@ -1124,12 +730,6 @@
   font-size: 16px;
   border-radius: $radius-sm;
   padding: 12px 16px;
-}
-
-.tour-extra-section {
-  .h3 {
-    margin-bottom: 16px;
-  }
 }
 
 /* Вид сортировки задаёт общий компонент .ui-sort (scss/ui/sort.scss);

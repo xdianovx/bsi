@@ -20,6 +20,7 @@ import { initHotelsApiCatalog } from "./modules/ajax/hotels-api-catalog";
 import { initHotelsPrices } from "./modules/ajax/hotels-prices";
 import { initHotelsMap } from "./modules/hotels-map";
 import { initAccordion } from "./modules/accordition";
+import { initGalleryShowAll } from "./modules/gallery-show-all";
 import { initCountryToursFilters } from "./modules/ajax/country-tours";
 import { initEventToursFilters } from "./modules/ajax/event-tours";
 import { initEventSinglePage } from "./modules/event-single";
@@ -140,6 +141,7 @@ window.addEventListener("DOMContentLoaded", () => {
   if (datepick) {
   }
   initAccordion();
+  initGalleryShowAll();
   initHotelOffers();
   initHotelNav();
   initHotelGroups();

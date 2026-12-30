@@ -1,212 +1,147 @@
 <?php
 /**
- * Template part: Tour card (row)
- * Usage:
+ * Карточка тура — строка каталога.
+ *
  *   get_template_part('template-parts/tour/card-row', null, ['post_id' => $tour_id]);
+ *
+ * Все строки берутся из полей тура в админке; пустое поле — строки нет.
+ * Стили — scss/page/tour.scss, витрина — ui.html, макет — Figma «Страна — туры».
  */
 
 $post_id = isset($args['post_id']) ? (int) $args['post_id'] : (int) get_the_ID();
-if (!$post_id)
+if (!$post_id) {
   return;
-
-// ACF
-$country_id = function_exists('bsi_get_tour_primary_country_id') ? bsi_get_tour_primary_country_id((int) $post_id) : 0;
-$tour_gallery = function_exists('get_field') ? (array) get_field('tour_gallery', $post_id) : [];
-$duration = function_exists('get_field') ? trim((string) get_field('tour_duration', $post_id)) : '';
-$route = function_exists('get_field') ? trim((string) get_field('tour_route', $post_id)) : '';
-$booking_url = function_exists('get_field') ? trim((string) get_field('tour_booking_url', $post_id)) : '';
-$checkin_dates_raw = function_exists('get_field') ? trim((string) get_field('tour_checkin_dates', $post_id)) : '';
-
-// Парсим даты (разделены запятыми)
-$checkin_dates = [];
-if (!empty($checkin_dates_raw)) {
-  $checkin_dates = array_map('trim', explode(',', $checkin_dates_raw));
-  $checkin_dates = array_filter($checkin_dates);
 }
 
-// Taxonomies
-$types = get_the_terms($post_id, 'tour_type');
-$regions = get_the_terms($post_id, 'region');
-$resorts = get_the_terms($post_id, 'resort');
+$has_acf = function_exists('get_field');
 
-// ✅ Включено в тур (имя таксы как в CPT: tour_include)
-$included = [];
-if (taxonomy_exists('tour_include')) {
-  $included = get_the_terms($post_id, 'tour_include');
-  if (is_wp_error($included) || empty($included))
-    $included = [];
-}
-
-// URLs / text
 $link = get_permalink($post_id);
 $title = get_the_title($post_id);
-$excerpt = get_the_excerpt($post_id);
+$duration = $has_acf ? trim((string) get_field('tour_duration', $post_id)) : '';
+$route = $has_acf ? trim((string) get_field('tour_route', $post_id)) : '';
+$booking_url = $has_acf ? trim((string) get_field('tour_booking_url', $post_id)) : '';
+$included = bsi_tour_included_line($post_id);
+$checkin = bsi_tour_checkin_dates($post_id);
 
-// Image: featured -> first gallery
-$img = get_the_post_thumbnail_url($post_id, 'large');
-if (!$img && !empty($tour_gallery)) {
-  $first = $tour_gallery[0] ?? null;
-  if (is_array($first)) {
-    if (!empty($first['sizes']['large']))
-      $img = $first['sizes']['large'];
-    elseif (!empty($first['url']))
-      $img = $first['url'];
+/* Фото: обложка, иначе первый снимок галереи */
+$image_id = (int) get_post_thumbnail_id($post_id);
+if (!$image_id && $has_acf) {
+  $first_photo = ((array) get_field('tour_gallery', $post_id))[0] ?? null;
+  $image_id = is_array($first_photo) ? (int) ($first_photo['ID'] ?? 0) : 0;
+}
+
+/* Локация: главная страна с флагом, остальные страны через запятую */
+$country_id = bsi_get_tour_primary_country_id($post_id);
+$other_countries = [];
+foreach (bsi_get_tour_country_entries($post_id) as $entry) {
+  if ($entry['id'] !== $country_id) {
+    $other_countries[] = ['label' => $entry['title']];
   }
 }
 
-// Country line: primary + остальные через запятую; флаги — все страны тура.
-$country_entries = function_exists('bsi_get_tour_country_entries') ? bsi_get_tour_country_entries((int) $post_id) : [];
-$country_location_text = function_exists('bsi_format_tour_country_location_line')
-  ? bsi_format_tour_country_location_line($country_id, $country_entries)
-  : '';
+$types = get_the_terms($post_id, 'tour_type');
+$type_names = is_array($types) ? implode(', ', wp_list_pluck($types, 'name')) : '';
 
-$tour_row_flag_rows = [];
-foreach ($country_entries as $entry) {
-  if (!is_array($entry)) {
-    continue;
-  }
-  $fu = isset($entry['flag_url']) ? trim((string) $entry['flag_url']) : '';
-  if ($fu !== '') {
-    $tour_row_flag_rows[] = [
-      'url' => $fu,
-      'alt' => isset($entry['title']) ? (string) $entry['title'] : '',
-    ];
-  }
-}
+/* На десктопе три даты, на мобилке две — у «Ещё N» два счётчика */
+$dates = $checkin['text'] === '' ? $checkin['dates'] : [];
+$dates_total = count($dates);
 
-$types_list = [];
-if (!empty($types) && !is_wp_error($types)) {
-  $types_list = $types;
-}
+/* Цена из кеша Само или из поля «Цена от»; нет ни там, ни там — дозагрузит priceLoader.js */
+$price = bsi_tour_price_plain($post_id);
+$price_pending = $price === '' && $booking_url !== '';
+$can_book = $booking_url !== '';
 ?>
 
 <article class="tour-card-row">
 
-  <?php if (!empty($types_list)): ?>
-
-  <?php endif; ?>
-
-  <div class="tour-card-row__poster">
-    <div class="tour-card-row__tags">
-      <?php foreach ($types_list as $t): ?>
-        <span class="tour-card-row__tag">
-          <?= esc_html($t->name); ?>
-        </span>
-      <?php endforeach; ?>
-    </div>
-    <a href="<?= esc_url($link); ?>" class="tour-card-row__poster-link">
-      <?php if ($img): ?>
-        <img class="tour-card-row__img" src="<?= esc_url($img); ?>" alt="<?= esc_attr($title); ?>" loading="lazy">
-      <?php else: ?>
-        <div class="tour-card-row__img-placeholder"></div>
-      <?php endif; ?>
-    </a>
-  </div>
+  <a class="tour-card-row__poster" href="<?= esc_url($link); ?>">
+    <?php if ($image_id): ?>
+      <?= bsi_picture($image_id, 'medium_large', [
+        'class' => 'tour-card-row__img',
+        'alt' => $title,
+        'loading' => 'lazy',
+        'decoding' => 'async',
+        'sizes' => '(max-width: 768px) 100vw, 288px',
+      ], '(max-width: 768px) 100vw, 288px'); ?>
+    <?php endif; ?>
+  </a>
 
   <div class="tour-card-row__content">
 
-    <div class="tour-card-row__top">
-
-      <?php if (!empty($checkin_dates)): ?>
-        <div class="tour-card-row__dates">
-          <div class="tour-card-row__dates-list">
-            <?php
-              $display_count = 3;
-              $displayed = array_slice($checkin_dates, 0, $display_count);
-              $remaining = count($checkin_dates) - $display_count;
-
-              foreach ($displayed as $date) {
-                echo '<span class="tour-card-row__date">' . esc_html($date) . '</span>';
-              }
-
-              if ($remaining > 0) {
-                echo '<span class="tour-card-row__date-more">еще ' . (int) $remaining . '</span>';
-              }
-            ?>
-          </div>
-        </div>
+    <div class="tour-card-row__location">
+      <?php get_template_part('template-parts/ui/location-line', null, [
+        'country_id' => $country_id,
+        'parts' => $other_countries,
+        'class' => 'tour-card-row__country',
+        'link' => false,
+      ]); ?>
+      <?php if ($type_names !== ''): ?>
+        <span class="tour-card-row__type"><?= esc_html($type_names); ?></span>
       <?php endif; ?>
-
-      <?php if (!empty($tour_row_flag_rows) || $country_location_text !== ''): ?>
-        <div class="tour-card-row__location">
-          <?php if (!empty($tour_row_flag_rows)): ?>
-            <span class="tour-card-row__flags">
-              <?php foreach ($tour_row_flag_rows as $fr): ?>
-                <span class="tour-card-row__flag">
-                  <img src="<?= esc_url($fr['url']); ?>" alt="<?= esc_attr($fr['alt']); ?>" width="18" height="18" loading="eager" decoding="async">
-                </span>
-              <?php endforeach; ?>
-            </span>
-          <?php endif; ?>
-          <?php if ($country_location_text !== ''): ?>
-            <span class="tour-card-row__country-name"><?= esc_html($country_location_text); ?></span>
-          <?php endif; ?>
-        </div>
-      <?php endif; ?>
-
-      <h3 class="tour-card-row__title"><a href="<?= esc_url($link); ?>"><?= esc_html($title); ?></a></h3>
-
-      <?php if ($duration): ?>
-        <div class="tour-card-row__duration">
-          <span class="tour-card-row__duration-label">
-            <img src="<?= esc_url(get_template_directory_uri() . '/img/icons/tour/cal.svg'); ?>" alt="">
-          </span>
-          <span class="tour-card-row__duration-value numfont"><?= esc_html($duration); ?></span>
-        </div>
-      <?php endif; ?>
-
     </div>
 
-    <?php if ($route): ?>
-      <div class="tour-card-row__route numfont">
-        <span class="tour-card-row__route-label">
-          <img src="<?= esc_url(get_template_directory_uri() . '/img/icons/tour/route.svg'); ?>" alt="">
-        </span>
-        <span class="tour-card-row__route-value"><?= esc_html($route); ?></span>
-      </div>
+    <h3 class="tour-card-row__title"><a href="<?= esc_url($link); ?>"><?= esc_html($title); ?></a></h3>
+
+    <?php if ($duration !== '' || $route !== '' || $included !== ''): ?>
+      <ul class="tour-card-row__facts">
+        <?php if ($duration !== ''): ?>
+          <li class="tour-card-row__fact">
+            <svg class="tour-card-row__icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M8 2v4M16 2v4M3 10h18"/><rect width="18" height="18" x="3" y="4" rx="2"/></svg>
+            <span><?= esc_html($duration); ?></span>
+          </li>
+        <?php endif; ?>
+        <?php if ($route !== ''): ?>
+          <li class="tour-card-row__fact">
+            <svg class="tour-card-row__icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><circle cx="6" cy="19" r="3"/><path d="M9 19h8.5a3.5 3.5 0 0 0 0-7h-11a3.5 3.5 0 0 1 0-7H15"/><circle cx="18" cy="5" r="3"/></svg>
+            <span><?= esc_html($route); ?></span>
+          </li>
+        <?php endif; ?>
+        <?php if ($included !== ''): ?>
+          <li class="tour-card-row__fact">
+            <svg class="tour-card-row__icon tour-card-row__icon--included" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg>
+            <span><?= esc_html($included); ?></span>
+          </li>
+        <?php endif; ?>
+      </ul>
     <?php endif; ?>
 
-
-
+    <?php if ($checkin['text'] !== ''): ?>
+      <div class="tour-card-row__dates">
+        <span class="tour-card-row__date"><?= esc_html($checkin['text']); ?></span>
+      </div>
+    <?php elseif ($dates_total): ?>
+      <div class="tour-card-row__dates">
+        <?php foreach (array_slice($dates, 0, 3) as $date): ?>
+          <span class="tour-card-row__date"><?= esc_html($date->format('d.m.Y')); ?></span>
+        <?php endforeach; ?>
+        <?php if ($dates_total > 3): ?>
+          <span class="tour-card-row__more tour-card-row__more--desktop">ещё <?= (int) ($dates_total - 3); ?></span>
+        <?php endif; ?>
+        <?php if ($dates_total > 2): ?>
+          <span class="tour-card-row__more tour-card-row__more--mobile">ещё <?= (int) ($dates_total - 2); ?></span>
+        <?php endif; ?>
+      </div>
+    <?php endif; ?>
 
   </div>
 
   <div class="tour-card-row__actions">
-    <?php if (!empty($included)): ?>
-      <p class="tour-card-row__actions_title">Включено:</p>
-      <div class="tour-card-row__included">
-        <?php foreach ($included as $t): ?>
-          <?php
-          // ✅ ACF поле у термина: tour_include_icon
-          $icon = function_exists('get_field') ? get_field('tour_include_icon', 'term_' . $t->term_id) : null;
-          $icon_url = (is_array($icon) && !empty($icon['url'])) ? $icon['url'] : '';
-          ?>
-          <span class="tour-tag">
-            <?php if ($icon_url): ?>
-              <img class="tour-tag__icon" src="<?= esc_url($icon_url); ?>" alt="" loading="lazy">
-            <?php endif; ?>
-            <span class="tour-tag__text"><?= esc_html($t->name); ?></span>
-          </span>
-        <?php endforeach; ?>
-      </div>
-    <?php endif; ?>
-
-    <div class="tour-card-row__btns">
-      <a class="tour-card-row__more sm btn btn-gray" href="<?= esc_url($link); ?>">Подробнее</a>
-
-      <?php
-        // Цена: кеш Само, иначе статичная из ACF `price_from` (см. bsi_tour_card_price_text).
-        $price_text = function_exists('bsi_tour_card_price_text') ? bsi_tour_card_price_text($post_id) : '';
-        $is_price_loaded = $price_text !== '';
-      ?>
-      <?php if ($booking_url): ?>
-        <a class="tour-card-row__book sm btn btn-accent" href="<?= esc_url($booking_url); ?>" target="_blank"
-          rel="nofollow noopener" data-tour-price data-tour-id="<?= esc_attr($post_id); ?>"<?= $is_price_loaded ? ' data-price-loaded' : ''; ?>><?= $is_price_loaded ? esc_html($price_text) : 'Загрузка...'; ?></a>
-      <?php else: ?>
-        <?php // Само-ссылки нет — онлайн-бронирования не будет, ведём на страницу тура (там модалка заявки). ?>
-        <a class="tour-card-row__book sm btn btn-accent" href="<?= esc_url($link); ?>"><?= $is_price_loaded ? esc_html($price_text) : 'Оставить заявку'; ?></a>
+    <div class="tour-card-row__price">
+      <span class="tour-card-row__price-value<?= $price === '' && !$price_pending ? ' is-request' : ''; ?>"<?php if ($can_book): ?> data-tour-price data-price-plain data-tour-id="<?= (int) $post_id; ?>"<?= $price !== '' ? ' data-price-loaded' : ''; ?><?php endif; ?>><?= esc_html($price !== '' ? $price : ($price_pending ? 'Загружаем…' : 'Цена по запросу')); ?></span>
+      <?php if ($price !== '' || $price_pending): ?>
+        <span class="tour-card-row__price-note" data-tour-price-note<?= $price_pending ? ' hidden' : ''; ?>>за человека</span>
       <?php endif; ?>
     </div>
+
+    <?php if ($can_book): ?>
+      <a class="btn btn-accent sm tour-card-row__book" href="<?= esc_url($booking_url); ?>" target="_blank"
+        rel="nofollow noopener">Выбрать дату</a>
+    <?php else: ?>
+      <?php /* Онлайн-брони нет: модалка заявки, а где она не подключена — страница тура */ ?>
+      <a class="btn btn-accent sm tour-card-row__book js-tour-booking-btn" href="<?= esc_url($link); ?>"
+        data-tour-id="<?= (int) $post_id; ?>" data-tour-title="<?= esc_attr($title); ?>"
+        data-tour-price="<?= esc_attr($price); ?>">Оставить заявку</a>
+    <?php endif; ?>
   </div>
 
 </article>

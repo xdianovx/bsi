@@ -55,6 +55,16 @@ $excursions_url = bsi_resort_section_url($term_id, 'ekskursii');
 $education_url = bsi_resort_section_url($term_id, 'obuchenie');
 $hotels_url = bsi_resort_section_url($term_id, 'oteli');
 
+/* Вопросы о турах — поле «Вопросы о турах» у города; без вопроса или ответа строку пропускаем */
+$tours_faq = [];
+foreach (array_filter((array) (function_exists('get_field') ? get_field('resort_tours_faq', $term_key) : [])) as $row) {
+  $question = trim((string) ($row['question'] ?? ''));
+  $answer = trim((string) ($row['answer'] ?? ''));
+  if ($question !== '' && bsi_html_has_text($answer)) {
+    $tours_faq[] = ['question' => $question, 'answer' => $answer];
+  }
+}
+
 $cta_section = 'hub';
 
 get_header(); ?>
@@ -286,6 +296,20 @@ get_header(); ?>
 
           </section>
 
+
+          <?php
+          if ($tours_faq) {
+            $faq_city = bsi_resort_accusative($term_id);
+            get_template_part('template-parts/faq/faq', null, [
+              'id' => 'tours-faq',
+              'title' => $faq_city !== ''
+                ? 'Вопросы о турах ' . bsi_seo_preposition_v($faq_city) . ' ' . $faq_city
+                : 'Вопросы о турах',
+              'items' => $tours_faq,
+              'embedded' => true,
+            ]);
+          }
+          ?>
 
           <?php
           /* Заявка — секцией на странице, без модалки. data-поля формы уезжают

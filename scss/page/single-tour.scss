@@ -1,0 +1,502 @@
+/* ───────────────────────────────────────────────────────────────────
+   Страница тура — single-tour.php. Макет — Figma «Страна — туры».
+   Серый фон, содержимое — белые карточки, справа липкий виджет с ценой.
+   ─────────────────────────────────────────────────────────────────── */
+
+body.single-tour {
+  background: $bg-page;
+}
+
+.tour-page__head {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.tour-page__title {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+
+.tour-page__gallery .ui-gallery {
+  margin: 16px 0 0;
+}
+
+.tour-page__layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 320px;
+  grid-template-rows: auto 1fr;
+  grid-template-areas:
+    "top aside"
+    "main aside";
+  gap: 8px;
+  margin-top: 8px;
+
+  @media screen and (max-width: 1024px) {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: none;
+    grid-template-areas:
+      "top"
+      "aside"
+      "main";
+  }
+}
+
+.tour-page__top,
+.tour-page__main {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  min-width: 0;
+}
+
+.tour-page__top {
+  grid-area: top;
+}
+
+.tour-page__main {
+  grid-area: main;
+}
+
+.tour-page__aside {
+  grid-area: aside;
+  min-width: 0;
+}
+
+/* Белая карточка-секция: одна левая линия текста у всех */
+.tour-block {
+  padding: 16px;
+  border-radius: $radius-md;
+  background: $bg-color;
+
+  @media screen and (max-width: 768px) {
+    padding: 12px;
+  }
+}
+
+.tour-block__title {
+  margin: 0 0 16px;
+  font-size: 20px;
+  font-weight: 700;
+  line-height: 120%;
+  color: $text-black;
+}
+
+/* Факты */
+
+.tour-facts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 16px 32px;
+  margin: 0;
+}
+
+.tour-facts__item {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+}
+
+.tour-facts__label {
+  font-size: 14px;
+  font-weight: 400;
+  line-height: 120%;
+  color: $text-gray;
+}
+
+.tour-facts__value {
+  margin: 0;
+  font-size: 16px;
+  line-height: 140%;
+  color: $text-black;
+  overflow-wrap: anywhere;
+}
+
+/* Выбор даты и проживания */
+
+.tour-booking {
+  scroll-margin-top: 16px;
+
+  @media screen and (max-width: 1200px) {
+    scroll-margin-top: 64px; // липкая шапка
+  }
+}
+
+.tour-booking[hidden] {
+  display: none;
+}
+
+.tour-booking__more {
+  margin-top: 12px;
+  padding: 4px 0;
+  font-size: 16px;
+  line-height: 120%;
+  color: $red;
+  transition: $trans-text;
+
+  &:hover {
+    color: $red-hover;
+  }
+}
+
+.tour-booking__more[hidden],
+.tour-booking__field[hidden] {
+  display: none;
+}
+
+.tour-booking__field {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 8px;
+  margin-top: 16px;
+}
+
+.tour-booking__label {
+  font-size: 14px;
+  font-weight: 600;
+  line-height: 120%;
+  color: $text-black;
+}
+
+.tour-booking__people {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 16px;
+}
+
+.tour-booking__count {
+  min-width: 24px;
+  font-size: 16px;
+  line-height: 120%;
+  text-align: center;
+}
+
+.tour-booking .ui-stepper__btn:disabled {
+  color: $gray-light;
+  cursor: default;
+}
+
+.tour-booking__options {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  width: 100%;
+  transition: opacity 0.2s ease;
+}
+
+.tour-booking__options.is-loading {
+  opacity: 0.5;
+  pointer-events: none;
+}
+
+.tour-booking__skeleton {
+  height: 76px;
+  border-radius: $radius-sm;
+  background: $bg-gray;
+}
+
+.tour-booking__sum {
+  display: flex;
+  flex-direction: column;
+  flex-shrink: 0;
+  align-items: flex-end;
+  gap: 4px;
+}
+
+.tour-booking__message {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  min-height: 76px;
+  padding: 16px;
+  border-radius: $radius-sm;
+  background: $bg-gray;
+  font-size: 16px;
+  line-height: 140%;
+}
+
+.tour-booking__message .btn {
+  background: $bg-color;
+}
+
+/* Программа по дням */
+
+.tour-days__head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 16px;
+}
+
+.tour-days__toggle {
+  flex-shrink: 0;
+  font-size: 16px;
+  line-height: 120%;
+  color: $red;
+  transition: $trans-text;
+
+  &:hover {
+    color: $red-hover;
+  }
+}
+
+.tour-days__list {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.tour-day {
+  border-radius: $radius-sm;
+  background: $bg-gray;
+}
+
+.tour-day__btn,
+.tour-day__name {
+  width: 100%;
+  padding: 16px;
+  font-size: 16px;
+  font-weight: 500;
+  line-height: 120%;
+  text-align: left;
+  color: $text-black;
+}
+
+.tour-day__btn {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 16px;
+  cursor: pointer;
+  transition: $trans-text;
+
+  &:hover {
+    color: $red;
+  }
+}
+
+.tour-day__icon {
+  flex-shrink: 0;
+  width: 20px;
+  height: 20px;
+  transition: transform 0.3s ease;
+}
+
+.tour-day.is-open .tour-day__icon {
+  transform: rotate(180deg);
+}
+
+.tour-day__text {
+  padding: 0 16px 16px;
+}
+
+/* Входит и не входит */
+
+.tour-costs {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+  gap: 24px 32px;
+}
+
+.tour-costs__col {
+  min-width: 0;
+}
+
+.tour-costs__text ul {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.tour-costs__text ul li {
+  position: relative;
+  margin: 0;
+  padding-left: 28px;
+  font-size: 16px;
+  line-height: 140%;
+  list-style: none;
+  overflow-wrap: anywhere;
+}
+
+.tour-costs__text ul li::before {
+  content: "";
+  position: absolute;
+  top: 1px;
+  left: 0;
+  width: 20px;
+  height: 20px;
+  background: $text-gray;
+  mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2' stroke-linecap='round'%3E%3Cpath d='M5 12h14M12 5v14'/%3E%3C/svg%3E") center / contain no-repeat;
+}
+
+.tour-costs__col--in ul li::before {
+  background: $green;
+  mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M20 6 9 17l-5-5'/%3E%3C/svg%3E") center / contain no-repeat;
+}
+
+/* Виджет с ценой */
+
+.tour-widget {
+  position: sticky;
+  top: 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+
+  @media screen and (max-width: 1024px) {
+    position: static;
+  }
+}
+
+.tour-widget__title {
+  font-size: 18px;
+  font-weight: 700;
+  line-height: 120%;
+  overflow-wrap: anywhere;
+}
+
+.tour-widget__rows {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin: 0;
+
+  &:empty {
+    display: none;
+  }
+}
+
+.tour-widget__row {
+  display: flex;
+  justify-content: space-between;
+  gap: 16px;
+  font-size: 14px;
+  line-height: 140%;
+
+  dt {
+    flex-shrink: 0;
+    font-weight: 400;
+    color: $text-gray;
+  }
+
+  dd {
+    margin: 0;
+    text-align: right;
+    color: $text-black;
+  }
+}
+
+.tour-widget__row[hidden] {
+  display: none;
+}
+
+.tour-widget__price {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.tour-widget__price-value {
+  font-size: 24px;
+  font-weight: 700;
+  line-height: 110%;
+}
+
+.tour-widget__price-note {
+  font-size: 14px;
+  line-height: 120%;
+  color: $text-gray;
+}
+
+.tour-widget__price-note[hidden],
+.tour-bar__note[hidden] {
+  display: none;
+}
+
+.tour-widget__actions {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+/* Похожие туры */
+
+.tour-similar {
+  margin-top: 40px;
+}
+
+.tour-similar__title {
+  margin: 0 0 16px;
+}
+
+.tour-similar__grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+
+  @media screen and (max-width: 1024px) {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  @media screen and (max-width: 768px) {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+/* Липкая панель внизу на мобилке — единственное место, где тень допустима */
+.tour-bar {
+  display: none;
+}
+
+@media screen and (max-width: 768px) {
+  .tour-page {
+    padding-bottom: 72px;
+  }
+
+  .tour-bar {
+    position: fixed;
+    right: 0;
+    bottom: 0;
+    left: 0;
+    z-index: 90;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+    padding: 8px 16px;
+    background: $bg-color;
+    box-shadow: 0 -4px 16px rgb(0 0 0 / 8%);
+  }
+
+  .tour-bar__price {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    min-width: 0;
+  }
+
+  .tour-bar__value {
+    font-size: 20px;
+    font-weight: 700;
+    line-height: 110%;
+  }
+
+  .tour-bar__note {
+    font-size: 14px;
+    line-height: 120%;
+    color: $text-gray;
+  }
+
+  .tour-bar .btn {
+    flex-shrink: 0;
+    align-items: center;
+    min-height: 44px;
+  }
+}

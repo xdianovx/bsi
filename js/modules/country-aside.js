@@ -3,6 +3,13 @@ export const initCountryAside = () => {
   const root = document.querySelector("[data-country-aside]");
   if (!root) return;
 
+  // На телефоне меню — строка с прокруткой: показываем текущий раздел, а не начало
+  const line = root.querySelector(".child-pages__list");
+  const current = [...root.querySelectorAll(".child-page-item.active")].find((el) => el.offsetParent);
+  if (line && current && line.scrollWidth > line.clientWidth) {
+    line.scrollLeft = current.offsetLeft - (line.clientWidth - current.offsetWidth) / 2;
+  }
+
   const prefersReduce = window.matchMedia?.("(prefers-reduced-motion: reduce)")?.matches;
   const DURATION = prefersReduce ? 0 : 240;
 
